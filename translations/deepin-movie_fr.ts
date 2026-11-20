@@ -4,19 +4,19 @@
 <context>
     <name>MircastShowWidget</name>
     <message>
-        <location filename="../src/widgets/mircastshowwidget.cpp" line="57"/>
+        <location filename="../src/widgets/mircastshowwidget.cpp" line="75"/>
         <source>Exit Miracast</source>
         <translation>Quitter Miracast</translation>
     </message>
     <message>
-        <location filename="../src/widgets/mircastshowwidget.cpp" line="74"/>
+        <location filename="../src/widgets/mircastshowwidget.cpp" line="94"/>
         <source>Projecting... 
 Please do not exit the Movie app during the process.</source>
         <translation>Projection...
 Veuillez ne pas quitter l&apos;application Film pendant le processus.</translation>
     </message>
     <message>
-        <location filename="../src/widgets/mircastshowwidget.cpp" line="102"/>
+        <location filename="../src/widgets/mircastshowwidget.cpp" line="127"/>
         <source>Display device</source>
         <translation>Dispositif d&apos;affichage</translation>
     </message>
@@ -24,17 +24,17 @@ Veuillez ne pas quitter l&apos;application Film pendant le processus.</translati
 <context>
     <name>MircastWidget</name>
     <message>
-        <location filename="../src/widgets/mircastwidget.cpp" line="71"/>
+        <location filename="../src/widgets/mircastwidget.cpp" line="80"/>
         <source>Project to</source>
         <translation>Projeter vers</translation>
     </message>
     <message>
-        <location filename="../src/widgets/mircastwidget.cpp" line="369"/>
+        <location filename="../src/widgets/mircastwidget.cpp" line="449"/>
         <source>Searching for devices...</source>
         <translation>Recherche des appareils...</translation>
     </message>
     <message>
-        <location filename="../src/widgets/mircastwidget.cpp" line="378"/>
+        <location filename="../src/widgets/mircastwidget.cpp" line="458"/>
         <source>No Miracast display devices were found. Please connect the device and your computer to the same WLAN network.</source>
         <translation>Aucun appareil d&apos;affichage Miracast n&apos;a été trouvé. Veuillez connecter l&apos;appareil et votre ordinateur au même réseau WLAN.</translation>
     </message>
@@ -42,324 +42,348 @@ Veuillez ne pas quitter l&apos;application Film pendant le processus.</translati
 <context>
     <name>QObject</name>
     <message>
-        <location filename="../src/backends/mpv/mpv_proxy.cpp" line="582"/>
+        <location filename="../src/main.cpp" line="460"/>
+        <location filename="../src/main.cpp" line="570"/>
+        <location filename="../src/widgets/volumeslider.cpp" line="124"/>
+        <location filename="../src/widgets/platform/platform_volumeslider.cpp" line="131"/>
+        <location filename="../src/libdmr/utils.cpp" line="830"/>
+        <location filename="../src/common/volumemonitoring.cpp" line="77"/>
+        <location filename="../src/common/dmr_settings.cpp" line="489"/>
         <source>Movie</source>
         <translation>Vidéo</translation>
     </message>
     <message>
-        <location filename="../src/main.cpp" line="289"/>
+        <location filename="../src/main.cpp" line="461"/>
         <source>Movie is a full-featured video player, supporting playing local and streaming media in multiple video formats.</source>
         <translation>Vidéo est un lecteur vidéo complet, prenant en charge la lecture de médias locaux et en streaming dans plusieurs formats vidéo.</translation>
     </message>
     <message>
-        <location filename="../src/common/shortcut_manager.cpp" line="186"/>
+        <location filename="../src/common/shortcut_manager.cpp" line="211"/>
+        <location filename="../src/common/settings_translation.cpp" line="62"/>
         <source>Settings</source>
         <translation>Paramètres</translation>
     </message>
     <message>
-        <location filename="../src/common/shortcut_manager.cpp" line="189"/>
+        <location filename="../src/common/shortcut_manager.cpp" line="214"/>
+        <location filename="../src/common/settings_translation.cpp" line="60"/>
         <source>Help</source>
         <translation>Aide</translation>
     </message>
     <message>
-        <location filename="../src/common/shortcut_manager.cpp" line="194"/>
+        <location filename="../src/common/shortcut_manager.cpp" line="219"/>
+        <location filename="../src/common/settings_translation.cpp" line="61"/>
         <source>Display shortcuts</source>
         <translation>Afficher les raccourcis </translation>
     </message>
     <message>
-        <location filename="../src/common/settings_translation.cpp" line="10"/>
+        <location filename="../src/common/settings_translation.cpp" line="12"/>
+        <source>Display countdown in full screen mode</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/common/settings_translation.cpp" line="13"/>
         <source>Auto add similar files to play</source>
         <translation>Ajouter automatiquement des fichiers similaires à la liste de lecture</translation>
     </message>
     <message>
-        <location filename="../src/common/settings_translation.cpp" line="11"/>
+        <location filename="../src/common/settings_translation.cpp" line="14"/>
         <source>Clear playlist when exit</source>
         <translation>Vider la liste de lecture en quittant</translation>
     </message>
     <message>
-        <location filename="../src/common/settings_translation.cpp" line="12"/>
+        <location filename="../src/common/settings_translation.cpp" line="15"/>
         <source>Show thumbnails in progress bar</source>
         <translation>Afficher les vignettes dans la barre de progression</translation>
     </message>
     <message>
-        <location filename="../src/common/settings_translation.cpp" line="13"/>
+        <location filename="../src/common/settings_translation.cpp" line="16"/>
         <source>Show video preview on mouseover</source>
         <translation>Prévisualiser au passage de la souris</translation>
     </message>
     <message>
-        <location filename="../src/common/settings_translation.cpp" line="14"/>
+        <location filename="../src/common/settings_translation.cpp" line="17"/>
         <source>Open a new player for each file played</source>
         <translation>Ouvrir un nouveau lecteur pour chaque fichier joué</translation>
     </message>
     <message>
-        <location filename="../src/common/settings_translation.cpp" line="15"/>
+        <location filename="../src/common/settings_translation.cpp" line="18"/>
         <source>Pause when minimized</source>
         <translation>Mettre en pause lorsque réduit</translation>
     </message>
     <message>
-        <location filename="../src/common/settings_translation.cpp" line="16"/>
+        <location filename="../src/common/settings_translation.cpp" line="19"/>
         <source>Remember playback position</source>
         <translation>Mémoriser la position de lecture</translation>
     </message>
     <message>
-        <location filename="../src/common/settings_translation.cpp" line="17"/>
+        <location filename="../src/common/settings_translation.cpp" line="20"/>
         <source>Default play mode</source>
         <translation>Mode de lecture par défaut</translation>
     </message>
     <message>
-        <location filename="../src/common/settings_translation.cpp" line="18"/>
+        <location filename="../src/common/settings_translation.cpp" line="21"/>
         <source>Path</source>
         <translation>Chemin</translation>
     </message>
     <message>
-        <location filename="../src/common/settings_translation.cpp" line="19"/>
+        <location filename="../src/common/settings_translation.cpp" line="22"/>
         <source>Basic</source>
         <translation>De base</translation>
     </message>
     <message>
-        <location filename="../src/common/settings_translation.cpp" line="20"/>
+        <location filename="../src/common/settings_translation.cpp" line="23"/>
         <source>Play</source>
         <translation>Jouer</translation>
     </message>
     <message>
-        <location filename="../src/common/settings_translation.cpp" line="21"/>
+        <location filename="../src/common/settings_translation.cpp" line="24"/>
+        <location filename="../src/common/settings_translation.cpp" line="29"/>
         <source>Screenshot</source>
         <translation>Capture d&apos;écran</translation>
     </message>
     <message>
-        <location filename="../src/common/settings_translation.cpp" line="22"/>
+        <location filename="../src/common/settings_translation.cpp" line="25"/>
         <source>Shortcuts</source>
         <translation>Raccourcis</translation>
     </message>
     <message>
-        <location filename="../src/common/settings_translation.cpp" line="23"/>
+        <location filename="../src/common/settings_translation.cpp" line="26"/>
         <source>File</source>
         <translation>Fichier</translation>
     </message>
     <message>
-        <location filename="../src/common/settings_translation.cpp" line="24"/>
+        <location filename="../src/common/settings_translation.cpp" line="27"/>
         <source>Frame/Sound</source>
         <translation>Image / Son</translation>
     </message>
     <message>
-        <location filename="../src/common/settings_translation.cpp" line="25"/>
+        <location filename="../src/common/settings_translation.cpp" line="28"/>
         <source>Playback</source>
         <translation>Lecture</translation>
     </message>
     <message>
-        <location filename="../src/common/settings_translation.cpp" line="27"/>
+        <location filename="../src/common/settings_translation.cpp" line="30"/>
+        <location filename="../src/common/settings_translation.cpp" line="31"/>
         <source>Subtitle</source>
         <translation>Sous-titre</translation>
     </message>
     <message>
-        <location filename="../src/common/settings_translation.cpp" line="29"/>
+        <location filename="../src/common/settings_translation.cpp" line="32"/>
         <source>Font Style</source>
         <translation>Style de police</translation>
     </message>
     <message>
-        <location filename="../src/common/settings_translation.cpp" line="30"/>
+        <location filename="../src/common/settings_translation.cpp" line="33"/>
         <source>Restore Defaults</source>
         <translation>Restaurer les paramètres par défaut</translation>
     </message>
     <message>
-        <location filename="../src/common/settings_translation.cpp" line="31"/>
+        <location filename="../src/common/settings_translation.cpp" line="34"/>
         <source>Open file</source>
         <translation>Ouvrir un fichier</translation>
     </message>
     <message>
-        <location filename="../src/common/settings_translation.cpp" line="32"/>
+        <location filename="../src/common/settings_translation.cpp" line="35"/>
         <source>Open next</source>
         <translation>Ouvrir le suivant</translation>
     </message>
     <message>
-        <location filename="../src/common/settings_translation.cpp" line="33"/>
+        <location filename="../src/common/settings_translation.cpp" line="36"/>
         <source>Open previous</source>
         <translation>Ouvrir le précédent</translation>
     </message>
     <message>
-        <location filename="../src/common/settings_translation.cpp" line="34"/>
+        <location filename="../src/common/settings_translation.cpp" line="37"/>
         <source>Mini mode</source>
         <translation>Mode miniature</translation>
     </message>
     <message>
-        <location filename="../src/common/settings_translation.cpp" line="35"/>
+        <location filename="../src/common/settings_translation.cpp" line="38"/>
         <source>Mute</source>
         <translation>Muet</translation>
     </message>
     <message>
-        <location filename="../src/common/settings_translation.cpp" line="36"/>
+        <location filename="../src/common/settings_translation.cpp" line="39"/>
         <source>Next frame</source>
         <translation>Image suivante</translation>
     </message>
     <message>
-        <location filename="../src/common/settings_translation.cpp" line="37"/>
+        <location filename="../src/common/settings_translation.cpp" line="40"/>
         <source>Previous frame</source>
         <translation>Image précédente </translation>
     </message>
     <message>
-        <location filename="../src/common/settings_translation.cpp" line="38"/>
+        <location filename="../src/common/settings_translation.cpp" line="41"/>
         <source>Volume down</source>
         <translation>Réduction du volume</translation>
     </message>
     <message>
-        <location filename="../src/common/settings_translation.cpp" line="39"/>
+        <location filename="../src/common/settings_translation.cpp" line="42"/>
         <source>Volume up</source>
         <translation>Augmenter le volume</translation>
     </message>
     <message>
-        <location filename="../src/common/settings_translation.cpp" line="40"/>
+        <location filename="../src/common/settings_translation.cpp" line="43"/>
         <source>Speed up</source>
         <translation>Accélerer</translation>
     </message>
     <message>
-        <location filename="../src/common/settings_translation.cpp" line="41"/>
+        <location filename="../src/common/settings_translation.cpp" line="44"/>
         <source>Speed down</source>
         <translation>Ralentir</translation>
     </message>
     <message>
-        <location filename="../src/common/settings_translation.cpp" line="42"/>
+        <location filename="../src/common/settings_translation.cpp" line="45"/>
         <source>Fullscreen</source>
         <translation>Plein écran</translation>
     </message>
     <message>
-        <location filename="../src/common/settings_translation.cpp" line="43"/>
+        <location filename="../src/common/settings_translation.cpp" line="46"/>
         <source>Pause/Play</source>
         <translation>Pause / Lecture</translation>
     </message>
     <message>
-        <location filename="../src/common/settings_translation.cpp" line="44"/>
+        <location filename="../src/common/settings_translation.cpp" line="47"/>
         <source>Playlist</source>
         <translation>Liste de lecture</translation>
     </message>
     <message>
-        <location filename="../src/common/settings_translation.cpp" line="45"/>
+        <location filename="../src/common/settings_translation.cpp" line="48"/>
         <source>Reset speed</source>
         <translation>Réinitialiser la vitesse</translation>
     </message>
     <message>
-        <location filename="../src/common/settings_translation.cpp" line="46"/>
+        <location filename="../src/common/settings_translation.cpp" line="49"/>
         <source>Delete from playlist</source>
         <translation>Supprimer de la liste de lecture</translation>
     </message>
     <message>
-        <location filename="../src/common/settings_translation.cpp" line="47"/>
+        <location filename="../src/common/settings_translation.cpp" line="50"/>
         <source>Film info</source>
         <translation>Infos du film</translation>
     </message>
     <message>
-        <location filename="../src/common/settings_translation.cpp" line="48"/>
+        <location filename="../src/common/settings_translation.cpp" line="51"/>
         <source>Rewind</source>
         <translation>Reculer</translation>
     </message>
     <message>
-        <location filename="../src/common/settings_translation.cpp" line="49"/>
+        <location filename="../src/common/settings_translation.cpp" line="52"/>
         <source>Forward</source>
         <translation>Avancer</translation>
     </message>
     <message>
-        <location filename="../src/common/settings_translation.cpp" line="50"/>
+        <location filename="../src/common/settings_translation.cpp" line="53"/>
         <source>Burst shooting</source>
         <translation>Prise de vue en rafale</translation>
     </message>
     <message>
-        <location filename="../src/common/settings_translation.cpp" line="51"/>
+        <location filename="../src/common/settings_translation.cpp" line="54"/>
         <source>Film screenshot</source>
         <translation>Capture d&apos;écran du film</translation>
     </message>
     <message>
-        <location filename="../src/common/settings_translation.cpp" line="52"/>
+        <location filename="../src/common/settings_translation.cpp" line="55"/>
         <source>0.5s backward</source>
         <translation>0,5 s en arrière</translation>
     </message>
     <message>
-        <location filename="../src/common/settings_translation.cpp" line="53"/>
+        <location filename="../src/common/settings_translation.cpp" line="56"/>
         <source>0.5s forward</source>
         <translation>0,5 s en avant</translation>
     </message>
     <message>
-        <location filename="../src/common/settings_translation.cpp" line="54"/>
+        <location filename="../src/common/settings_translation.cpp" line="57"/>
         <source>Font</source>
         <translation>Polices</translation>
     </message>
     <message>
-        <location filename="../src/common/settings_translation.cpp" line="55"/>
+        <location filename="../src/common/settings_translation.cpp" line="58"/>
         <source>Size</source>
         <translation>Taille</translation>
     </message>
     <message>
-        <location filename="../src/common/settings_translation.cpp" line="56"/>
+        <location filename="../src/common/settings_translation.cpp" line="59"/>
         <source>Exit fullscreen/mini mode</source>
         <translation>Quitter le plein écran / mode mini</translation>
     </message>
     <message>
-        <location filename="../src/common/settings_translation.cpp" line="60"/>
+        <location filename="../src/common/settings_translation.cpp" line="63"/>
         <source>Decoding</source>
         <translation>Décodage</translation>
     </message>
     <message>
-        <location filename="../src/common/settings_translation.cpp" line="61"/>
+        <location filename="../src/common/settings_translation.cpp" line="64"/>
         <source>Auto select (Recommended)</source>
         <translation>Sélection automatique (recommandé)</translation>
     </message>
     <message>
-        <location filename="../src/common/settings_translation.cpp" line="62"/>
+        <location filename="../src/common/settings_translation.cpp" line="65"/>
         <source>Hardware decoding</source>
         <translation>Décodage matériel</translation>
     </message>
     <message>
-        <location filename="../src/common/settings_translation.cpp" line="63"/>
+        <location filename="../src/common/settings_translation.cpp" line="66"/>
         <source>Software decoding</source>
         <translation>Décodage logiciel</translation>
     </message>
     <message>
-        <location filename="../src/common/settings_translation.cpp" line="64"/>
+        <location filename="../src/common/settings_translation.cpp" line="67"/>
         <source>Customize</source>
         <translation>Personnaliser</translation>
     </message>
     <message>
-        <location filename="../src/common/settings_translation.cpp" line="65"/>
+        <location filename="../src/common/settings_translation.cpp" line="68"/>
         <source>Decode mode</source>
         <translation>Mode de décodage</translation>
     </message>
     <message>
-        <location filename="../src/common/settings_translation.cpp" line="66"/>
+        <location filename="../src/common/settings_translation.cpp" line="69"/>
         <source>Video out</source>
         <translation>Sortie vidéo</translation>
     </message>
     <message>
-        <location filename="../src/common/settings_translation.cpp" line="67"/>
+        <location filename="../src/common/settings_translation.cpp" line="70"/>
         <source>Rendering engine</source>
         <translation>Engin de rendu</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="322"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="370"/>
+        <location filename="../src/common/mainwindow.cpp" line="367"/>
         <source>You don&apos;t have permission to operate this folder</source>
         <translation>Vous n&apos;avez pas la permission d&apos;agir sur ce dossier</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="324"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="372"/>
+        <location filename="../src/common/mainwindow.cpp" line="369"/>
         <source>OK</source>
         <translation>OK</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="340"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="392"/>
+        <location filename="../src/common/mainwindow.cpp" line="385"/>
         <source>Invalid folder</source>
         <translation>Dossier non valide</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="360"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="418"/>
+        <location filename="../src/common/mainwindow.cpp" line="405"/>
         <source>Open folder</source>
         <translation>Ouvrir un dossier</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2872"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3414"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3444"/>
+        <location filename="../src/common/mainwindow.cpp" line="3343"/>
+        <location filename="../src/common/mainwindow.cpp" line="3371"/>
         <source>The custom decoding method needs to be restarted before it can take effect,
 and whether to restart it?</source>
         <translation>La méthode de décodage personnalisée doit être redémarrée avant de prendre effet,
 Et souhaitez-vous la redémarrer ?</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3261"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3833"/>
+        <location filename="../src/common/mainwindow.cpp" line="3853"/>
         <source>Network disconnected</source>
         <translation>Réseau déconnecté</translation>
     </message>
@@ -367,17 +391,17 @@ Et souhaitez-vous la redémarrer ?</translation>
 <context>
     <name>UrlDialog</name>
     <message>
-        <location filename="../src/widgets/url_dialog.cpp" line="19"/>
+        <location filename="../src/widgets/url_dialog.cpp" line="21"/>
         <source>Cancel</source>
         <translation>Annuler</translation>
     </message>
     <message>
-        <location filename="../src/widgets/url_dialog.cpp" line="20"/>
+        <location filename="../src/widgets/url_dialog.cpp" line="22"/>
         <source>OK</source>
         <translation>OK</translation>
     </message>
     <message>
-        <location filename="../src/widgets/url_dialog.cpp" line="26"/>
+        <location filename="../src/widgets/url_dialog.cpp" line="28"/>
         <source>Please enter the URL:</source>
         <translation>Veuillez entrer l&apos;URL :</translation>
     </message>
@@ -385,242 +409,289 @@ Et souhaitez-vous la redémarrer ?</translation>
 <context>
     <name>dmr::ActionFactory</name>
     <message>
-        <location filename="../src/common/actions.cpp" line="53"/>
+        <location filename="../src/common/actions.cpp" line="60"/>
+        <location filename="../src/common/actions.cpp" line="142"/>
+        <location filename="../src/common/actions.cpp" line="331"/>
         <source>Open file</source>
         <translation>Ouvrir un fichier</translation>
     </message>
     <message>
-        <location filename="../src/common/actions.cpp" line="55"/>
+        <location filename="../src/common/actions.cpp" line="63"/>
+        <location filename="../src/common/actions.cpp" line="143"/>
+        <location filename="../src/common/actions.cpp" line="332"/>
         <source>Open folder</source>
         <translation>Ouvrir un dossier</translation>
     </message>
     <message>
-        <location filename="../src/common/actions.cpp" line="56"/>
+        <location filename="../src/common/actions.cpp" line="64"/>
+        <location filename="../src/common/actions.cpp" line="325"/>
+        <location filename="../src/common/actions.cpp" line="383"/>
         <source>Settings</source>
         <translation>Paramètres</translation>
     </message>
     <message>
-        <location filename="../src/common/actions.cpp" line="66"/>
+        <location filename="../src/common/actions.cpp" line="75"/>
+        <location filename="../src/common/actions.cpp" line="153"/>
+        <location filename="../src/common/actions.cpp" line="342"/>
         <source>Play Mode</source>
         <translation>Mode de lecture</translation>
     </message>
     <message>
-        <location filename="../src/common/actions.cpp" line="68"/>
+        <location filename="../src/common/actions.cpp" line="77"/>
+        <location filename="../src/common/actions.cpp" line="155"/>
+        <location filename="../src/common/actions.cpp" line="344"/>
         <source>Order Play</source>
         <translation>Ordre de lecture</translation>
     </message>
     <message>
-        <location filename="../src/common/actions.cpp" line="69"/>
+        <location filename="../src/common/actions.cpp" line="78"/>
+        <location filename="../src/common/actions.cpp" line="156"/>
+        <location filename="../src/common/actions.cpp" line="345"/>
         <source>Shuffle Play</source>
         <translation>Lecture aléatoire</translation>
     </message>
     <message>
-        <location filename="../src/common/actions.cpp" line="70"/>
+        <location filename="../src/common/actions.cpp" line="79"/>
+        <location filename="../src/common/actions.cpp" line="157"/>
+        <location filename="../src/common/actions.cpp" line="346"/>
         <source>Single Play</source>
         <translation>Lecture seule</translation>
     </message>
     <message>
-        <location filename="../src/common/actions.cpp" line="71"/>
+        <location filename="../src/common/actions.cpp" line="80"/>
+        <location filename="../src/common/actions.cpp" line="158"/>
+        <location filename="../src/common/actions.cpp" line="347"/>
         <source>Single Loop</source>
         <translation>Répéter le morceau</translation>
     </message>
     <message>
-        <location filename="../src/common/actions.cpp" line="72"/>
+        <location filename="../src/common/actions.cpp" line="81"/>
+        <location filename="../src/common/actions.cpp" line="159"/>
+        <location filename="../src/common/actions.cpp" line="348"/>
         <source>List Loop</source>
         <translation>Répéter la liste</translation>
     </message>
     <message>
-        <location filename="../src/common/actions.cpp" line="77"/>
+        <location filename="../src/common/actions.cpp" line="86"/>
+        <location filename="../src/common/actions.cpp" line="179"/>
         <source>Frame</source>
         <translation>Image</translation>
     </message>
     <message>
-        <location filename="../src/common/actions.cpp" line="79"/>
+        <location filename="../src/common/actions.cpp" line="88"/>
+        <location filename="../src/common/actions.cpp" line="181"/>
         <source>Default</source>
         <translation>Par défaut</translation>
     </message>
     <message>
-        <location filename="../src/common/actions.cpp" line="86"/>
+        <location filename="../src/common/actions.cpp" line="95"/>
+        <location filename="../src/common/actions.cpp" line="188"/>
         <source>Clockwise</source>
         <translation>Dans le sens horaire</translation>
     </message>
     <message>
-        <location filename="../src/common/actions.cpp" line="87"/>
+        <location filename="../src/common/actions.cpp" line="96"/>
+        <location filename="../src/common/actions.cpp" line="189"/>
         <source>Counterclockwise</source>
         <translation>Sens antihoraire</translation>
     </message>
     <message>
-        <location filename="../src/common/actions.cpp" line="89"/>
+        <location filename="../src/common/actions.cpp" line="98"/>
+        <location filename="../src/common/actions.cpp" line="191"/>
         <source>Next Frame</source>
         <translation>Image suivante</translation>
     </message>
     <message>
-        <location filename="../src/common/actions.cpp" line="90"/>
+        <location filename="../src/common/actions.cpp" line="99"/>
+        <location filename="../src/common/actions.cpp" line="192"/>
         <source>Previous Frame</source>
         <translation>Image précédente </translation>
     </message>
     <message>
-        <location filename="../src/common/actions.cpp" line="99"/>
+        <location filename="../src/common/actions.cpp" line="108"/>
+        <location filename="../src/common/actions.cpp" line="164"/>
+        <location filename="../src/common/actions.cpp" line="353"/>
         <source>Playback Speed</source>
         <translation>Vitesse de lecture</translation>
     </message>
     <message>
-        <location filename="../src/common/actions.cpp" line="101"/>
+        <location filename="../src/common/actions.cpp" line="110"/>
+        <location filename="../src/common/actions.cpp" line="166"/>
+        <location filename="../src/common/actions.cpp" line="355"/>
         <source>0.5x</source>
         <translation>0.5x</translation>
     </message>
     <message>
-        <location filename="../src/common/actions.cpp" line="102"/>
+        <location filename="../src/common/actions.cpp" line="111"/>
+        <location filename="../src/common/actions.cpp" line="167"/>
+        <location filename="../src/common/actions.cpp" line="356"/>
         <source>1.0x</source>
         <translation>1.0x</translation>
     </message>
     <message>
-        <location filename="../src/common/actions.cpp" line="103"/>
+        <location filename="../src/common/actions.cpp" line="112"/>
+        <location filename="../src/common/actions.cpp" line="168"/>
+        <location filename="../src/common/actions.cpp" line="357"/>
         <source>1.2x</source>
         <translation>1.2x</translation>
     </message>
     <message>
-        <location filename="../src/common/actions.cpp" line="104"/>
+        <location filename="../src/common/actions.cpp" line="113"/>
+        <location filename="../src/common/actions.cpp" line="169"/>
+        <location filename="../src/common/actions.cpp" line="358"/>
         <source>1.5x</source>
         <translation>1.5x</translation>
     </message>
     <message>
-        <location filename="../src/common/actions.cpp" line="105"/>
+        <location filename="../src/common/actions.cpp" line="114"/>
+        <location filename="../src/common/actions.cpp" line="170"/>
+        <location filename="../src/common/actions.cpp" line="359"/>
         <source>2.0x</source>
         <translation>2.0x</translation>
     </message>
     <message>
-        <location filename="../src/common/actions.cpp" line="129"/>
+        <location filename="../src/common/actions.cpp" line="144"/>
+        <location filename="../src/common/actions.cpp" line="333"/>
         <source>Open URL</source>
         <translation>Ouvrir un lien</translation>
     </message>
     <message>
-        <location filename="../src/common/actions.cpp" line="130"/>
+        <location filename="../src/common/actions.cpp" line="145"/>
+        <location filename="../src/common/actions.cpp" line="334"/>
         <source>Open CD/DVD</source>
         <translation>Ouvrir un CD/DVD</translation>
     </message>
     <message>
-        <location filename="../src/common/actions.cpp" line="132"/>
+        <location filename="../src/common/actions.cpp" line="147"/>
+        <location filename="../src/common/actions.cpp" line="336"/>
         <source>Fullscreen</source>
         <translation>Plein écran</translation>
     </message>
     <message>
-        <location filename="../src/common/actions.cpp" line="133"/>
+        <location filename="../src/common/actions.cpp" line="148"/>
+        <location filename="../src/common/actions.cpp" line="337"/>
         <source>Mini Mode</source>
         <translation>Mode miniature</translation>
     </message>
     <message>
-        <location filename="../src/common/actions.cpp" line="134"/>
+        <location filename="../src/common/actions.cpp" line="149"/>
+        <location filename="../src/common/actions.cpp" line="338"/>
         <source>Always on Top</source>
         <translation>Toujours au premier plan</translation>
     </message>
     <message>
-        <location filename="../src/common/actions.cpp" line="187"/>
+        <location filename="../src/common/actions.cpp" line="202"/>
         <source>Sound</source>
         <translation>Son</translation>
     </message>
     <message>
-        <location filename="../src/common/actions.cpp" line="191"/>
+        <location filename="../src/common/actions.cpp" line="206"/>
         <source>Channel</source>
         <translation>Canal</translation>
     </message>
     <message>
-        <location filename="../src/common/actions.cpp" line="194"/>
+        <location filename="../src/common/actions.cpp" line="209"/>
         <source>Stereo</source>
         <translation>Stéréo</translation>
     </message>
     <message>
-        <location filename="../src/common/actions.cpp" line="195"/>
+        <location filename="../src/common/actions.cpp" line="210"/>
         <source>Left channel</source>
         <translation>Canal gauche</translation>
     </message>
     <message>
-        <location filename="../src/common/actions.cpp" line="196"/>
+        <location filename="../src/common/actions.cpp" line="211"/>
         <source>Right channel</source>
         <translation>Canal droit</translation>
     </message>
     <message>
-        <location filename="../src/common/actions.cpp" line="201"/>
+        <location filename="../src/common/actions.cpp" line="216"/>
+        <location filename="../src/common/actions.cpp" line="453"/>
         <source>Track</source>
         <translation>Piste</translation>
     </message>
     <message>
-        <location filename="../src/common/actions.cpp" line="214"/>
+        <location filename="../src/common/actions.cpp" line="229"/>
         <source>Subtitle</source>
         <translation>Sous-titre</translation>
     </message>
     <message>
-        <location filename="../src/common/actions.cpp" line="216"/>
+        <location filename="../src/common/actions.cpp" line="231"/>
         <source>Load</source>
         <translation>Charger</translation>
     </message>
     <message>
-        <location filename="../src/common/actions.cpp" line="217"/>
+        <location filename="../src/common/actions.cpp" line="232"/>
         <source>Online Search</source>
         <translation>Rechercher en ligne</translation>
     </message>
     <message>
-        <location filename="../src/common/actions.cpp" line="221"/>
+        <location filename="../src/common/actions.cpp" line="236"/>
         <source>Select</source>
         <translation>Sélectionner</translation>
     </message>
     <message>
-        <location filename="../src/common/actions.cpp" line="225"/>
+        <location filename="../src/common/actions.cpp" line="240"/>
         <source>Hide</source>
         <translation>Cacher</translation>
     </message>
     <message>
-        <location filename="../src/common/actions.cpp" line="228"/>
+        <location filename="../src/common/actions.cpp" line="243"/>
         <source>Encodings</source>
         <translation>Encodages</translation>
     </message>
     <message>
-        <location filename="../src/common/actions.cpp" line="295"/>
+        <location filename="../src/common/actions.cpp" line="310"/>
+        <location filename="../src/common/actions.cpp" line="369"/>
         <source>Screenshot</source>
         <translation>Capture d&apos;écran</translation>
     </message>
     <message>
-        <location filename="../src/common/actions.cpp" line="298"/>
+        <location filename="../src/common/actions.cpp" line="313"/>
+        <location filename="../src/common/actions.cpp" line="372"/>
         <source>Film Screenshot</source>
         <translation>Capture d&apos;écran du film</translation>
     </message>
     <message>
-        <location filename="../src/common/actions.cpp" line="299"/>
+        <location filename="../src/common/actions.cpp" line="314"/>
         <source>Burst Shooting</source>
         <translation>Mode rafale</translation>
     </message>
     <message>
-        <location filename="../src/common/actions.cpp" line="300"/>
+        <location filename="../src/common/actions.cpp" line="315"/>
+        <location filename="../src/common/actions.cpp" line="373"/>
         <source>Open screenshot folder</source>
         <translation>Ouvrir le dossier de capture d&apos;écran</translation>
     </message>
     <message>
-        <location filename="../src/common/actions.cpp" line="308"/>
+        <location filename="../src/common/actions.cpp" line="323"/>
+        <location filename="../src/common/actions.cpp" line="381"/>
         <source>Playlist</source>
         <translation>Liste de lecture</translation>
     </message>
     <message>
-        <location filename="../src/common/actions.cpp" line="309"/>
+        <location filename="../src/common/actions.cpp" line="324"/>
+        <location filename="../src/common/actions.cpp" line="382"/>
         <source>Film Info</source>
         <translation>Infos du film</translation>
     </message>
     <message>
-        <location filename="../src/common/actions.cpp" line="375"/>
+        <location filename="../src/common/actions.cpp" line="396"/>
         <source>Delete from playlist</source>
         <translation>Supprimer de la liste de lecture</translation>
     </message>
     <message>
-        <location filename="../src/common/actions.cpp" line="376"/>
+        <location filename="../src/common/actions.cpp" line="397"/>
         <source>Empty playlist</source>
         <translation>Liste de lecture vide</translation>
     </message>
     <message>
-        <location filename="../src/common/actions.cpp" line="377"/>
+        <location filename="../src/common/actions.cpp" line="398"/>
         <source>Display in file manager</source>
         <translation>Afficher dans le gestionnaire de fichiers</translation>
     </message>
     <message>
-        <location filename="../src/common/actions.cpp" line="378"/>
+        <location filename="../src/common/actions.cpp" line="399"/>
         <source>Film info</source>
         <translation>Infos du film</translation>
     </message>
@@ -628,22 +699,22 @@ Et souhaitez-vous la redémarrer ?</translation>
 <context>
     <name>dmr::BurstScreenshotsDialog</name>
     <message>
-        <location filename="../src/widgets/burst_screenshots_dialog.cpp" line="44"/>
+        <location filename="../src/widgets/burst_screenshots_dialog.cpp" line="50"/>
         <source>Duration: %1</source>
         <translation>Durée : %1</translation>
     </message>
     <message>
-        <location filename="../src/widgets/burst_screenshots_dialog.cpp" line="49"/>
+        <location filename="../src/widgets/burst_screenshots_dialog.cpp" line="56"/>
         <source>Resolution: %1</source>
         <translation>Résolution : %1</translation>
     </message>
     <message>
-        <location filename="../src/widgets/burst_screenshots_dialog.cpp" line="54"/>
+        <location filename="../src/widgets/burst_screenshots_dialog.cpp" line="62"/>
         <source>Size: %1</source>
         <translation>Taille : %1</translation>
     </message>
     <message>
-        <location filename="../src/widgets/burst_screenshots_dialog.cpp" line="77"/>
+        <location filename="../src/widgets/burst_screenshots_dialog.cpp" line="89"/>
         <source>Save</source>
         <translation>Sauvegarder</translation>
     </message>
@@ -651,238 +722,282 @@ Et souhaitez-vous la redémarrer ?</translation>
 <context>
     <name>dmr::MainWindow</name>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="1013"/>
+        <location filename="../src/common/mainwindow.cpp" line="1153"/>
+        <location filename="../src/common/mainwindow.cpp" line="2994"/>
+        <location filename="../src/common/mainwindow.cpp" line="5631"/>
         <source>Load successfully</source>
         <translation>Chargement réussi</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="1013"/>
+        <location filename="../src/common/mainwindow.cpp" line="1153"/>
+        <location filename="../src/common/mainwindow.cpp" line="2994"/>
+        <location filename="../src/common/mainwindow.cpp" line="2998"/>
+        <location filename="../src/common/mainwindow.cpp" line="5631"/>
         <source>Load failed</source>
         <translation>Échec du chargement</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="1852"/>
+        <location filename="../src/common/mainwindow.cpp" line="2117"/>
+        <location filename="../src/common/mainwindow.cpp" line="3552"/>
         <source>Cannot play the disc</source>
         <translation>Impossible de lire le disque</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="1869"/>
+        <location filename="../src/common/mainwindow.cpp" line="2137"/>
+        <location filename="../src/common/mainwindow.cpp" line="4262"/>
         <source>Parse failed</source>
         <translation>L&apos;analyse a échoué</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="1877"/>
+        <location filename="../src/common/mainwindow.cpp" line="2145"/>
         <source>Open folder</source>
         <translation>Ouvrir un dossier</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="2284"/>
+        <location filename="../src/common/mainwindow.cpp" line="2674"/>
+        <location filename="../src/common/mainwindow.cpp" line="2684"/>
+        <location filename="../src/common/mainwindow.cpp" line="2694"/>
+        <location filename="../src/common/mainwindow.cpp" line="2704"/>
+        <location filename="../src/common/mainwindow.cpp" line="2714"/>
+        <location filename="../src/common/mainwindow.cpp" line="2963"/>
+        <location filename="../src/common/mainwindow.cpp" line="5865"/>
         <source>Speed: %1x</source>
         <translation>Vitesse : %1x</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="2323"/>
+        <location filename="../src/common/mainwindow.cpp" line="2722"/>
         <source>Stereo</source>
         <translation>Stéréo</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="2328"/>
+        <location filename="../src/common/mainwindow.cpp" line="2728"/>
         <source>Left channel</source>
         <translation>Canal gauche</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="2333"/>
+        <location filename="../src/common/mainwindow.cpp" line="2734"/>
         <source>Right channel</source>
         <translation>Canal droit</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="2438"/>
+        <location filename="../src/common/mainwindow.cpp" line="2862"/>
         <source>Track: %1</source>
         <translation>Piste : %1</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="2480"/>
+        <location filename="../src/common/mainwindow.cpp" line="2914"/>
+        <location filename="../src/common/mainwindow.cpp" line="2934"/>
         <source>Unable to adjust the subtitle</source>
         <translation>Impossible de régler le sous-titre</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="2485"/>
+        <location filename="../src/common/mainwindow.cpp" line="2919"/>
+        <location filename="../src/common/mainwindow.cpp" line="2939"/>
         <source>Subtitle %1: %2s</source>
         <translation>Sous-titre %1 : %2s</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="2486"/>
+        <location filename="../src/common/mainwindow.cpp" line="2920"/>
+        <location filename="../src/common/mainwindow.cpp" line="2940"/>
         <source>delayed</source>
         <translation>Retardé</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="2486"/>
+        <location filename="../src/common/mainwindow.cpp" line="2920"/>
+        <location filename="../src/common/mainwindow.cpp" line="2940"/>
         <source>advanced</source>
         <translation>avancé</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="2644"/>
+        <location filename="../src/common/mainwindow.cpp" line="3109"/>
         <source>View</source>
         <translation>Afficher</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="2653"/>
+        <location filename="../src/common/mainwindow.cpp" line="3118"/>
         <source>Film screenshot</source>
         <translation>Capture d&apos;écran du film</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="2654"/>
+        <location filename="../src/common/mainwindow.cpp" line="3119"/>
         <source>Saved to</source>
         <translation>Sauvegardé dans</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="2675"/>
+        <location filename="../src/common/mainwindow.cpp" line="3140"/>
+        <location filename="../src/common/mainwindow.cpp" line="3296"/>
         <source>The screenshot is saved</source>
         <translation>Capture d&apos;écran enregistrée</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="2679"/>
+        <location filename="../src/common/mainwindow.cpp" line="3144"/>
+        <location filename="../src/common/mainwindow.cpp" line="3301"/>
         <source>Failed to save the screenshot</source>
         <translation>Échec de la sauvegarde de la capture d&apos;écran</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="2763"/>
+        <location filename="../src/common/mainwindow.cpp" line="3247"/>
         <source>Taking the screenshots, please wait...</source>
         <translation>Prise des captures d&apos;écran en cours, veuillez patienter...</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="2848"/>
+        <location filename="../src/common/mainwindow.cpp" line="3344"/>
+        <location filename="../src/common/mainwindow.cpp" line="3372"/>
         <source>Cancel</source>
         <translation type="unfinished">Annuler</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="2849"/>
+        <location filename="../src/common/mainwindow.cpp" line="3345"/>
+        <location filename="../src/common/mainwindow.cpp" line="3373"/>
         <source>Restart</source>
         <translation>Redémarrer</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="3054"/>
+        <location filename="../src/common/mainwindow.cpp" line="3472"/>
+        <source>Professional mode is only for professionals to use</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/common/mainwindow.cpp" line="3473"/>
+        <source>During the adaptation process, there may be issues such as screen distortion, freezing, stuttering, torn images,
+unsynchronized audio and video, and player crashes. Please use with caution.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/common/mainwindow.cpp" line="3558"/>
         <source>Reading DVD files...</source>
         <translation>Lecture des fichiers du DVD en cours...</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="4966"/>
+        <location filename="../src/common/mainwindow.cpp" line="5983"/>
         <source>Invalid file: %1</source>
         <translation>Fichier non valide : %1</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="4997"/>
+        <location filename="../src/common/mainwindow.cpp" line="6019"/>
         <source>Miracast disconnected</source>
         <translation>Miracast déconnecté</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="3275"/>
+        <location filename="../src/common/mainwindow.cpp" line="3862"/>
         <source>No matching online subtitles</source>
         <translation>Aucun sous-titre en ligne correspondant</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="1913"/>
+        <location filename="../src/common/mainwindow.cpp" line="2192"/>
+        <location filename="../src/common/mainwindow.cpp" line="2244"/>
         <source>All (*)</source>
         <translation>Tout (*)</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="3291"/>
+        <location filename="../src/common/mainwindow.cpp" line="3880"/>
         <source>4K video may be stuck</source>
         <translation>La vidéo 4K peut être bloquée</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="3292"/>
+        <location filename="../src/common/mainwindow.cpp" line="3475"/>
+        <location filename="../src/common/mainwindow.cpp" line="3881"/>
         <source>OK</source>
         <translation>OK</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="3324"/>
+        <location filename="../src/common/mainwindow.cpp" line="3915"/>
+        <location filename="../src/common/mainwindow.cpp" line="5135"/>
         <source>Order play</source>
         <translation>Par ordre</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="3327"/>
+        <location filename="../src/common/mainwindow.cpp" line="3919"/>
+        <location filename="../src/common/mainwindow.cpp" line="5139"/>
         <source>Shuffle play</source>
         <translation>Lecture aléatoire</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="3330"/>
+        <location filename="../src/common/mainwindow.cpp" line="3923"/>
+        <location filename="../src/common/mainwindow.cpp" line="5143"/>
         <source>Single play</source>
         <translation>Lecture seule</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="3333"/>
+        <location filename="../src/common/mainwindow.cpp" line="3927"/>
+        <location filename="../src/common/mainwindow.cpp" line="5147"/>
         <source>Single loop</source>
         <translation>Répéter le morceau</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="3336"/>
+        <location filename="../src/common/mainwindow.cpp" line="3931"/>
+        <location filename="../src/common/mainwindow.cpp" line="5151"/>
         <source>List loop</source>
         <translation>Répéter la liste</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="3480"/>
+        <location filename="../src/common/mainwindow.cpp" line="4102"/>
         <source>Buffering...</source>
         <translation>Mise en mémoire tampon...</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="3503"/>
+        <location filename="../src/common/mainwindow.cpp" line="4143"/>
+        <location filename="../src/common/mainwindow.cpp" line="4170"/>
         <source>Mute</source>
         <translation>Muet</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="3505"/>
+        <location filename="../src/common/mainwindow.cpp" line="4146"/>
+        <location filename="../src/common/mainwindow.cpp" line="4172"/>
         <source>Volume: %1%</source>
         <translation>Volume : %1%</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="3548"/>
+        <location filename="../src/common/mainwindow.cpp" line="4189"/>
+        <location filename="../src/common/mainwindow.cpp" line="4251"/>
         <source>Cannot open file or stream</source>
         <translation>Impossible d&apos;ouvrir un fichier ou un flux</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="4955"/>
+        <location filename="../src/common/mainwindow.cpp" line="5971"/>
         <source>The action is not supported in this video</source>
         <translation>L&apos;action n&apos;est pas prise en charge dans cette vidéo</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="4990"/>
+        <location filename="../src/common/mainwindow.cpp" line="6011"/>
         <source>Connection failed</source>
         <translation>La connexion a échoué</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="3616"/>
+        <location filename="../src/common/mainwindow.cpp" line="4272"/>
+        <location filename="../src/common/mainwindow.cpp" line="4278"/>
         <source>Invalid file</source>
         <translation>Fichier invalide</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="2531"/>
+        <location filename="../src/common/mainwindow.cpp" line="2973"/>
         <source>Subtitle (*.ass *.aqt *.jss *.gsub *.ssf *.srt *.sub *.ssa *.smi *.usf *.idx)</source>
         <comment>All (*)</comment>
         <translation>Sous-titres (*.ass *.aqt *.jss *.gsub *.ssf *.srt *.sub *.ssa *.smi *.usf *.idx)</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="3623"/>
+        <location filename="../src/common/mainwindow.cpp" line="4281"/>
         <source>Please insert a CD/DVD</source>
         <translation>Veuillez insérer un CD/DVD</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="3628"/>
+        <location filename="../src/common/mainwindow.cpp" line="4288"/>
         <source>No video file found</source>
         <translation>Aucun fichier vidéo trouvé</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="4279"/>
+        <location filename="../src/common/mainwindow.cpp" line="5125"/>
         <source>Please load the video first</source>
         <translation>Veuillez d&apos;abord charger la vidéo</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="4402"/>
+        <location filename="../src/common/mainwindow.cpp" line="5291"/>
+        <location filename="../src/common/mainwindow.cpp" line="5301"/>
         <source>Please exit smart dock</source>
         <translation>Veuillez quitter la station d&apos;accueil intelligente</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="4715"/>
+        <location filename="../src/common/mainwindow.cpp" line="5684"/>
         <source>The CD/DVD has been ejected</source>
         <translation>Le CD/DVD a été éjecté</translation>
     </message>
@@ -909,122 +1024,124 @@ Et souhaitez-vous la redémarrer ?</translation>
 <context>
     <name>dmr::MovieInfoDialog</name>
     <message>
-        <location filename="../src/widgets/movieinfo_dialog.cpp" line="243"/>
+        <location filename="../src/widgets/movieinfo_dialog.cpp" line="307"/>
         <source>Film info</source>
         <translation>Infos du film</translation>
     </message>
     <message>
-        <location filename="../src/widgets/movieinfo_dialog.cpp" line="295"/>
+        <location filename="../src/widgets/movieinfo_dialog.cpp" line="361"/>
         <source>Type</source>
         <translation>Type</translation>
     </message>
     <message>
-        <location filename="../src/widgets/movieinfo_dialog.cpp" line="296"/>
+        <location filename="../src/widgets/movieinfo_dialog.cpp" line="362"/>
         <source>Size</source>
         <translation>Taille</translation>
     </message>
     <message>
-        <location filename="../src/widgets/movieinfo_dialog.cpp" line="297"/>
+        <location filename="../src/widgets/movieinfo_dialog.cpp" line="363"/>
         <source>Duration</source>
         <translation>Durée</translation>
     </message>
     <message>
-        <location filename="../src/widgets/movieinfo_dialog.cpp" line="302"/>
+        <location filename="../src/widgets/movieinfo_dialog.cpp" line="368"/>
         <source>Path</source>
         <translation>Chemin</translation>
     </message>
     <message>
-        <location filename="../src/widgets/movieinfo_dialog.cpp" line="307"/>
+        <location filename="../src/widgets/movieinfo_dialog.cpp" line="374"/>
         <source>Codec info</source>
         <translation>Informations sur le codec</translation>
     </message>
     <message>
-        <location filename="../src/widgets/movieinfo_dialog.cpp" line="328"/>
+        <location filename="../src/widgets/movieinfo_dialog.cpp" line="395"/>
         <source>Video CodecID</source>
         <translation>ID du codec vidéo</translation>
     </message>
     <message>
-        <location filename="../src/widgets/movieinfo_dialog.cpp" line="329"/>
+        <location filename="../src/widgets/movieinfo_dialog.cpp" line="396"/>
         <source>Video CodeRate</source>
         <translation>Code rate vidéo</translation>
     </message>
     <message>
-        <location filename="../src/widgets/movieinfo_dialog.cpp" line="275"/>
+        <location filename="../src/widgets/movieinfo_dialog.cpp" line="340"/>
+        <location filename="../src/widgets/movieinfo_dialog.cpp" line="353"/>
         <source>%1 kbps</source>
         <translation>%1 kops</translation>
     </message>
     <message>
-        <location filename="../src/widgets/movieinfo_dialog.cpp" line="276"/>
+        <location filename="../src/widgets/movieinfo_dialog.cpp" line="341"/>
+        <location filename="../src/widgets/movieinfo_dialog.cpp" line="354"/>
         <source>%1 bps</source>
         <translation>%1 bit/s</translation>
     </message>
     <message>
-        <location filename="../src/widgets/movieinfo_dialog.cpp" line="330"/>
+        <location filename="../src/widgets/movieinfo_dialog.cpp" line="397"/>
         <source>FPS</source>
         <translation>FPS</translation>
     </message>
     <message>
-        <location filename="../src/widgets/movieinfo_dialog.cpp" line="278"/>
+        <location filename="../src/widgets/movieinfo_dialog.cpp" line="343"/>
         <source>%1 fps</source>
         <translation>%1 fps</translation>
     </message>
     <message>
-        <location filename="../src/widgets/movieinfo_dialog.cpp" line="331"/>
+        <location filename="../src/widgets/movieinfo_dialog.cpp" line="398"/>
         <source>Proportion</source>
         <translation>Proportion</translation>
     </message>
     <message>
-        <location filename="../src/widgets/movieinfo_dialog.cpp" line="279"/>
+        <location filename="../src/widgets/movieinfo_dialog.cpp" line="344"/>
         <source>%1</source>
         <translation>%1</translation>
     </message>
     <message>
-        <location filename="../src/widgets/movieinfo_dialog.cpp" line="332"/>
+        <location filename="../src/widgets/movieinfo_dialog.cpp" line="399"/>
         <source>Resolution</source>
         <translation>Résolution</translation>
     </message>
     <message>
-        <location filename="../src/widgets/movieinfo_dialog.cpp" line="337"/>
+        <location filename="../src/widgets/movieinfo_dialog.cpp" line="405"/>
         <source>Audio info</source>
         <translation>Infos audio</translation>
     </message>
     <message>
-        <location filename="../src/widgets/movieinfo_dialog.cpp" line="358"/>
+        <location filename="../src/widgets/movieinfo_dialog.cpp" line="426"/>
         <source>Audio CodecID</source>
         <translation>ID du codec audio</translation>
     </message>
     <message>
-        <location filename="../src/widgets/movieinfo_dialog.cpp" line="359"/>
+        <location filename="../src/widgets/movieinfo_dialog.cpp" line="427"/>
         <source>Audio CodeRate</source>
         <translation>Taux de code audio</translation>
     </message>
     <message>
-        <location filename="../src/widgets/movieinfo_dialog.cpp" line="360"/>
+        <location filename="../src/widgets/movieinfo_dialog.cpp" line="428"/>
         <source>Audio digit</source>
         <translation>Audio digit</translation>
     </message>
     <message>
-        <location filename="../src/widgets/movieinfo_dialog.cpp" line="291"/>
+        <location filename="../src/widgets/movieinfo_dialog.cpp" line="356"/>
         <source>%1 bits</source>
         <translation>%1 octets</translation>
     </message>
     <message>
-        <location filename="../src/widgets/movieinfo_dialog.cpp" line="361"/>
+        <location filename="../src/widgets/movieinfo_dialog.cpp" line="429"/>
         <source>Channels</source>
         <translation>Canaux</translation>
     </message>
     <message>
-        <location filename="../src/widgets/movieinfo_dialog.cpp" line="292"/>
+        <location filename="../src/widgets/movieinfo_dialog.cpp" line="357"/>
         <source>%1 channels</source>
         <translation>%1 chaînes</translation>
     </message>
     <message>
-        <location filename="../src/widgets/movieinfo_dialog.cpp" line="362"/>
+        <location filename="../src/widgets/movieinfo_dialog.cpp" line="430"/>
         <source>Sampling</source>
         <translation>Échantillonnage</translation>
     </message>
     <message>
-        <location filename="../src/widgets/movieinfo_dialog.cpp" line="293"/>
+        <location filename="../src/widgets/movieinfo_dialog.cpp" line="358"/>
         <source>%1hz</source>
         <translation>%1hz</translation>
     </message>
@@ -1032,246 +1149,291 @@ Et souhaitez-vous la redémarrer ?</translation>
 <context>
     <name>dmr::MpvProxy</name>
     <message>
-        <location filename="../src/backends/mpv/mpv_proxy.cpp" line="1990"/>
         <source>Internal</source>
-        <translation>Interne</translation>
+        <translation type="vanished">Interne</translation>
     </message>
 </context>
 <context>
     <name>dmr::Platform_MainWindow</name>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="1037"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="1198"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3050"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5563"/>
         <source>Load successfully</source>
         <translation>Chargement réussi</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="1037"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="1198"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3050"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3054"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5563"/>
         <source>Load failed</source>
         <translation>Échec du chargement</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="1915"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2219"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3565"/>
         <source>Cannot play the disc</source>
         <translation>Impossible de lire le disque</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="1932"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2240"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="4247"/>
         <source>Parse failed</source>
         <translation>L&apos;analyse a échoué</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="1940"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2249"/>
         <source>Open folder</source>
         <translation>Ouvrir un dossier</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="1968"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2289"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2341"/>
         <source>All (*)</source>
         <translation>Tout (*)</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2300"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2728"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2738"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2748"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2758"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2768"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3019"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5789"/>
         <source>Speed: %1x</source>
         <translation>Vitesse : %1x</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2339"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2776"/>
         <source>Stereo</source>
         <translation>Stéréo</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2344"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2782"/>
         <source>Left channel</source>
         <translation>Canal gauche</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2349"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2788"/>
         <source>Right channel</source>
         <translation>Canal droit</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2454"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2918"/>
         <source>Track: %1</source>
         <translation>Piste : %1</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2496"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2970"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2990"/>
         <source>Unable to adjust the subtitle</source>
         <translation>Impossible de régler le sous-titre</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2501"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2975"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2995"/>
         <source>Subtitle %1: %2s</source>
         <translation>Sous-titre %1 : %2s</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2502"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2976"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2996"/>
         <source>delayed</source>
         <translation>Retardé</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2502"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2976"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2996"/>
         <source>advanced</source>
         <translation>avancé</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2547"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3029"/>
         <source>Subtitle (*.ass *.aqt *.jss *.gsub *.ssf *.srt *.sub *.ssa *.smi *.usf *.idx)</source>
         <comment>All (*)</comment>
         <translation>Sous-titres (*.ass *.aqt *.jss *.gsub *.ssf *.srt *.sub *.ssa *.smi *.usf *.idx)</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2670"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3180"/>
         <source>View</source>
         <translation>Affichage</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2679"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3189"/>
         <source>Film screenshot</source>
         <translation>Capture d&apos;écran du film</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2680"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3190"/>
         <source>Saved to</source>
         <translation>Sauvegardé dans</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2701"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3211"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3365"/>
         <source>The screenshot is saved</source>
         <translation>Capture d&apos;écran enregistrée</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2705"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3215"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3370"/>
         <source>Failed to save the screenshot</source>
         <translation>Échec de la sauvegarde de la capture d&apos;écran</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2789"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3318"/>
         <source>Taking the screenshots, please wait...</source>
         <translation>Prise des captures d&apos;écran en cours, veuillez patienter...</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2873"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3415"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3445"/>
         <source>Cancel</source>
         <translation type="unfinished">Annuler</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2874"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3416"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3446"/>
         <source>Restart</source>
         <translation>Redémarrer</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3064"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3519"/>
+        <source>Professional mode is only for professionals to use</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3520"/>
+        <source>During the adaptation process, there may be issues such as screen distortion, freezing, stuttering, torn images,
+unsynchronized audio and video, and player crashes. Please use with caution.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3571"/>
         <source>Reading DVD files...</source>
         <translation>Lecture des fichiers du DVD en cours...</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3268"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3843"/>
         <source>No matching online subtitles</source>
         <translation>Aucun sous-titre en ligne correspondant</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3284"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3862"/>
         <source>4K video may be stuck</source>
         <translation>La vidéo 4K peut être bloquée</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3285"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3522"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3863"/>
         <source>OK</source>
         <translation>OK</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3326"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3906"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5161"/>
         <source>Order play</source>
         <translation>Par ordre</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3329"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3910"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5165"/>
         <source>Shuffle play</source>
         <translation>Lecture aléatoire</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3332"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3914"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5169"/>
         <source>Single play</source>
         <translation>Lecture seule</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3335"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3918"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5173"/>
         <source>Single loop</source>
         <translation>Répéter le morceau</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3338"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3922"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5177"/>
         <source>List loop</source>
         <translation>Répéter la liste</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3476"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="4101"/>
         <source>Buffering...</source>
         <translation>Mise en mémoire tampon...</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3499"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="4140"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="4172"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="4180"/>
         <source>Mute</source>
         <translation>Muet</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3501"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="4143"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="4174"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="4182"/>
         <source>Volume: %1%</source>
         <translation>Volume : %1%</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3570"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="4236"/>
         <source>Cannot open file or stream</source>
         <translation>Impossible d&apos;ouvrir un fichier ou un flux</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3587"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="4258"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="4264"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="4271"/>
         <source>Invalid file</source>
         <translation>Fichier invalide</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3594"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="4267"/>
         <source>Please insert a CD/DVD</source>
         <translation>Veuillez insérer un CD/DVD</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3600"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="4276"/>
         <source>No video file found</source>
         <translation>Aucun fichier vidéo trouvé</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="4283"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5150"/>
         <source>Please load the video first</source>
         <translation>Veuillez d&apos;abord charger la vidéo</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="4403"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5311"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5322"/>
         <source>Please exit smart dock</source>
         <translation>Veuillez quitter la station d&apos;accueil intelligente</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="4655"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5620"/>
         <source>The CD/DVD has been ejected</source>
         <translation>Le CD/DVD a été éjecté</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="4901"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5905"/>
         <source>The action is not supported in this video</source>
         <translation>L&apos;action n&apos;est pas prise en charge dans cette vidéo</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="4912"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5917"/>
         <source>Invalid file: %1</source>
         <translation>Fichier non valide : %1</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="4936"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5946"/>
         <source>Connection failed</source>
         <translation>La connexion a échoué</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="4943"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5954"/>
         <source>Miracast disconnected</source>
         <translation>Miracast déconnecté</translation>
     </message>
@@ -1279,7 +1441,10 @@ Et souhaitez-vous la redémarrer ?</translation>
 <context>
     <name>dmr::Platform_PlayItemWidget</name>
     <message>
-        <location filename="../src/widgets/platform/platform_playlist_widget.cpp" line="163"/>
+        <location filename="../src/widgets/platform/platform_playlist_widget.cpp" line="186"/>
+        <location filename="../src/widgets/platform/platform_playlist_widget.cpp" line="293"/>
+        <location filename="../src/widgets/platform/platform_playlist_widget.cpp" line="369"/>
+        <location filename="../src/widgets/platform/platform_playlist_widget.cpp" line="595"/>
         <source>The file does not exist</source>
         <translation>Le fichier n&apos;existe pas</translation>
     </message>
@@ -1287,17 +1452,20 @@ Et souhaitez-vous la redémarrer ?</translation>
 <context>
     <name>dmr::Platform_PlaylistWidget</name>
     <message>
-        <location filename="../src/widgets/platform/platform_playlist_widget.cpp" line="679"/>
+        <location filename="../src/widgets/platform/platform_playlist_widget.cpp" line="779"/>
         <source>Playlist</source>
         <translation>Liste de lecture</translation>
     </message>
     <message>
-        <location filename="../src/widgets/platform/platform_playlist_widget.cpp" line="705"/>
+        <location filename="../src/widgets/platform/platform_playlist_widget.cpp" line="805"/>
         <source>Empty</source>
         <translation>Vide</translation>
     </message>
     <message>
-        <location filename="../src/widgets/platform/platform_playlist_widget.cpp" line="910"/>
+        <location filename="../src/widgets/platform/platform_playlist_widget.cpp" line="1056"/>
+        <location filename="../src/widgets/platform/platform_playlist_widget.cpp" line="1373"/>
+        <location filename="../src/widgets/platform/platform_playlist_widget.cpp" line="1398"/>
+        <location filename="../src/widgets/platform/platform_playlist_widget.cpp" line="1491"/>
         <source>%1 videos</source>
         <translation>%1 vidéos</translation>
     </message>
@@ -1305,47 +1473,50 @@ Et souhaitez-vous la redémarrer ?</translation>
 <context>
     <name>dmr::Platform_ToolboxProxy</name>
     <message>
-        <location filename="../src/widgets/platform/platform_toolbox_proxy.cpp" line="1189"/>
+        <location filename="../src/widgets/platform/platform_toolbox_proxy.cpp" line="1328"/>
         <source>Play/Pause</source>
         <translation>Lecture / Pause</translation>
     </message>
     <message>
-        <location filename="../src/widgets/platform/platform_toolbox_proxy.cpp" line="1189"/>
+        <location filename="../src/widgets/platform/platform_toolbox_proxy.cpp" line="1328"/>
         <source>Previous</source>
         <translation>Précédent</translation>
     </message>
     <message>
-        <location filename="../src/widgets/platform/platform_toolbox_proxy.cpp" line="1189"/>
+        <location filename="../src/widgets/platform/platform_toolbox_proxy.cpp" line="1328"/>
         <source>Next</source>
         <translation>Suivant</translation>
     </message>
     <message>
-        <location filename="../src/widgets/platform/platform_toolbox_proxy.cpp" line="1190"/>
+        <location filename="../src/widgets/platform/platform_toolbox_proxy.cpp" line="1329"/>
+        <location filename="../src/widgets/platform/platform_toolbox_proxy.cpp" line="2466"/>
+        <location filename="../src/widgets/platform/platform_toolbox_proxy.cpp" line="2970"/>
         <source>Fullscreen</source>
         <translation>Plein écran</translation>
     </message>
     <message>
-        <location filename="../src/widgets/platform/platform_toolbox_proxy.cpp" line="1190"/>
+        <location filename="../src/widgets/platform/platform_toolbox_proxy.cpp" line="1329"/>
+        <location filename="../src/widgets/platform/platform_toolbox_proxy.cpp" line="2987"/>
         <source>Playlist</source>
         <translation>Liste de lecture</translation>
     </message>
     <message>
-        <location filename="../src/widgets/platform/platform_toolbox_proxy.cpp" line="1190"/>
+        <location filename="../src/widgets/platform/platform_toolbox_proxy.cpp" line="1329"/>
         <source>Miracast</source>
         <translation>Miracast</translation>
     </message>
     <message>
-        <location filename="../src/widgets/platform/platform_toolbox_proxy.cpp" line="2132"/>
+        <location filename="../src/widgets/platform/platform_toolbox_proxy.cpp" line="2462"/>
         <source>Exit fullscreen</source>
         <translation>Quitter le plein écran</translation>
     </message>
     <message>
-        <location filename="../src/widgets/platform/platform_toolbox_proxy.cpp" line="2217"/>
+        <location filename="../src/widgets/platform/platform_toolbox_proxy.cpp" line="2553"/>
         <source>Pause</source>
         <translation>Pause</translation>
     </message>
     <message>
-        <location filename="../src/widgets/platform/platform_toolbox_proxy.cpp" line="2277"/>
+        <location filename="../src/widgets/platform/platform_toolbox_proxy.cpp" line="2616"/>
         <source>Play</source>
         <translation>Jouer</translation>
     </message>
@@ -1353,7 +1524,10 @@ Et souhaitez-vous la redémarrer ?</translation>
 <context>
     <name>dmr::PlayItemWidget</name>
     <message>
-        <location filename="../src/widgets/playlist_widget.cpp" line="163"/>
+        <location filename="../src/widgets/playlist_widget.cpp" line="184"/>
+        <location filename="../src/widgets/playlist_widget.cpp" line="290"/>
+        <location filename="../src/widgets/playlist_widget.cpp" line="369"/>
+        <location filename="../src/widgets/playlist_widget.cpp" line="600"/>
         <source>The file does not exist</source>
         <translation>Le fichier n&apos;existe pas</translation>
     </message>
@@ -1361,17 +1535,20 @@ Et souhaitez-vous la redémarrer ?</translation>
 <context>
     <name>dmr::PlaylistWidget</name>
     <message>
-        <location filename="../src/widgets/playlist_widget.cpp" line="679"/>
+        <location filename="../src/widgets/playlist_widget.cpp" line="784"/>
         <source>Playlist</source>
         <translation>Liste de lecture</translation>
     </message>
     <message>
-        <location filename="../src/widgets/playlist_widget.cpp" line="705"/>
+        <location filename="../src/widgets/playlist_widget.cpp" line="810"/>
         <source>Empty</source>
         <translation>Vide</translation>
     </message>
     <message>
-        <location filename="../src/widgets/playlist_widget.cpp" line="910"/>
+        <location filename="../src/widgets/playlist_widget.cpp" line="1059"/>
+        <location filename="../src/widgets/playlist_widget.cpp" line="1373"/>
+        <location filename="../src/widgets/playlist_widget.cpp" line="1399"/>
+        <location filename="../src/widgets/playlist_widget.cpp" line="1492"/>
         <source>%1 videos</source>
         <translation>%1 vidéos</translation>
     </message>
@@ -1379,47 +1556,47 @@ Et souhaitez-vous la redémarrer ?</translation>
 <context>
     <name>dmr::Settings</name>
     <message>
-        <location filename="../src/common/dmr_settings.cpp" line="119"/>
+        <location filename="../src/common/dmr_settings.cpp" line="218"/>
         <source>Order play</source>
         <translation>Par ordre</translation>
     </message>
     <message>
-        <location filename="../src/common/dmr_settings.cpp" line="120"/>
+        <location filename="../src/common/dmr_settings.cpp" line="219"/>
         <source>Shuffle play</source>
         <translation>Lecture aléatoire</translation>
     </message>
     <message>
-        <location filename="../src/common/dmr_settings.cpp" line="121"/>
+        <location filename="../src/common/dmr_settings.cpp" line="220"/>
         <source>Single play</source>
         <translation>Lecture seule</translation>
     </message>
     <message>
-        <location filename="../src/common/dmr_settings.cpp" line="122"/>
+        <location filename="../src/common/dmr_settings.cpp" line="221"/>
         <source>Single loop</source>
         <translation>Répéter le morceau</translation>
     </message>
     <message>
-        <location filename="../src/common/dmr_settings.cpp" line="123"/>
+        <location filename="../src/common/dmr_settings.cpp" line="222"/>
         <source>List loop</source>
         <translation>Répéter la liste</translation>
     </message>
     <message>
-        <location filename="../src/common/dmr_settings.cpp" line="129"/>
+        <location filename="../src/common/dmr_settings.cpp" line="232"/>
         <source>Auto</source>
         <translation>Automatique</translation>
     </message>
     <message>
-        <location filename="../src/common/dmr_settings.cpp" line="130"/>
+        <location filename="../src/common/dmr_settings.cpp" line="233"/>
         <source>Open</source>
         <translation>Ouvrir</translation>
     </message>
     <message>
-        <location filename="../src/common/dmr_settings.cpp" line="131"/>
+        <location filename="../src/common/dmr_settings.cpp" line="234"/>
         <source>Close</source>
         <translation>Fermer</translation>
     </message>
     <message>
-        <location filename="../src/common/dmr_settings.cpp" line="294"/>
+        <location filename="../src/common/dmr_settings.cpp" line="500"/>
         <source>%1/Movie%2(%3).jpg</source>
         <translation>%1/Film%2(%3).jpg</translation>
     </message>
@@ -1427,60 +1604,79 @@ Et souhaitez-vous la redémarrer ?</translation>
 <context>
     <name>dmr::ToolboxProxy</name>
     <message>
-        <location filename="../src/widgets/toolbox_proxy.cpp" line="1313"/>
+        <location filename="../src/widgets/toolbox_proxy.cpp" line="1426"/>
         <source>Play/Pause</source>
         <translation>Lecture / Pause</translation>
     </message>
     <message>
-        <location filename="../src/widgets/toolbox_proxy.cpp" line="1313"/>
+        <location filename="../src/widgets/toolbox_proxy.cpp" line="1426"/>
+        <location filename="../src/widgets/toolbox_proxy.cpp" line="3232"/>
         <source>Previous</source>
         <translation>Précédent</translation>
     </message>
     <message>
-        <location filename="../src/widgets/toolbox_proxy.cpp" line="1313"/>
+        <location filename="../src/widgets/toolbox_proxy.cpp" line="1426"/>
+        <location filename="../src/widgets/toolbox_proxy.cpp" line="3251"/>
         <source>Next</source>
         <translation>Suivant</translation>
     </message>
     <message>
-        <location filename="../src/widgets/toolbox_proxy.cpp" line="1314"/>
+        <location filename="../src/widgets/toolbox_proxy.cpp" line="1427"/>
+        <location filename="../src/widgets/toolbox_proxy.cpp" line="2700"/>
+        <location filename="../src/widgets/toolbox_proxy.cpp" line="2702"/>
+        <location filename="../src/widgets/toolbox_proxy.cpp" line="3270"/>
         <source>Fullscreen</source>
         <translation>Plein écran</translation>
     </message>
     <message>
-        <location filename="../src/widgets/toolbox_proxy.cpp" line="1314"/>
+        <location filename="../src/widgets/toolbox_proxy.cpp" line="1427"/>
+        <location filename="../src/widgets/toolbox_proxy.cpp" line="3288"/>
         <source>Playlist</source>
         <translation>Liste de lecture</translation>
     </message>
     <message>
-        <location filename="../src/widgets/toolbox_proxy.cpp" line="1314"/>
+        <location filename="../src/widgets/toolbox_proxy.cpp" line="1427"/>
+        <location filename="../src/widgets/toolbox_proxy.cpp" line="3326"/>
         <source>Miracast</source>
         <translation>Miracast</translation>
     </message>
     <message>
-        <location filename="../src/widgets/toolbox_proxy.cpp" line="2306"/>
+        <location filename="../src/widgets/toolbox_proxy.cpp" line="2693"/>
+        <location filename="../src/widgets/toolbox_proxy.cpp" line="2695"/>
         <source>Exit fullscreen</source>
         <translation>Quitter le plein écran</translation>
     </message>
     <message>
-        <location filename="../src/widgets/toolbox_proxy.cpp" line="2402"/>
+        <location filename="../src/widgets/toolbox_proxy.cpp" line="2803"/>
+        <location filename="../src/widgets/toolbox_proxy.cpp" line="2805"/>
         <source>Pause</source>
         <translation>Pause</translation>
     </message>
     <message>
-        <location filename="../src/widgets/toolbox_proxy.cpp" line="2467"/>
+        <location filename="../src/widgets/toolbox_proxy.cpp" line="2871"/>
+        <location filename="../src/widgets/toolbox_proxy.cpp" line="2873"/>
+        <location filename="../src/widgets/toolbox_proxy.cpp" line="3215"/>
         <source>Play</source>
         <translation>Jouer</translation>
     </message>
     <message>
-        <location filename="../src/widgets/toolbox_proxy.cpp" line="2842"/>
+        <location filename="../src/widgets/toolbox_proxy.cpp" line="3307"/>
         <source>Volume</source>
         <translation type="unfinished">Volume</translation>
     </message>
 </context>
 <context>
+    <name>dmr::UcodecProxy</name>
+    <message>
+        <location filename="../src/backends/ucodec/ucodecproxy.cpp" line="62"/>
+        <source>Internal</source>
+        <translation type="unfinished">Interne</translation>
+    </message>
+</context>
+<context>
     <name>dmr::VolumeButton</name>
     <message>
-        <location filename="../src/widgets/toolbutton.cpp" line="19"/>
+        <location filename="../src/widgets/toolbutton.cpp" line="23"/>
         <source>Volume</source>
         <translation>Volume</translation>
     </message>

@@ -23,6 +23,9 @@ Q_DECLARE_LOGGING_CATEGORY(dmrLib)
 // mpv 后端（同时编入主程序与 libdmr）
 Q_DECLARE_LOGGING_CATEGORY(dmrMpv)
 
+// ucodec 后端（同时编入主程序与 libdmr）
+Q_DECLARE_LOGGING_CATEGORY(dmrUcodec)
+
 // DLNA 投屏模块
 Q_DECLARE_LOGGING_CATEGORY(dmrDlna)
 

@@ -208,8 +208,8 @@
                             "name": "Rendering engine",
                             "type": "effectCombobox",
                             "items": [
-                                "MPV",
-                                "OpenGL"
+                                "Composited",
+                                "Direct"
                             ],
                             "default": 0
                         },

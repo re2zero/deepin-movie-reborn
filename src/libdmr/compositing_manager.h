@@ -6,7 +6,6 @@
 #define _DMR_COMPOSITING_MANAGER
 
 #define MWV206_0  //After Jing Jiawei's graphics card is upgraded, deal with the macro according to the situation,
-//This macro is also available for mpv_proxy.cpp.
 
 #include <QtCore>
 #include <string>
@@ -47,7 +46,7 @@ public:
 
     /**
      * should call this before any other qt functions get exec'ed.
-     * this makes sure mpv openglcb-interop to work correctly
+     * this makes sure the OpenGL renderer can pick the right interop.
      */
     static void detectOpenGLEarly();
     /**
@@ -59,7 +58,7 @@ public:
     static bool isCanHwdec();
     static void setCanHwdec(bool bCanHwdec);
     /**
-     * @brief 判断是否可以使用mpv
+     * @brief 判断播放后端是否可用（ucodec 后端内建，恒为 true）
      */
     static bool isMpvExists();
 
@@ -118,7 +117,7 @@ signals:
     void compositingChanged(bool);
 public:
     static bool m_bCanHwdec;//是否支持硬解，true支持，false不支持
-    static bool m_hasMpv;//是否存在mpv库
+    static bool m_hasMpv;//是否具备可用的播放后端（保留旧名称以兼容调用方）
 
 private:
     CompositingManager();
@@ -142,7 +141,7 @@ private:
     bool m_bUseSpecialVo {false};  // 特殊机型需要使用特殊 VO
     QString m_specialVoName;  // 特殊机型的 VO 名称
     bool m_bZXIntgraphics;
-    //保存配置
+    //保留的配置映射（ucodec 后端不再读取外部渲染器配置）
     QMap<QString, QString> *m_pMpvConfig;
 
     QString m_cpuModelName;

@@ -140,13 +140,14 @@ public:
 
     void setDecodeModel(const QVariant &value);
     QVariant getDecodeModel();
+    void refreshDecode();
 
     PlaylistModel &playlist() const
     {
         return *_playlist;
     }
 
-    Backend * getMpvProxy();
+    Backend *getBackend();
 
     PlaylistModel *getplaylist()
     {
@@ -184,8 +185,6 @@ signals:
     void subCodepageChanged();
 
     void loadOnlineSubtitlesFinished(const QUrl &url, bool success);
-    //add by heyi mpv函数加载完毕
-    void mpvFunsLoadOver();
 
     //emit during burst screenshotting
     void notifyScreenshot(const QImage &frame, qint64 time);
@@ -241,8 +240,6 @@ protected:
     QUrl _pendingPlayReq;
 
     bool _playingRequest {false};
-    //add by heyi
-    bool m_bMpvFunsLoad {false};
 
     void resizeEvent(QResizeEvent *) override;
     void savePreviousMovieState();

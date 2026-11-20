@@ -34,9 +34,6 @@ else()
     find_package(Dtk REQUIRED COMPONENTS Core Widget)
 endif()
 
-pkg_check_modules(Gst REQUIRED IMPORTED_TARGET gstreamer-1.0 glib-2.0)
-include_directories(${Gst_INCLUDE_DIRS})
-
 # 定义 source 文件
 FILE (GLOB SRCS
     *.cpp
@@ -47,15 +44,14 @@ add_executable(${CMD_NAME} ${SRCS})
 
 target_include_directories(${CMD_NAME} PUBLIC
     ${PROJECT_SOURCE_DIR}/../../src/libdmr
-    ${PROJECT_SOURCE_DIR}
-    /usr/include/glib-2.0 /usr/include/gstreamer-1.0)
+    ${PROJECT_SOURCE_DIR})
 
 if (Qt6_FOUND)
     # Qt6 environment
     target_link_libraries(${CMD_NAME} Dtk6::Core Dtk6::Widget Qt6::Widgets Qt6::Concurrent
-		 Qt6::Network  Qt6::Sql Qt6::DBus PkgConfig::Gst GL dmr)
+		 Qt6::Network  Qt6::Sql Qt6::DBus GL dmr)
 else()
     # Qt5 environment
 	target_link_libraries(${CMD_NAME} Dtk::Core Dtk::Widget Qt5::Widgets Qt5::Concurrent
-		 Qt5::Network Qt5::X11Extras Qt5::Sql Qt5::DBus PkgConfig::Gst GL dmr)
+		 Qt5::Network Qt5::X11Extras Qt5::Sql Qt5::DBus GL dmr)
 endif()

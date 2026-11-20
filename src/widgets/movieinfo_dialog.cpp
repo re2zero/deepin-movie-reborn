@@ -8,7 +8,6 @@
  */
 #include "movieinfo_dialog.h"
 #include "ddlog.h"
-#include "mpv_proxy.h"
 #include "playlist_model.h"
 #include "utils.h"
 #include "tip.h"

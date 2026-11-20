@@ -10,7 +10,7 @@
 #include "playlist_model.h"
 #include "movie_configuration.h"
 #include "online_sub.h"
-#include "mpv_proxy.h"
+#include "ucodecproxy.h"
 #include "compositing_manager.h"
 #include "dguiapplicationhelper.h"
 #include "filefilter.h"
@@ -52,13 +52,8 @@ PlayerEngine::PlayerEngine(QWidget *parent)
     auto *l = new QVBoxLayout(this);
     l->setContentsMargins(0, 0, 0, 0);
 
-    if(CompositingManager::isMpvExists()){
-        qCDebug(dmrLib) << "MPV backend exists, creating MpvProxy";
-        _current = new MpvProxy(this);
-    }
-    // else {
-    //     _current = new QtPlayerProxy(this);
-    // }
+    qCDebug(dmrLib) << "Creating ucodec backend";
+    _current = new UcodecProxy(this);
     if (_current) {
         qCDebug(dmrLib) << "Setting up backend connections";
         connect(_current, &Backend::stateChanged, this, &PlayerEngine::onBackendStateChanged);
@@ -213,13 +208,9 @@ void PlayerEngine::updateSubStyles()
 void PlayerEngine::waitLastEnd()
 {
     qCDebug(dmrLib) << "Enter waitLastEnd function";
-    if (MpvProxy *mpv = dynamic_cast<MpvProxy *>(_current)) {
-        mpv->pollingEndOfPlayback();
+    if (_current) {
+        _current->pollingEndOfPlayback();
     }
-    // TODO
-    // else if (QtPlayerProxy *qtPlayer = dynamic_cast<QtPlayerProxy *>(_current)) {
-    //     qtPlayer->pollingEndOfPlayback();
-    // }
     qCDebug(dmrLib) << "Exiting waitLastEnd function";
 }
 
@@ -644,24 +635,29 @@ void PlayerEngine::changehwaccelMode(Backend::hwaccelMode hwaccelMode)
 
 void PlayerEngine::setDecodeModel(const QVariant &value)
 {
-    MpvProxy *pMpv = static_cast<MpvProxy *>(_current);
-    if (pMpv) {
-        pMpv->setDecodeModel(value);
+    if (_current) {
+        _current->setDecodeModel(value);
     }
 }
 
 QVariant PlayerEngine::getDecodeModel()
 {
-    MpvProxy *pMpv = static_cast<MpvProxy *>(_current);
-    if (pMpv) {
-        return pMpv->getDecodeModel();
+    if (_current) {
+        return _current->getDecodeModel();
     }
     return QVariant();
 }
 
-Backend *PlayerEngine::getMpvProxy()
+void PlayerEngine::refreshDecode()
 {
-    qCDebug(dmrLib) << "Enter getMpvProxy function";
+    if (_current) {
+        _current->refreshDecode();
+    }
+}
+
+Backend *PlayerEngine::getBackend()
+{
+    qCDebug(dmrLib) << "Enter getBackend function";
     return _current;
 }
 
@@ -671,12 +667,6 @@ void PlayerEngine::toggleMute()
     if (!_current) {
         qCDebug(dmrLib) << "_current backend is null, returning.";
         return;
-    }
-    //发送信号通知初始化库函数
-    if (!m_bMpvFunsLoad) {
-        qCDebug(dmrLib) << "mpv functions not loaded, emitting mpvFunsLoadOver().";
-        emit mpvFunsLoadOver();
-        m_bMpvFunsLoad = true;
     }
 
     _current->toggleMute();
@@ -1356,14 +1346,9 @@ QVariant PlayerEngine::getBackendProperty(const QString &name)
 void PlayerEngine::toggleRoundedClip(bool roundClip)
 {
     qCDebug(dmrLib) << "Enter toggleRoundedClip function";
-    MpvProxy* pMpvProxy = nullptr;
-
-    pMpvProxy = dynamic_cast<MpvProxy *>(_current);
-    // if(!pMpvProxy) {
-    //     dynamic_cast<QtPlayerProxy *>(_current)->updateRoundClip(roundClip);
-    // } else {
-        pMpvProxy->updateRoundClip(roundClip);
-    // }
+    if (_current) {
+        _current->updateRoundClip(roundClip);
+    }
     qCDebug(dmrLib) << "Exiting toggleRoundedClip function";
 }
 

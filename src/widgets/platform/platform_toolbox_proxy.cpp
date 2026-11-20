@@ -19,6 +19,7 @@
 #include "utils.h"
 #include "filefilter.h"
 #include "sysutils.h"
+#include "media/mediathumbnail.h"
 
 //#include <QtWidgets>
 
@@ -864,26 +865,32 @@ private:
 };
 
 
+namespace {
+
+// Scale-to-cover + center crop, matching the cell geometry expected by the
+// filmstrip widget. `image` is already at device-pixel resolution.
+QPixmap filmstripCell(const QImage &image, const QSize &cellSize, bool gray)
+{
+    if (image.isNull() || !cellSize.isValid())
+        return QPixmap();
+
+    QImage cell = image;
+    if (gray)
+        cell = cell.convertToFormat(QImage::Format_Grayscale8);
+    // generateThumbnail() keeps the aspect ratio and covers the requested
+    // size, so cropping the overflow leaves a centered cell.
+    const int x = qMax(0, (cell.width() - cellSize.width()) / 2);
+    const int y = qMax(0, (cell.height() - cellSize.height()) / 2);
+    return QPixmap::fromImage(cell.copy(x, y, cellSize.width(), cellSize.height()));
+}
+
+} // namespace
+
 void Platform_viewProgBarLoad::initThumb()
 {
-    qCDebug(appMovie) << "ThumbnailPreview initThumb";
-    QLibrary library(SysUtils::libPath("libffmpegthumbnailer.so"));
-    m_mvideo_thumbnailer = (mvideo_thumbnailer) library.resolve("video_thumbnailer_create");
-    m_mvideo_thumbnailer_destroy = (mvideo_thumbnailer_destroy) library.resolve("video_thumbnailer_destroy");
-    m_mvideo_thumbnailer_create_image_data = (mvideo_thumbnailer_create_image_data) library.resolve("video_thumbnailer_create_image_data");
-    m_mvideo_thumbnailer_destroy_image_data = (mvideo_thumbnailer_destroy_image_data) library.resolve("video_thumbnailer_destroy_image_data");
-    m_mvideo_thumbnailer_generate_thumbnail_to_buffer = (mvideo_thumbnailer_generate_thumbnail_to_buffer) library.resolve("video_thumbnailer_generate_thumbnail_to_buffer");
-
-    if (m_mvideo_thumbnailer == nullptr || m_mvideo_thumbnailer_destroy == nullptr
-            || m_mvideo_thumbnailer_create_image_data == nullptr || m_mvideo_thumbnailer_destroy_image_data == nullptr
-            || m_mvideo_thumbnailer_generate_thumbnail_to_buffer == nullptr)
-    {
-        qCDebug(appMovie) << "ThumbnailPreview initThumb return";
-        return;
-    }
-
-    m_video_thumbnailer = m_mvideo_thumbnailer();
-    qCDebug(appMovie) << "ThumbnailPreview initThumb end";
+    // Filmstrip frames are decoded on demand through the in-tree ucodec
+    // backend; no external thumbnailer library has to be loaded.
+    qCDebug(appMovie) << "ThumbnailPreview initThumb (built-in decoder)";
 }
 
 void Platform_viewProgBarLoad::initMember()
@@ -898,81 +905,75 @@ void Platform_viewProgBarLoad::initMember()
 void Platform_viewProgBarLoad::loadViewProgBar(QSize size)
 {
     qCDebug(appMovie) << "ThumbnailPreview loadViewProgBar";
-    int pixWidget =  40;
-    int num = int(m_pProgBar->width() / (40 + 1)); //number of thumbnails
+    if (!m_pEngine || !m_pProgBar) {
+        emit sigFinishiLoad(size);
+        return;
+    }
+
+    int pixWidget = 40;
+    int pixHeight = 50;
 #ifdef DTKWIDGET_CLASS_DSizeMode
     if (DGuiApplicationHelper::instance()->sizeMode() == DGuiApplicationHelper::CompactMode) {
-        qCDebug(appMovie) << "ThumbnailPreview loadViewProgBar CompactMode";
-        num = int(m_pProgBar->width() / (26 + 1));
+        pixWidget = int(40 * 0.66);
+        pixHeight = int(50 * 0.66);
     }
 #endif
-    qCDebug(appMovie) << "ThumbnailPreview loadViewProgBar num" << num;
-    int tmp = (num == 0) ? 0: (m_pEngine->duration() * 1000) / num;
+    const int num = int(m_pProgBar->width() / (pixWidget + 1)); //number of thumbnails
+    const qint64 durationMs = m_pEngine->duration() * 1000;
+    qCDebug(appMovie) << "ThumbnailPreview num" << num << "durationMs" << durationMs;
 
     QList<QPixmap> pmList;
     QList<QPixmap> pmBlackList;
 
-    QTime time(0, 0, 0, 0);
-    if (m_pEngine->videoSize().width() > 0 && m_pEngine->videoSize().height() > 0) {
-        qCDebug(appMovie) << "ThumbnailPreview loadViewProgBar videoSize" << m_pEngine->videoSize();
-        m_video_thumbnailer->thumbnail_size = (static_cast<int>(50 * (m_pEngine->videoSize().width() / m_pEngine->videoSize().height() * 50)
-                                                                * qApp->devicePixelRatio()));
+    if (num <= 0 || durationMs <= 0) {
+        m_pListPixmapMutex->lock();
+        m_pParent->addpmList(pmList);
+        m_pParent->addpmBlackList(pmBlackList);
+        m_pListPixmapMutex->unlock();
+        emit sigFinishiLoad(size);
+        return;
     }
 
-    if (m_image_data == nullptr) {
-        qCDebug(appMovie) << "ThumbnailPreview loadViewProgBar m_image_data == nullptr";
-        m_image_data = m_mvideo_thumbnailer_create_image_data();
-    }
+    const auto url = m_pEngine->playlist().currentInfo().url;
+    const QString file = QFileInfo(url.toLocalFile()).absoluteFilePath();
+    const qreal dpr = qApp->devicePixelRatio();
+    const QSize cellPx(qRound(pixWidget * dpr), qRound(pixHeight * dpr));
+    const qint64 step = durationMs / num;
 
-//    m_video_thumbnailer->seek_time = d.toString("hh:mm:ss").toLatin1().data();
-    int length = strlen(time.toString("hh:mm:ss").toLatin1().data());
-    memcpy(m_seekTime, time.toString("hh:mm:ss").toLatin1().data(), length + 1);
-    m_video_thumbnailer->seek_time = m_seekTime;
-    if(m_pEngine->playlist().count() <= 0 ) return;
-    auto url = m_pEngine->playlist().currentInfo().url;
-    auto file = QFileInfo(url.toLocalFile()).absoluteFilePath();
-
-    for (auto i = 0; i < num ; i++) {
+    for (int i = 0; i < num; ++i) {
         if (isInterruptionRequested()) {
             qCInfo(appMovie) << "isInterruptionRequested";
             return;
         }
 
-        time = time.addMSecs(tmp);
-
-//        m_video_thumbnailer->seek_time = d.toString("hh:mm:ss").toLatin1().data();
-        memcpy(m_seekTime, time.toString("hh:mm:ss").toLatin1().data(), length + 1);
-        m_video_thumbnailer->seek_time = m_seekTime;
-        try {
-
-            m_mvideo_thumbnailer_generate_thumbnail_to_buffer(m_video_thumbnailer, file.toUtf8().data(),  m_image_data);
-            auto img = QImage::fromData(m_image_data->image_data_ptr, static_cast<int>(m_image_data->image_data_size), "png");
-            if (img.format() == QImage::Format_Invalid) {
-                return;
-            }
-            auto img_tmp = img.scaledToHeight(50);
-
-
-            pmList.append(QPixmap::fromImage(img_tmp.copy(img_tmp.size().width() / 2 - 4, 0, pixWidget, 50))); //-2 为了1px的内边框
-            QImage img_black = img_tmp.convertToFormat(QImage::Format_Grayscale8);
-            pmBlackList.append(QPixmap::fromImage(img_black.copy(img_black.size().width() / 2 - 4, 0, pixWidget, 50)));
-
-        } catch (const std::logic_error &) {
-            qCDebug(appMovie) << "ThumbnailPreview loadViewProgBar std::logic_error";
+        // Same positions as before: start one step into the file so the first
+        // cells are not blanked by fade-ins.
+        const qint64 posUs = qMin<qint64>((i + 1) * step, durationMs - 1) * 1000;
+        const QImage image = media::generateThumbnail(file, posUs, cellPx);
+        if (image.isNull()) {
+            qCDebug(appMovie) << "ThumbnailPreview no frame at" << posUs;
+            continue;
         }
-    }
 
-    m_mvideo_thumbnailer_destroy_image_data(m_image_data);
-    m_image_data = nullptr;
+        QPixmap pix = filmstripCell(image, cellPx, false);
+        QPixmap black = filmstripCell(image, cellPx, true);
+        if (pix.isNull() || black.isNull())
+            continue;
+        // Keep the device-pixel ratio so HiDPI screens get a sharp filmstrip.
+        pix.setDevicePixelRatio(dpr);
+        black.setDevicePixelRatio(dpr);
+        pmList.append(pix);
+        pmBlackList.append(black);
+    }
 
     m_pListPixmapMutex->lock();
     m_pParent->addpmList(pmList);
     m_pParent->addpmBlackList(pmBlackList);
     m_pListPixmapMutex->unlock();
     emit sigFinishiLoad(size);
-//    emit finished();
     qCDebug(appMovie) << "ThumbnailPreview loadViewProgBar end";
 }
+
 /**
  * @brief ToolboxProxy 构造函数
  * @param mainWindow 主窗口
@@ -3117,7 +3118,6 @@ Platform_viewProgBarLoad::Platform_viewProgBarLoad(PlayerEngine *engine, DMRSlid
     m_pParent = parent;
     m_pEngine = engine;
     m_pProgBar = progBar;
-    m_seekTime = new char[12];
     initThumb();
     qCDebug(appMovie) << "Platform_viewProgBarLoad end";
 }
@@ -3138,14 +3138,6 @@ void Platform_viewProgBarLoad::run()
 Platform_viewProgBarLoad::~Platform_viewProgBarLoad()
 {
     qCDebug(appMovie) << "Platform_viewProgBarLoad ~Platform_viewProgBarLoad";
-    delete [] m_seekTime;
-    m_seekTime = nullptr;
-
-    if (m_video_thumbnailer != nullptr) {
-        qCDebug(appMovie) << "Platform_viewProgBarLoad ~Platform_viewProgBarLoad m_video_thumbnailer";
-        m_mvideo_thumbnailer_destroy(m_video_thumbnailer);
-        m_video_thumbnailer = nullptr;
-    }
     qCDebug(appMovie) << "Platform_viewProgBarLoad ~Platform_viewProgBarLoad end";
 }
 

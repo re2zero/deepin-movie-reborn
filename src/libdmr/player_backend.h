@@ -10,10 +10,16 @@
 namespace dmr {
 class PlayingMovieInfo;
 
+// Decode mode shared by the settings UI and the playback backend.
+enum DecodeMode {
+    AUTO = 0,
+    HARDWARE,
+    SOFTWARE,
+    CUSTOM
+};
+
 // Player backend base class
-// There are only two backends: mpv and vpu
-// mpv is the only and default on all platform except Sunway
-// vpu is default for Sunway if media file can be hardware-decoded by coda vpu
+// There is one backend on all platforms: ucodec (hardware-first H.264/HEVC)
 class Backend: public QWidget
 {
     Q_OBJECT
@@ -129,6 +135,24 @@ public:
     virtual void makeCurrent() = 0;
     virtual void changehwaccelMode(hwaccelMode hwaccelMode) = 0;
 
+    // Backend specific helpers previously exposed through MpvProxy.
+    virtual void setDecodeModel(const QVariant &)
+    {
+    }
+    virtual QVariant getDecodeModel()
+    {
+        return QVariant();
+    }
+    virtual void refreshDecode()
+    {
+    }
+    virtual void pollingEndOfPlayback()
+    {
+    }
+    virtual void updateRoundClip(bool)
+    {
+    }
+
     static void setDebugLevel(DebugLevel lvl)
     {
         _debugLevel = lvl;
@@ -144,6 +168,10 @@ Q_SIGNALS:
     void volumeChanged();
     void sidChanged();
     void aidChanged();
+
+    // Emitted when the backend detects a hard decoder failure that may leave
+    // the process in a bad state; the app uses it for crash reporting.
+    void crashCheck();
 
     //emit during burst screenshotting
     void notifyScreenshot(const QImage &frame, qint64 time);

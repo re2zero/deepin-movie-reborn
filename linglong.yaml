@@ -30,35 +30,29 @@ command:
 #    - Qt6/DTK6 全套 dev、libxcb1-dev、libx11-dev、libwayland-dev、libglib2.0-dev
 #      等由 runtime 的 develop 模块提供
 # 2. build_depends 仅保留 base/runtime 缺失的编译依赖；
-#    depends 仅保留运行期缺失的库与工具，传递依赖（blas/lapack/avdevice 等）由 apt 闭包自动解析
+#    depends 仅保留运行期缺失的库与工具，传递依赖由 apt 闭包自动解析
 buildext:
   apt:
     build_depends:
-      - libmpv-dev
-      - libffmpegthumbnailer-dev
-      - libxcb-util-dev        # xcb/xcb_aux.h（mpv_proxy.cpp）
+      - libucodec-dev
+      - libsamplerate0-dev
+      - libxcb-util-dev        # xcb/xcb_aux.h
       - libxcb-shape0-dev      # pkg_check xcb-shape
       - libxtst-dev            # X11/extensions/record.h + -lXtst（鼠标事件监听）
-      - libavcodec-dev
-      - libavformat-dev
-      - libavutil-dev          # libavutil/hwcontext.h、dict.h 等
       - libdvdnav-dev
       - libgsettings-qt-dev    # QGSettings 头文件
       - libva-dev              # va/va_x11.h；deepin-gpuinfo 源码构建（libva-drm/x11/wayland）
       - libvdpau-dev           # deepin-gpuinfo 源码构建（vdpau）
       - libpciaccess-dev       # deepin-gpuinfo 源码构建（pciaccess）
       - libdrm-dev             # libdrm + libva-drm
-      - libgstreamer1.0-dev
-      - libgstreamer-plugins-base1.0-dev  # gst/pbutils
       - libmpris-qt6-dev
     depends:
-      # 应用通过 QLibrary dlopen 裸名 so，仅 -dev 包提供无版本号软链，
-      # 并经传递依赖带入 libmpv2 及 ffmpeg 全套运行库
-      - libmpv-dev
-      - libffmpegthumbnailer-dev
+      - libucodec0             # H.264/HEVC 解码
+      - libfaad2               # AAC 解码（链接）
+      - libsamplerate0         # 音频重采样（链接）
+      - libpulse0              # PulseAudio 输出
       - deepin-event-log       # dlopen libdeepin-event-log.so
       - libmpris-qt6
-      - ffmpeg                 # 工具箱调用 ffmpeg 转码
       - pciutils               # lspci（GPU 信息）
       - x11-utils              # xprop（窗口属性）
 
@@ -68,8 +62,7 @@ permissions:
       destination: /var/log
 
 build: |
-  # 调整头文件查找路径：glib 开发文件位于 runtime 层（/runtime/include），
-  # gstreamer 开发文件经 buildext 装入 /usr/include，与源码硬编码路径一致，无需调整
+  # 调整头文件查找路径：glib 开发文件位于 runtime 层（/runtime/include）
   sed -i "s|/usr/include/glib-2.0|/runtime/include/glib-2.0|g" src/CMakeLists.txt
   sed -i "s|/usr/include/glib-2.0|/runtime/include/glib-2.0|g" src/libdmr/CMakeLists.txt
 
@@ -98,15 +91,6 @@ build: |
   ln -sf libgpuinfo.so.0.1.0 $PREFIX/lib/${TRIPLET}/libgpuinfo.so.0.1
   ln -sf libgpuinfo.so.0.1   $PREFIX/lib/${TRIPLET}/libgpuinfo.so
   install -m 0644 "$GPUINFO_SRC/config/gpuinfolib.csv" $PREFIX/share/deepin-gpuinfo/gpuinfolib.csv
-
-  # libblas3/liblapack3 经 alternatives 提供顶层软链，指向 /etc/alternatives（层内不存在），
-  # 将真实库复制进应用库目录，保证 ffmpeg 等运行期可解析（替代旧配方的 mv blas/lapack 逻辑）
-  for n in libblas.so.3 liblapack.so.3; do
-      src=$(readlink -f /usr/lib/${TRIPLET}/$n 2>/dev/null || true)
-      if [ -n "$src" ] && [ -e "$src" ]; then
-          cp -L "$src" $PREFIX/lib/${TRIPLET}/$n
-      fi
-  done
 
   # 刷新 ld 缓存，使 dlopen("libgpuinfo.so") 可解析源码构建的库
   ldconfig -C "$LINGLONG_LD_SO_CACHE"

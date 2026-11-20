@@ -12,6 +12,7 @@
 Q_LOGGING_CATEGORY(appMovie, "org.deepin.movie")
 Q_LOGGING_CATEGORY(dmrLib, "org.deepin.movie.libdmr")
 Q_LOGGING_CATEGORY(dmrMpv, "org.deepin.movie.backends.mpv")
+Q_LOGGING_CATEGORY(dmrUcodec, "org.deepin.movie.backends.ucodec")
 Q_LOGGING_CATEGORY(dmrDlna, "org.deepin.movie.dlna")
 
 namespace {

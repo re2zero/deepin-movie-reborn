@@ -9,9 +9,9 @@ set(PROJECT_INCLUDE ${PROJECT_SOURCE_DIR}/src/widgets
     ${PROJECT_SOURCE_DIR}/src/common
     ${PROJECT_SOURCE_DIR}/src/libdmr
     ${PROJECT_SOURCE_DIR}/src/dlna
-    ${PROJECT_SOURCE_DIR}/src/backends/mpv
-    /usr/include/glib-2.0 
-    /usr/include/gstreamer-1.0)
+    ${PROJECT_SOURCE_DIR}/src/backends/ucodec
+    ${PROJECT_SOURCE_DIR}/src/backends/ucodec/media
+    ${PROJECT_SOURCE_DIR}/src/backends/ucodec/third_party/include)
 
 add_definitions(-D_MOVIE_USE_)
 
@@ -22,20 +22,18 @@ find_package(Qt6 QUIET)
 
 if (Qt6_FOUND)
     # Qt6 environment
-    find_package(Qt6 COMPONENTS Gui Widgets DBus LinguistTools Network Concurrent Sql Svg SvgWidgets Multimedia MultimediaWidgets Xml OpenGL Core OpenGLWidgets REQUIRED)
+    find_package(Qt6 COMPONENTS Gui Widgets DBus LinguistTools Network Concurrent Sql Svg SvgWidgets Xml OpenGL Core OpenGLWidgets REQUIRED)
     if(Qt6_VERSION VERSION_GREATER_EQUAL 6.10)
         find_package(Qt6 COMPONENTS GuiPrivate REQUIRED)
     endif()
     find_package(Dtk6 REQUIRED COMPONENTS Core Widget Gui)
+    find_package(ucodec REQUIRED)
     # for Dtk_VERSION
     pkg_check_modules(Dtk REQUIRED IMPORTED_TARGET dtk6core)
     pkg_check_modules(Xcb REQUIRED IMPORTED_TARGET xcb xcb-shape)
-    #pkg_check_modules(DBusextended REQUIRED IMPORTED_TARGET dbusextended-qt5)
-    pkg_check_modules(Gst REQUIRED IMPORTED_TARGET gobject-2.0)
     pkg_check_modules(DRM REQUIRED IMPORTED_TARGET libdrm)
-    # IMPORTED_TARGET failed to work for some of libs under flatpak env
-    # pkg_check_modules(Other REQUIRED  gsettings-qt)
-    pkg_check_modules(FFMPEG REQUIRED IMPORTED_TARGET libavcodec)
+    pkg_check_modules(Samplerate REQUIRED IMPORTED_TARGET samplerate)
+    pkg_check_modules(PulseSimple REQUIRED IMPORTED_TARGET libpulse-simple)
 
     qt6_add_resources(RCS ../assets/resources.qrc)
     qt6_add_resources(RCS ../assets/icons/theme-icons.qrc)
@@ -46,13 +44,9 @@ if (Qt6_FOUND)
     file(GLOB_RECURSE SRCS LIST_DIRECTORIES false common/*.cpp widgets/*.cpp libdmr/*.cpp vendor/*.cpp dlna/*.cpp dlna/*.c)
     list(APPEND SRCS main.cpp)
 
-    # mpv backend
-    file(GLOB_RECURSE MPV_SRCS LIST_DIRECTORIES false backends/mpv/*.cpp)
-    file(GLOB_RECURSE MEDIAPLAYER_SRCS LIST_DIRECTORIES false backends/mediaplayer/*.cpp)
-    list(APPEND SRCS ${MPV_SRCS} ${MEDIAPLAYER_SRCS})
-    list(APPEND PROJECT_INCLUDE ${PROJECT_SOURCE_DIR}/src/backends/mpv)
-    # list(APPEND PROJECT_INCLUDE ${PROJECT_SOURCE_DIR}/src/backends/mediaplayer)
-    list(APPEND PROJECT_INCLUDE /usr/include/glib-2.0 /usr/include/gstreamer-1.0)
+    # ucodec backend (demuxers, decoders, renderer)
+    file(GLOB_RECURSE UCODEC_SRCS LIST_DIRECTORIES false backends/ucodec/*.cpp)
+    list(APPEND SRCS ${UCODEC_SRCS})
     #~
 
     set (DTK_SETTINGS_TOOLS_EXECUTABLE ${DTKCORE_TOOL_DIR}/dtk-settings)
@@ -78,11 +72,11 @@ if (Qt6_FOUND)
 
     add_executable(${CMD_NAME} ${SRCS} ${RCS} ${QM})
 
-    target_include_directories(${CMD_NAME} PUBLIC ${PROJECT_INCLUDE} ${FFMPEG_INCLUDE_DIRS})
+    target_include_directories(${CMD_NAME} PUBLIC ${PROJECT_INCLUDE})
 
-    set(TARGET_LIBS X11 Xtst PkgConfig::Xcb Qt6::Widgets Qt6::Network Qt6::DBus Qt6::Sql Qt6::Svg Qt6::Multimedia
-        Qt6::MultimediaWidgets Dtk6::Core Dtk6::Widget Dtk6::Gui PkgConfig::MPRIS PkgConfig::Gst PkgConfig::DRM GL va va-x11
-        Qt6::Concurrent Qt6::Xml Qt6::SvgWidgets Qt6::OpenGL Qt6::Core Qt6::Gui Qt6::GuiPrivate Qt6::OpenGLWidgets)
+    set(TARGET_LIBS X11 Xtst PkgConfig::Xcb Qt6::Widgets Qt6::Network Qt6::DBus Qt6::Sql Qt6::Svg Dtk6::Core Dtk6::Widget Dtk6::Gui PkgConfig::MPRIS PkgConfig::DRM GL va va-x11
+        Qt6::Concurrent Qt6::Xml Qt6::SvgWidgets Qt6::OpenGL Qt6::Core Qt6::Gui Qt6::GuiPrivate Qt6::OpenGLWidgets
+        ucodec::ucodec PkgConfig::Samplerate PkgConfig::PulseSimple)
 
     target_link_libraries(${CMD_NAME} ${TARGET_LIBS} ${Other_LIBRARIES} dmr)
 
@@ -119,28 +113,26 @@ if (Qt6_FOUND)
         SET(CMAKE_C_FLAGS "$ENV{CFLAGS} -O3 -ftree-vectorize -march=loongson3a -mhard-float -mno-micromips -mno-mips16 -flax-vector-conversions -mloongson-ext2 -mloongson-mmi -z noexecstack")
         SET(CMAKE_EXE_LINKER_FLAGS "-pie -Wl,-z,relro -Wl,-z,now")
     else()
-        SET(CMAKE_CXX_FLAGS "$ENV{CXXFLAGS} -fstack-protector-strong -Wformat -Werror=format-security -Wdate-time -D_FORTIFY_SOURCE=2 -std=c++14 -O3 -DNDEBUG -fPIC -Wl,--as-needed -fPIE")
-        SET(CMAKE_C_FLAGS "$ENV{CFLAGS} -fstack-protector-strong -Wformat -Werror=format-security -Wdate-time -D_FORTIFY_SOURCE=2 -std=c++14 -O3 -DNDEBUG -fPIC")
+        SET(CMAKE_CXX_FLAGS "$ENV{CXXFLAGS} -fstack-protector-strong -Wformat -Werror=format-security -Wdate-time -D_FORTIFY_SOURCE=2 -std=c++17 -O3 -DNDEBUG -fPIC -Wl,--as-needed -fPIE")
+        SET(CMAKE_C_FLAGS "$ENV{CFLAGS} -fstack-protector-strong -Wformat -Werror=format-security -Wdate-time -D_FORTIFY_SOURCE=2 -std=c++17 -O3 -DNDEBUG -fPIC")
         SET(CMAKE_EXE_LINKER_FLAGS "-pie -Wl,-z,relro -Wl,-z,now")
     endif()
 
     add_subdirectory(libdmr)
 else()
     # Qt5 environment
-    find_package(Qt5 COMPONENTS Widgets DBus X11Extras LinguistTools Network Concurrent Sql Svg Multimedia MultimediaWidgets Xml OpenGL Core REQUIRED)
+    find_package(Qt5 COMPONENTS Widgets DBus X11Extras LinguistTools Network Concurrent Sql Svg Xml OpenGL Core REQUIRED)
     find_package(Dtk REQUIRED COMPONENTS Core Widget)
+    find_package(ucodec REQUIRED)
     # for Dtk_VERSION
     pkg_check_modules(Dtk REQUIRED IMPORTED_TARGET dtkcore)
     pkg_check_modules(Xcb REQUIRED IMPORTED_TARGET xcb xcb-shape)
     pkg_check_modules(DBusextended REQUIRED IMPORTED_TARGET dbusextended-qt5)
-    pkg_check_modules(Gst REQUIRED IMPORTED_TARGET gobject-2.0)
     pkg_check_modules(DRM REQUIRED IMPORTED_TARGET libdrm)
+    pkg_check_modules(Samplerate REQUIRED IMPORTED_TARGET samplerate)
+    pkg_check_modules(PulseSimple REQUIRED IMPORTED_TARGET libpulse-simple)
     # IMPORTED_TARGET failed to work for some of libs under flatpak env
     pkg_check_modules(Other REQUIRED gsettings-qt)
-
-    # make linglong build success
-    pkg_check_modules(3rd REQUIRED libavformat mpv libavcodec libffmpegthumbnailer gstreamer-1.0 glib-2.0)
-    include_directories(${3rd_INCLUDE_DIRS})
 
     qt5_add_resources(RCS ../assets/resources.qrc)
     qt5_add_resources(RCS ../assets/icons/theme-icons.qrc)
@@ -152,12 +144,9 @@ else()
     file(GLOB_RECURSE SRCS LIST_DIRECTORIES false common/*.cpp widgets/*.cpp libdmr/*.cpp vendor/*.cpp dlna/*.cpp dlna/*.c)
     list(APPEND SRCS main.cpp)
 
-    # mpv backend
-    file(GLOB_RECURSE MPV_SRCS LIST_DIRECTORIES false backends/mpv/*.cpp)
-    file(GLOB_RECURSE MEDIAPLAYER_SRCS LIST_DIRECTORIES false backends/mediaplayer/*.cpp)
-    list(APPEND SRCS ${MPV_SRCS} ${MEDIAPLAYER_SRCS})
-    list(APPEND PROJECT_INCLUDE ${PROJECT_SOURCE_DIR}/src/backends/mpv)
-    list(APPEND PROJECT_INCLUDE ${PROJECT_SOURCE_DIR}/src/backends/mediaplayer)
+    # ucodec backend (demuxers, decoders, renderer)
+    file(GLOB_RECURSE UCODEC_SRCS LIST_DIRECTORIES false backends/ucodec/*.cpp)
+    list(APPEND SRCS ${UCODEC_SRCS})
     #~
 
     set (DTK_SETTINGS_TOOLS_EXECUTABLE ${DTKCORE_TOOL_DIR}/dtk-settings)
@@ -185,9 +174,8 @@ else()
 
     target_include_directories(${CMD_NAME} PUBLIC ${PROJECT_INCLUDE})
 
-    set(TARGET_LIBS X11 Xtst PkgConfig::Xcb Qt5::Widgets Qt5::X11Extras Qt5::Network Qt5::DBus Qt5::Sql Qt5::Svg Qt5::Multimedia
-        Qt5::MultimediaWidgets Dtk::Core Dtk::Widget PkgConfig::MPRIS PkgConfig::DBusextended PkgConfig::Gst PkgConfig::DRM GL va va-x11
-        Qt5::Concurrent Qt5::Xml)
+    set(TARGET_LIBS X11 Xtst PkgConfig::Xcb Qt5::Widgets Qt5::X11Extras Qt5::Network Qt5::DBus Qt5::Sql Qt5::Svg Dtk::Core Dtk::Widget PkgConfig::MPRIS PkgConfig::DBusextended PkgConfig::DRM GL va va-x11
+        Qt5::Concurrent Qt5::Xml ucodec::ucodec PkgConfig::Samplerate PkgConfig::PulseSimple)
 
     target_link_libraries(${CMD_NAME} ${TARGET_LIBS} ${Other_LIBRARIES})
 
@@ -229,8 +217,8 @@ else()
         SET(CMAKE_C_FLAGS "$ENV{CFLAGS} -O3 -ftree-vectorize -march=loongson3a -mhard-float -mno-micromips -mno-mips16 -flax-vector-conversions -mloongson-ext2 -mloongson-mmi -z noexecstack")
         SET(CMAKE_EXE_LINKER_FLAGS "-pie -Wl,-z,relro -Wl,-z,now")
     else()
-        SET(CMAKE_CXX_FLAGS "$ENV{CXXFLAGS} -fstack-protector-strong -Wformat -Werror=format-security -Wdate-time -D_FORTIFY_SOURCE=2 -std=c++14 -O3 -DNDEBUG -fPIC -Wl,--as-needed -fPIE")
-        SET(CMAKE_C_FLAGS "$ENV{CFLAGS} -fstack-protector-strong -Wformat -Werror=format-security -Wdate-time -D_FORTIFY_SOURCE=2 -std=c++14 -O3 -DNDEBUG -fPIC")
+        SET(CMAKE_CXX_FLAGS "$ENV{CXXFLAGS} -fstack-protector-strong -Wformat -Werror=format-security -Wdate-time -D_FORTIFY_SOURCE=2 -std=c++17 -O3 -DNDEBUG -fPIC -Wl,--as-needed -fPIE")
+        SET(CMAKE_C_FLAGS "$ENV{CFLAGS} -fstack-protector-strong -Wformat -Werror=format-security -Wdate-time -D_FORTIFY_SOURCE=2 -std=c++17 -O3 -DNDEBUG -fPIC")
         SET(CMAKE_EXE_LINKER_FLAGS "-pie -Wl,-z,relro -Wl,-z,now")
     endif()
 

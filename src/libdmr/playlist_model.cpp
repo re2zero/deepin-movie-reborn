@@ -12,67 +12,102 @@
 #endif
 #include "dvd_utils.h"
 #include "compositing_manager.h"
-#include "gstutils.h"
 #include "sysutils.h"
+
+#include "media/mediasource.h"
+#include "media/mediathumbnail.h"
 
 #include <QSvgRenderer>
 
+#include <algorithm>
+#include <memory>
 #include <random>
-#include <libffmpegthumbnailer/videothumbnailerc.h>
-extern "C" {
-#include <libavcodec/avcodec.h>
-#include <libavformat/avformat.h>
-#include <libavutil/dict.h>
-#include <libavutil/avutil.h>
-}
 
 DGUI_USE_NAMESPACE
 
-typedef int (*mvideo_avformat_open_input)(AVFormatContext **ps, const char *url, AVInputFormat *fmt, AVDictionary **options);
-typedef int (*mvideo_avformat_find_stream_info)(AVFormatContext *ic, AVDictionary **options);
-typedef int (*mvideo_av_find_best_stream)(AVFormatContext *ic, enum AVMediaType type, int wanted_stream_nb, int related_stream, AVCodec **decoder_ret, int flags);
-typedef void (*mvideo_avformat_close_input)(AVFormatContext **s);
-typedef AVDictionaryEntry *(*mvideo_av_dict_get)(const AVDictionary *m, const char *key, const AVDictionaryEntry *prev, int flags);
-typedef void (*mvideo_av_dump_format)(AVFormatContext *ic,int index, const char *url, int is_output);
-typedef AVCodec *(*mvideo_avcodec_find_decoder)(enum AVCodecID id);
-typedef const char *(*mvideo_av_get_media_type_string)(enum AVMediaType media_type);
-typedef AVCodecContext *(*mvideo_avcodec_alloc_context3)(const AVCodec *codec);
-typedef int (*mvideo_avcodec_parameters_to_context)(AVCodecContext *codec, const AVCodecParameters *par);
-typedef int (*mvideo_avcodec_open2)(AVCodecContext *avctx, const AVCodec *codec, AVDictionary **options);
-typedef void (*mvideo_avcodec_free_context)(AVCodecContext **avctx);
-
-video_thumbnailer *m_video_thumbnailer = nullptr;
-image_data *m_image_data = nullptr;
-
-typedef video_thumbnailer *(*mvideo_thumbnailer)();
-typedef void (*mvideo_thumbnailer_destroy)(video_thumbnailer *thumbnailer);
-/* create image_data structure */
-typedef image_data *(*mvideo_thumbnailer_create_image_data)(void);
-/* destroy image_data structure */
-typedef void (*mvideo_thumbnailer_destroy_image_data)(image_data *data);
-typedef int (*mvideo_thumbnailer_generate_thumbnail_to_buffer)(video_thumbnailer *thumbnailer, const char *movie_filename, image_data *generated_image_data);
-
-mvideo_thumbnailer m_mvideo_thumbnailer = nullptr;
-mvideo_thumbnailer_destroy m_mvideo_thumbnailer_destroy = nullptr;
-mvideo_thumbnailer_create_image_data m_mvideo_thumbnailer_create_image_data = nullptr;
-mvideo_thumbnailer_destroy_image_data m_mvideo_thumbnailer_destroy_image_data = nullptr;
-mvideo_thumbnailer_generate_thumbnail_to_buffer m_mvideo_thumbnailer_generate_thumbnail_to_buffer = nullptr;
-
-
-mvideo_avformat_open_input g_mvideo_avformat_open_input = nullptr;
-mvideo_avformat_find_stream_info g_mvideo_avformat_find_stream_info = nullptr;
-mvideo_av_find_best_stream g_mvideo_av_find_best_stream = nullptr;
-mvideo_avformat_close_input g_mvideo_avformat_close_input = nullptr;
-mvideo_av_dict_get g_mvideo_av_dict_get = nullptr;
-mvideo_av_dump_format g_mvideo_av_dump_format = nullptr;
-mvideo_avcodec_find_decoder g_mvideo_avcodec_find_decoder = nullptr;
-mvideo_av_get_media_type_string g_mvideo_av_get_media_type_string = nullptr;
-mvideo_avcodec_alloc_context3 g_mvideo_avcodec_alloc_context3 = nullptr;
-mvideo_avcodec_parameters_to_context g_mvideo_avcodec_parameters_to_context = nullptr;
-mvideo_avcodec_open2 g_mvideo_avcodec_open2 = nullptr;
-mvideo_avcodec_free_context g_mvideo_avcodec_free_context = nullptr;
-
 namespace dmr {
+
+namespace {
+
+// Fills MovieInfo from the in-tree demuxer metadata. Kept free of FFmpeg
+// types so both PlaylistModel and MovieInfo::parseFromFile share it.
+bool fillMovieInfoFromFile(const QFileInfo &fi, MovieInfo *mi)
+{
+    if (!mi)
+        return false;
+    mi->valid = false;
+    if (!fi.exists())
+        return false;
+
+    QString error;
+    std::unique_ptr<media::MediaSource> source(media::createMediaSource(fi.absoluteFilePath(), &error));
+    if (!source) {
+        qCWarning(dmrLib) << "Cannot probe" << fi.absoluteFilePath() << ":" << error;
+        return false;
+    }
+
+    bool hasVideo = false;
+    bool hasAudio = false;
+    for (const media::StreamInfo &stream : source->streams()) {
+        if (stream.type == media::StreamInfo::Video && !hasVideo) {
+            hasVideo = true;
+            int width = stream.video.width;
+            int height = stream.video.height;
+            const int rotation = ((stream.video.rotation % 360) + 360) % 360;
+            mi->raw_rotate = rotation;
+            if (rotation == 90 || rotation == 270)
+                std::swap(width, height);
+            mi->width = width;
+            mi->height = height;
+            mi->vCodecID = static_cast<int>(stream.video.codec);
+            mi->vCodeRate = stream.video.bitrate;
+            mi->fps = stream.video.fps > 0.0 ? int(stream.video.fps + 0.5) : 0;
+            mi->proportion = (height > 0) ? float(width) / float(height) : 0.0f;
+        } else if (stream.type == media::StreamInfo::Audio && !hasAudio) {
+            hasAudio = true;
+            mi->aCodeID = static_cast<int>(stream.audio.codec);
+            mi->aCodeRate = stream.audio.bitrate;
+            mi->aDigit = stream.audio.bitsPerSample;
+            mi->channels = stream.audio.channels;
+            mi->sampling = stream.audio.sampleRate;
+        }
+    }
+
+    if (!hasVideo && !hasAudio)
+        return false;
+
+    const qint64 durationUs = source->durationUs();
+    mi->duration = durationUs > 0 ? durationUs / 1000000 : 0;
+    mi->resolution = QStringLiteral("%1x%2").arg(mi->width).arg(mi->height);
+    mi->title = fi.fileName();
+    mi->filePath = fi.canonicalFilePath();
+    mi->fileSize = fi.size();
+    mi->fileType = fi.suffix();
+#ifdef _MOVIE_USE_
+    mi->strFmtName = source->formatName();
+#endif
+
+#if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
+    mi->creation = fi.created().toString();
+#else
+    mi->creation = fi.birthTime().toString();
+#endif
+    const QMap<QString, QString> metadata = source->metadata();
+    for (auto it = metadata.constBegin(); it != metadata.constEnd(); ++it) {
+        if (it.key().compare(QLatin1String("creation_time"), Qt::CaseInsensitive) == 0 ||
+                it.key().compare(QLatin1String("creationdate"), Qt::CaseInsensitive) == 0) {
+            const QDateTime dt = QDateTime::fromString(it.value(), Qt::ISODate);
+            if (dt.isValid())
+                mi->creation = dt.toString();
+            break;
+        }
+    }
+
+    mi->valid = true;
+    return true;
+}
+
+} // namespace
 QDataStream &operator<< (QDataStream &st, const MovieInfo &mi)
 {
     st << mi.valid;
@@ -344,161 +379,13 @@ private:
 struct MovieInfo PlaylistModel::parseFromFile(const QFileInfo &fi, bool *ok)
 {
     qCDebug(dmrLib) << "Entering PlaylistModel::parseFromFile() with file:" << fi.filePath();
-    struct MovieInfo mi;
-    mi.valid = false;
-    AVFormatContext *av_ctx = nullptr;
-    AVCodecParameters *video_dec_ctx = nullptr;
-    AVCodecParameters *audio_dec_ctx = nullptr;
-
-    if (!CompositingManager::isMpvExists()) {
-        qCDebug(dmrLib) << "MPV does not exist, parsing with Qt.";
-        return parseFromFileByQt(fi, ok);
-    }
-
-    if (!fi.exists()) {
-        qCDebug(dmrLib) << "File does not exist:" << fi.filePath() << ", returning invalid MovieInfo.";
-        if (ok) *ok = false;
-        return mi;
-    }
-
-    auto ret = g_mvideo_avformat_open_input(&av_ctx, fi.filePath().toUtf8().constData(), nullptr, nullptr);
-    if (ret < 0) {
-        qCWarning(dmrLib) << "avformat: could not open input";
-        if (ok) *ok = false;
-        return mi;
-    }
-
-    if (g_mvideo_avformat_find_stream_info(av_ctx, nullptr) < 0) {
-        qCWarning(dmrLib) << "av_find_stream_info failed";
-        if (ok) *ok = false;
-        return mi;
-    }
-
-    if (av_ctx->nb_streams == 0) {
-        qCDebug(dmrLib) << "No streams found in AVFormat context, returning invalid MovieInfo.";
-        if (ok) *ok = false;
-        return mi;
-    }
-
-    int videoRet = -1;
-    int audioRet = -1;
-    AVStream *videoStream = nullptr;
-    AVStream *audioStream = nullptr;
-    videoRet = g_mvideo_av_find_best_stream(av_ctx, AVMEDIA_TYPE_VIDEO, -1, -1, nullptr, 0);
-    audioRet = g_mvideo_av_find_best_stream(av_ctx, AVMEDIA_TYPE_AUDIO, -1, -1, nullptr, 0);
-    if (videoRet < 0 && audioRet < 0) {
-        qCDebug(dmrLib) << "No video or audio stream found, returning invalid MovieInfo.";
-        if (ok) *ok = false;
-        return mi;
-    }
-
-    if (videoRet >= 0) {
-        qCDebug(dmrLib) << "Video stream found at index:" << videoRet;
-        int video_stream_index = -1;
-        video_stream_index = videoRet;
-        videoStream = av_ctx->streams[video_stream_index];
-        video_dec_ctx = videoStream->codecpar;
-
-        mi.width = video_dec_ctx->width;
-        mi.height = video_dec_ctx->height;
-        mi.vCodecID = video_dec_ctx->codec_id;
-        mi.vCodeRate = video_dec_ctx->bit_rate;
-#ifdef _MOVIE_USE_
-        mi.strFmtName = av_ctx->iformat->long_name;
-#endif
-
-        if (videoStream->avg_frame_rate.den != 0) {
-            qCDebug(dmrLib) << "Video frame rate denominator is not zero, calculating fps.";
-            mi.fps = static_cast<int>(round(static_cast<double>(videoStream->avg_frame_rate.num) / videoStream->avg_frame_rate.den));
-        } else {
-            qCDebug(dmrLib) << "Video frame rate denominator is zero, setting fps to 0.";
-            mi.fps = 0;
-        }
-        if (mi.height != 0) {
-            qCDebug(dmrLib) << "Video height is not zero, calculating proportion.";
-            mi.proportion = static_cast<float>(mi.width) / static_cast<float>(mi.height);
-        } else {
-            qCDebug(dmrLib) << "Video height is zero, setting proportion to 0.";
-            mi.proportion = 0;
-        }
-
-        AVCodecContext *codec_context = g_mvideo_avcodec_alloc_context3(NULL);
-        g_mvideo_avcodec_parameters_to_context(codec_context, video_dec_ctx);
-        AVCodec *videoCodec = g_mvideo_avcodec_find_decoder(video_dec_ctx->codec_id);
-        if (g_mvideo_avcodec_open2(codec_context, videoCodec, 0) > 0) {
-            qCDebug(dmrLib) << "Video codec opened successfully, setting property.";
-            //用唯一的文件名绑定对应视频的对应pix_fmt值
-            setProperty(fi.filePath().toUtf8(), codec_context->pix_fmt);
-        } else {
-            qCDebug(dmrLib) << "Failed to open video codec.";
-        }
-        g_mvideo_avcodec_free_context(&codec_context);
-    }
-    if (audioRet >= 0) {
-        qCDebug(dmrLib) << "Audio stream found at index:" << audioRet;
-        int audio_stream_index = -1;
-        audio_stream_index = audioRet;
-        audioStream = av_ctx->streams[audio_stream_index];
-        audio_dec_ctx = audioStream->codecpar;
-
-        mi.aCodeID = audio_dec_ctx->codec_id;
-        mi.aCodeRate = audio_dec_ctx->bit_rate;
-        mi.aDigit = audio_dec_ctx->format;
-#if LIBAVCODEC_VERSION_MAJOR < 61
-        mi.channels = audio_dec_ctx->channels;
-#else
-        mi.channels = audio_dec_ctx->ch_layout.nb_channels;
-#endif
-        mi.sampling = audio_dec_ctx->sample_rate;
-
-#ifdef USE_TEST
-        QPixmap musicimage;
-        getMusicPix(fi, musicimage);
-        qCDebug(dmrLib) << "Music image retrieved for testing.";
-#endif
-    }
-
-    auto duration = av_ctx->duration == AV_NOPTS_VALUE ? 0 : av_ctx->duration;
-    qCDebug(dmrLib) << "Calculated duration:" << duration;
-    duration = duration + (duration <= INT64_MAX - 5000 ? 5000 : 0);
-    mi.duration = duration / AV_TIME_BASE;
-    mi.resolution = QString("%1x%2").arg(mi.width).arg(mi.height);
-    mi.title = fi.fileName(); //FIXME this
-    mi.filePath = fi.canonicalFilePath();
-#if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
-    qCInfo(dmrLib) << __func__ << "created:" << fi.created() << "       toString:" << fi.created().toString();
-    mi.creation = fi.created().toString();
-#else
-    qCInfo(dmrLib) << __func__ << "created:" << fi.birthTime() << "       toString:" << fi.birthTime().toString();
-    mi.creation = fi.birthTime().toString();
-#endif
-    mi.fileSize = fi.size();
-    mi.fileType = fi.suffix();
-#ifdef _MOVIE_USE_
-    mi.strFmtName = av_ctx->iformat->long_name;
-#endif
-    AVDictionaryEntry *tag = nullptr;
-    while ((tag = g_mvideo_av_dict_get(av_ctx->metadata, "", tag, AV_DICT_IGNORE_SUFFIX)) != nullptr) {
-        qCDebug(dmrLib) << "Processing metadata tag:" << tag->key;
-        if (tag->key && strcmp(tag->key, "creation_time") == 0) {
-            qCDebug(dmrLib) << "Found creation_time tag.";
-            auto dt = QDateTime::fromString(tag->value, Qt::ISODate);
-            mi.creation = dt.toString();
-            qCInfo(dmrLib) << __func__ << dt.toString();
-            break;
-        }
-        qCInfo(dmrLib) << "tag:" << tag->key << tag->value;
-    }
-
-    g_mvideo_avformat_close_input(&av_ctx);
-    mi.valid = true;
-    qCDebug(dmrLib) << "MovieInfo is valid, closing AVFormat context.";
-
-    if (ok) {
-        qCDebug(dmrLib) << "ok pointer is not null, setting to true.";
-        *ok = true;
-    } else {
-        qCDebug(dmrLib) << "ok pointer is null.";
+    MovieInfo mi;
+    const bool valid = fillMovieInfoFromFile(fi, &mi);
+    if (ok)
+        *ok = valid;
+    if (!valid) {
+        qCWarning(dmrLib) << "Could not parse media info for" << fi.filePath();
+        return MovieInfo();
     }
     qCDebug(dmrLib) << "Exiting PlaylistModel::parseFromFile() with valid:" << mi.valid;
     return mi;
@@ -507,17 +394,12 @@ struct MovieInfo PlaylistModel::parseFromFile(const QFileInfo &fi, bool *ok)
 MovieInfo PlaylistModel::parseFromFileByQt(const QFileInfo &fi, bool *ok)
 {
     qCDebug(dmrLib) << "Entering PlaylistModel::parseFromFileByQt() with file:" << fi.filePath();
-    struct MovieInfo mi;
-
-    mi = GstUtils::get()->parseFileByGst(fi);
-
-    if (fi.exists()) {
-        qCDebug(dmrLib) << "File exists, setting ok to true.";
-        *ok = true;
-    }
-
+    MovieInfo mi;
+    const bool valid = fillMovieInfoFromFile(fi, &mi);
+    if (ok)
+        *ok = valid;
     qCDebug(dmrLib) << "Exiting PlaylistModel::parseFromFileByQt().";
-    return mi;
+    return valid ? mi : MovieInfo();
 }
 
 bool PlayItemInfo::refresh()
@@ -620,53 +502,15 @@ PlaylistModel::PlaylistModel(PlayerEngine *e)
 
 void PlaylistModel::initThumb()
 {
-    qCDebug(dmrLib) << "Entering PlaylistModel::initThumb()";
-    QLibrary library(SysUtils::libPath("libffmpegthumbnailer.so"));
-    m_mvideo_thumbnailer = (mvideo_thumbnailer) library.resolve("video_thumbnailer_create");
-    m_mvideo_thumbnailer_destroy = (mvideo_thumbnailer_destroy) library.resolve("video_thumbnailer_destroy");
-    m_mvideo_thumbnailer_create_image_data = (mvideo_thumbnailer_create_image_data) library.resolve("video_thumbnailer_create_image_data");
-    m_mvideo_thumbnailer_destroy_image_data = (mvideo_thumbnailer_destroy_image_data) library.resolve("video_thumbnailer_destroy_image_data");
-    m_mvideo_thumbnailer_generate_thumbnail_to_buffer = (mvideo_thumbnailer_generate_thumbnail_to_buffer) library.resolve("video_thumbnailer_generate_thumbnail_to_buffer");
-
-    if (m_mvideo_thumbnailer == nullptr
-            || m_mvideo_thumbnailer_destroy == nullptr
-            || m_mvideo_thumbnailer_create_image_data == nullptr
-            || m_mvideo_thumbnailer_destroy_image_data == nullptr
-            || m_mvideo_thumbnailer_generate_thumbnail_to_buffer == nullptr) {
-        qCWarning(dmrLib) << "Failed to resolve thumbnailer functions, thumbnail generation will be disabled";
-        return;
-    }
-
-    m_video_thumbnailer = m_mvideo_thumbnailer();
-
-    m_image_data = m_mvideo_thumbnailer_create_image_data();
-    m_video_thumbnailer->thumbnail_size = 400 * qApp->devicePixelRatio();
+    // Thumbnails are decoded on demand with libucodec; nothing to initialise.
     m_bInitThumb = true;
-    qCDebug(dmrLib) << "Exiting PlaylistModel::initThumb(), thumbnail initialized successfully";
 }
 
 void PlaylistModel::initFFmpeg()
 {
-    qCDebug(dmrLib) << "Entering PlaylistModel::initFFmpeg()";
-    QLibrary avcodecLibrary(SysUtils::libPath("libavcodec.so"));
-    QLibrary avformatLibrary(SysUtils::libPath("libavformat.so"));
-    QLibrary avutilLibrary(SysUtils::libPath("libavutil.so"));
-
-    g_mvideo_avformat_open_input = (mvideo_avformat_open_input) avformatLibrary.resolve("avformat_open_input");
-    g_mvideo_avformat_find_stream_info = (mvideo_avformat_find_stream_info) avformatLibrary.resolve("avformat_find_stream_info");
-    g_mvideo_av_find_best_stream = (mvideo_av_find_best_stream) avformatLibrary.resolve("av_find_best_stream");
-    g_mvideo_avformat_close_input = (mvideo_avformat_close_input) avformatLibrary.resolve("avformat_close_input");
-    g_mvideo_av_dict_get = (mvideo_av_dict_get) avutilLibrary.resolve("av_dict_get");
-    g_mvideo_av_dump_format = (mvideo_av_dump_format) avformatLibrary.resolve("av_dump_format");
-    g_mvideo_avcodec_find_decoder = (mvideo_avcodec_find_decoder) avcodecLibrary.resolve("avcodec_find_decoder");
-    g_mvideo_av_get_media_type_string = (mvideo_av_get_media_type_string) avutilLibrary.resolve("av_get_media_type_string");
-    g_mvideo_avcodec_alloc_context3 = (mvideo_avcodec_alloc_context3) avcodecLibrary.resolve("avcodec_alloc_context3");
-    g_mvideo_avcodec_parameters_to_context = (mvideo_avcodec_parameters_to_context) avcodecLibrary.resolve("avcodec_parameters_to_context");
-    g_mvideo_avcodec_open2 = (mvideo_avcodec_open2)(avcodecLibrary.resolve("avcodec_open2"));
-    g_mvideo_avcodec_free_context = (mvideo_avcodec_free_context)(avcodecLibrary.resolve("avcodec_free_context"));
-
+    // Kept as a no-op for source compatibility: media parsing no longer uses
+    // libavformat, the in-tree demuxers replace it.
     m_initFFmpeg = true;
-    qCDebug(dmrLib) << "Exiting PlaylistModel::initFFmpeg()";
 }
 
 qint64 PlaylistModel::getUrlFileTotalSize(QUrl url, int tryTimes) const
@@ -813,29 +657,10 @@ MovieInfo PlaylistModel::getMovieInfo(const QUrl &url, bool *is)
 QImage PlaylistModel::getMovieCover(const QUrl &url)
 {
     qCDebug(dmrLib) << "Entering PlaylistModel::getMovieCover()";
-    if (!m_bInitThumb) {
-        qCDebug(dmrLib) << "m_bInitThumb is false, initializing now";
-        initThumb();
-        m_image_data = nullptr;
-    }
-
-    if (m_mvideo_thumbnailer == nullptr
-            || m_mvideo_thumbnailer_destroy == nullptr
-            || m_mvideo_thumbnailer_create_image_data == nullptr
-            || m_mvideo_thumbnailer_destroy_image_data == nullptr
-            || m_mvideo_thumbnailer_generate_thumbnail_to_buffer == nullptr
-            || m_video_thumbnailer == nullptr) {
+    if (!url.isLocalFile())
         return QImage();
-    }
-
-    m_video_thumbnailer->thumbnail_size = static_cast<int>(THUMBNAIL_SIZE);
-    m_video_thumbnailer->seek_time = const_cast<char*>(SEEK_TIME);
-    m_image_data = m_mvideo_thumbnailer_create_image_data();
-    QString file = QFileInfo(url.toLocalFile()).absoluteFilePath();
-    m_mvideo_thumbnailer_generate_thumbnail_to_buffer(m_video_thumbnailer, file.toUtf8().data(), m_image_data);
-    QImage img = QImage::fromData(m_image_data->image_data_ptr, static_cast<int>(m_image_data->image_data_size), "png");
-    m_mvideo_thumbnailer_destroy_image_data(m_image_data);
-    m_image_data = nullptr;
+    const QString file = QFileInfo(url.toLocalFile()).absoluteFilePath();
+    QImage img = media::generateThumbnail(file, 1000000LL);
     qCDebug(dmrLib) << "Exiting PlaylistModel::getMovieCover()";
     return img;
 }
@@ -1688,41 +1513,10 @@ bool PlaylistModel::getthreadstate()
 //获取音乐缩略图
 bool PlaylistModel::getMusicPix(const QFileInfo &fi, QPixmap &rImg)
 {
-    qCDebug(dmrLib) << "Entering PlaylistModel::getMusicPix()";
-    AVFormatContext *av_ctx = nullptr;
-    //AVCodecContext *dec_ctx = nullptr;
-
-    if (!fi.exists()) {
-        qCWarning(dmrLib) << "File does not exist";
-        return false;
-    }
-
-    QLibrary library(SysUtils::libPath("libavformat.so"));
-    mvideo_avformat_open_input g_mvideo_avformat_open_input_temp = (mvideo_avformat_open_input) library.resolve("avformat_open_input");
-    mvideo_avformat_close_input g_mvideo_avformat_close_input = (mvideo_avformat_close_input) library.resolve("avformat_close_input");
-    mvideo_avformat_find_stream_info g_mvideo_avformat_find_stream_info_temp = (mvideo_avformat_find_stream_info) library.resolve("avformat_find_stream_info");
-
-    auto ret = g_mvideo_avformat_open_input(&av_ctx, fi.filePath().toUtf8().constData(), nullptr, nullptr);
-    if (ret < 0) {
-        qCWarning(dmrLib) << "avformat: could not open input";
-        return false;
-    }
-
-    if (g_mvideo_avformat_find_stream_info(av_ctx, nullptr) < 0) {
-        qCWarning(dmrLib) << "av_find_stream_info failed";
-        return false;
-    }
-
-    for (unsigned int i = 0; i < av_ctx->nb_streams; i++) {
-        if (av_ctx->streams[i]->disposition & AV_DISPOSITION_ATTACHED_PIC) {
-            AVPacket pkt = av_ctx->streams[i]->attached_pic;
-            //使用QImage读取完整图片数据（注意，图片数据是为解析的文件数据，需要用QImage::fromdata来解析读取）
-            //rImg = QImage::fromData((uchar *)pkt.data, pkt.size);
-            return rImg.loadFromData(static_cast<uchar *>(pkt.data), static_cast<uint>(pkt.size));
-        }
-    }
-    g_mvideo_avformat_close_input(&av_ctx);
-    qCDebug(dmrLib) << "Exiting PlaylistModel::getMusicPix() return false";
+    Q_UNUSED(fi)
+    Q_UNUSED(rImg)
+    // The in-tree demuxers do not extract attached cover art yet; the UI uses
+    // its generic music placeholder in that case.
     return false;
 }
 
@@ -1776,36 +1570,30 @@ struct PlayItemInfo PlaylistModel::calculatePlayInfo(const QUrl &url, const QFil
 
         qCInfo(dmrLib) << "load cached thumb" << url;
     } else if (ok) {
-        try {
-            //如果打开的是音乐就读取音乐缩略图
-            bool isMusic = false;
-            foreach (QString sf, _engine->audio_filetypes) {
-                if (sf.right(sf.size() - 2) == mi.fileType) {
-                    isMusic = true;
-                }
-            }
-
-            //此处判断导致非播放状态下导入无视频流视频加载缩略图错误
-            //暂时去掉，后期如有异常请排查此处逻辑
-            //by xxxx
-            if (/*_engine->state() != dmr::PlayerEngine::Idle && */mi.width < 0 || mi.height < 0) { //如果没有视频流，就当做音乐播放
+        //如果打开的是音乐就读取音乐缩略图
+        bool isMusic = false;
+        foreach (QString sf, _engine->audio_filetypes) {
+            if (sf.right(sf.size() - 2) == mi.fileType) {
                 isMusic = true;
             }
+        }
 
-            // raw stream formats without container cause libffmpegthumbnailer to crash
-            static const QStringList rawStreamExts = {"264", "265", "h264", "h265", "hevc", "yuv", "raw", "es"};
-            bool isRawStream = rawStreamExts.contains(fi.suffix().toLower());
+        //此处判断导致非播放状态下导入无视频流视频加载缩略图错误
+        //暂时去掉，后期如有异常请排查此处逻辑
+        //by xxxx
+        if (/*_engine->state() != dmr::PlayerEngine::Idle && */mi.width < 0 || mi.height < 0) { //如果没有视频流，就当做音乐播放
+            isMusic = true;
+        }
 
-            if (isMusic == false && !isRawStream && m_mvideo_thumbnailer_generate_thumbnail_to_buffer && m_video_thumbnailer && m_image_data && fi.exists() && mi.width > 0 && mi.height > 0) {
-                m_mvideo_thumbnailer_generate_thumbnail_to_buffer(m_video_thumbnailer, fi.canonicalFilePath().toUtf8().data(),  m_image_data);
-                auto img = QImage::fromData(m_image_data->image_data_ptr, static_cast<int>(m_image_data->image_data_size), "png");
+        if (!isMusic && fi.exists() && mi.width > 0 && mi.height > 0) {
+            QImage img = media::generateThumbnail(fi.absoluteFilePath(), 1000000LL);
+            if (!img.isNull()) {
                 pm = QPixmap::fromImage(img);
                 dark_pm = pm;
             }
-            pm.setDevicePixelRatio(qApp->devicePixelRatio());
-            dark_pm.setDevicePixelRatio(qApp->devicePixelRatio());
-        } catch (const std::logic_error &) {
         }
+        pm.setDevicePixelRatio(qApp->devicePixelRatio());
+        dark_pm.setDevicePixelRatio(qApp->devicePixelRatio());
     }
 
     PlayItemInfo pif { fi.exists() || !url.isLocalFile(), ok, url, fi, pm, dark_pm, mi };
@@ -1872,16 +1660,6 @@ PlaylistModel::~PlaylistModel()
         m_getThumbnail = nullptr;
         qCDebug(dmrLib) << "Thumbnail generator scheduled for deletion";
     }
-    if (m_video_thumbnailer != nullptr) {
-        qCDebug(dmrLib) << "Destroying video thumbnailer";
-        m_mvideo_thumbnailer_destroy(m_video_thumbnailer);
-        m_video_thumbnailer = nullptr;
-    }
-    if (m_image_data != nullptr) {
-        qCDebug(dmrLib) << "Destroying image data";
-        m_mvideo_thumbnailer_destroy_image_data(m_image_data);
-        m_image_data = nullptr;
-    }
 
     qCDebug(dmrLib) << "Exiting PlaylistModel destructor";
 }
@@ -1907,211 +1685,18 @@ void LoadThread::run()
     }
 }
 #ifdef _LIBDMR_
-static int open_codec_context(int *stream_idx,
-                              AVCodecParameters **dec_ctx, AVFormatContext *fmt_ctx, enum AVMediaType type)
-{
-    qCDebug(dmrLib) << "Entering open_codec_context";
-    int ret, stream_index;
-    AVStream *st;
-    AVCodec *dec = NULL;
-    AVDictionary *opts = NULL;
-    ret = g_mvideo_av_find_best_stream(fmt_ctx, type, -1, -1, NULL, 0);
-    if (ret < 0) {
-        qCWarning(dmrLib) << "Could not find " << g_mvideo_av_get_media_type_string(type)
-                   << " stream in input file";
-        return ret;
-    }
-
-    stream_index = ret;
-    st = fmt_ctx->streams[stream_index];
-#if LIBAVFORMAT_VERSION_MAJOR >= 57
-    *dec_ctx = st->codecpar;
-    dec = g_mvideo_avcodec_find_decoder((*dec_ctx)->codec_id);
-#else
-    /* find decoder for the stream */
-    dec = g_mvideo_avcodec_find_decoder(st->codecpar->codec_id);
-    if (!dec) {
-        qCWarning(dmrLib) << "Failed to find" << g_mvideo_av_get_media_type_string(type) << "codec";
-        fprintf(stderr, "Failed to find %s codec\n",
-                g_mvideo_av_get_media_type_string(type));
-        return AVERROR(EINVAL);
-    }
-    /* Allocate a codec context for the decoder */
-    *dec_ctx = g_mvideo_avcodec_alloc_context3(dec);
-    if (!*dec_ctx) {
-        qCWarning(dmrLib) << "Failed to allocate the" << g_mvideo_av_get_media_type_string(type) << "codec context";
-        fprintf(stderr, "Failed to allocate the %s codec context\n",
-                g_mvideo_av_get_media_type_string(type));
-        return AVERROR(ENOMEM);
-    }
-    /* Copy codec parameters from input stream to output codec context */
-    if ((ret = g_mvideo_avcodec_parameters_to_context(*dec_ctx, st->codecpar)) < 0) {
-        qCWarning(dmrLib) << "Failed to copy" << g_mvideo_av_get_media_type_string(type) << "codec parameters to decoder context";
-        fprintf(stderr, "Failed to copy %s codec parameters to decoder context\n",
-                g_mvideo_av_get_media_type_string(type));
-        return ret;
-    }
-#endif
-
-    *stream_idx = stream_index;
-    qCDebug(dmrLib) << "Exiting open_codec_context";
-    return 0;
-}
 MovieInfo MovieInfo::parseFromFile(const QFileInfo &fi, bool *ok)
 {
     qCDebug(dmrLib) << "Entering MovieInfo::parseFromFile";
-    struct MovieInfo mi;
-    mi.valid = false;
-    AVFormatContext *av_ctx = NULL;
-    int stream_id = -1;
-    AVCodecParameters *dec_ctx = NULL;
-    AVStream *av_stream = nullptr;
-
-    if (!fi.exists()) {
-        qCDebug(dmrLib) << "File does not exist";
-        if (ok) *ok = false;
-        return mi;
-    }
-    if (!CompositingManager::isMpvExists()) {
-        qCDebug(dmrLib) << "CompositingManager is not exists, parse file by Gst";
-        mi = GstUtils::get()->parseFileByGst(fi);
-        if(mi.valid){
-            *ok = true;
-        }
-        return mi;
-    }
-
-    auto ret = g_mvideo_avformat_open_input(&av_ctx, fi.filePath().toUtf8().constData(), NULL, NULL);
-    if (ret < 0) {
-        qCWarning(dmrLib) << "avformat: could not open input";
-        if (ok) *ok = false;
-        return mi;
-    }
-
-    if (g_mvideo_avformat_find_stream_info(av_ctx, NULL) < 0) {
-        qCWarning(dmrLib) << "av_find_stream_info failed";
-        if (ok) *ok = false;
-        return mi;
-    }
-
-    if (av_ctx->nb_streams == 0) {
-        qCDebug(dmrLib) << "No streams found in the file";
-        if (ok) *ok = false;
-        return mi;
-    }
-    if (open_codec_context(&stream_id, &dec_ctx, av_ctx, AVMEDIA_TYPE_VIDEO) < 0) {
-        if (open_codec_context(&stream_id, &dec_ctx, av_ctx, AVMEDIA_TYPE_AUDIO) < 0) {
-            qCDebug(dmrLib) << "Failed to open audio codec context";
-            if (ok) *ok = false;
-            return mi;
-        }
-    }
-
-    for (int i = 0; i < av_ctx->nb_streams; i++) {
-        av_stream = av_ctx->streams[i];
-        if (av_stream->codecpar->codec_type == AVMEDIA_TYPE_VIDEO) {
-            break;
-        }
-    }
-
-    g_mvideo_av_dump_format(av_ctx, 0, fi.fileName().toUtf8().constData(), 0);
-
-    mi.width = dec_ctx->width;
-    mi.height = dec_ctx->height;
-    auto duration = av_ctx->duration == AV_NOPTS_VALUE ? 0 : av_ctx->duration;
-    duration = duration + (duration <= INT64_MAX - 5000 ? 5000 : 0);
-    mi.duration = duration / AV_TIME_BASE;
-    mi.resolution = QString("%1x%2").arg(mi.width).arg(mi.height);
-    mi.title = fi.fileName(); //FIXME this
-    mi.filePath = fi.canonicalFilePath();
-#if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
-    qCInfo(dmrLib) << __func__ << "created:" << fi.created() << "       toString:" << fi.created().toString();
-    mi.creation = fi.created().toString();
-#else
-    qCInfo(dmrLib) << __func__ << "created:" << fi.birthTime() << "       toString:" << fi.birthTime().toString();
-    mi.creation = fi.birthTime().toString();
-#endif
-    mi.fileSize = fi.size();
-    mi.fileType = fi.suffix();
-
-    mi.vCodecID = dec_ctx->codec_id;
-    mi.vCodeRate = dec_ctx->bit_rate;
-#ifdef _MOVIE_USE_
-    mi.strFmtName = av_ctx->iformat->long_name;
-#endif
-    if (av_stream->avg_frame_rate.den != 0) {
-        mi.fps = static_cast<int>(round(static_cast<double>(av_stream->avg_frame_rate.num) / av_stream->avg_frame_rate.den));
-    } else {
-        mi.fps = 0;
-    }
-    if (mi.height != 0) {
-        qCDebug(dmrLib) << "mi.height is not 0:" << mi.height;
-        mi.proportion = mi.width / mi.height;
-    } else {
-        qCDebug(dmrLib) << "mi.height is 0, set mi.proportion to 0";
-        mi.proportion = 0;
-    }
-
-    if (open_codec_context(&stream_id, &dec_ctx, av_ctx, AVMEDIA_TYPE_AUDIO) < 0) {
-        qCDebug(dmrLib) << "Failed to open audio codec context";
-        if (open_codec_context(&stream_id, &dec_ctx, av_ctx, AVMEDIA_TYPE_VIDEO) < 0) {
-            if (ok) *ok = false;
-            return mi;
-        }
-    }
-
-
-    mi.aCodeID = dec_ctx->codec_id;
-    mi.aCodeRate = dec_ctx->bit_rate;
-    mi.aDigit = dec_ctx->format;
-#if LIBAVCODEC_VERSION_MAJOR < 61
-    mi.channels = dec_ctx->channels;
-#else
-    mi.channels = dec_ctx->ch_layout.nb_channels;
-#endif
-    mi.sampling = dec_ctx->sample_rate;
-
-    AVDictionaryEntry *tag = NULL;
-    while ((tag = g_mvideo_av_dict_get(av_ctx->metadata, "", tag, AV_DICT_IGNORE_SUFFIX)) != NULL) {
-        if (tag->key && strcmp(tag->key, "creation_time") == 0) {
-            auto dt = QDateTime::fromString(tag->value, Qt::ISODate);
-            mi.creation = dt.toString();
-            qCInfo(dmrLib) << __func__ << dt.toString();
-            break;
-        }
-        qCInfo(dmrLib) << "tag:" << tag->key << tag->value;
-    }
-
-    tag = NULL;
-    AVStream *st = av_ctx->streams[stream_id];
-    while ((tag = g_mvideo_av_dict_get(st->metadata, "", tag, AV_DICT_IGNORE_SUFFIX)) != NULL) {
-        if (tag->key && strcmp(tag->key, "rotate") == 0) {
-            mi.raw_rotate = QString(tag->value).toInt();
-            auto vr = (mi.raw_rotate + 360) % 360;
-            if (vr == 90 || vr == 270) {
-                auto tmp = mi.height;
-                mi.height = mi.width;
-                mi.width = tmp;
-            }
-            break;
-        }
-        qCInfo(dmrLib) << "tag:" << tag->key << tag->value;
-    }
-
-
-    g_mvideo_avformat_close_input(&av_ctx);
-    mi.valid = true;
-
-    if (ok) *ok = true;
+    MovieInfo mi;
+    const bool valid = fillMovieInfoFromFile(fi, &mi);
+    if (ok)
+        *ok = valid;
+    if (!valid)
+        return MovieInfo();
     qCDebug(dmrLib) << "Exiting MovieInfo::parseFromFile";
     return mi;
 }
-//#else
-//MovieInfo MovieInfo::parseFromFile(const QFileInfo &fi, bool *ok)
-//{
-//    MovieInfo info;
-//    return info;
-//}
 #endif
 }
 

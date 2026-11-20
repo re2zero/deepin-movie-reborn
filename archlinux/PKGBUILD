@@ -2,11 +2,11 @@
 pkgname=deepin-movie-git
 pkgver=5.9.8.r48.g225c49e9
 pkgrel=1
-pkgdesc='Movie player based on mpv'
+pkgdesc='Movie player based on ucodec'
 arch=('x86_64' 'aarch64')
 url="https://github.com/linuxdeepin/deepin-movie-reborn"
 license=('GPL3')
-depends=('deepin-qt5integration-git'  'ffmpegthumbnailer' 'libxtst' 'mpv' 'qtdbusextended' 'qtmpris' 'gstreamer' 'qt5-multimedia')
+depends=('deepin-qt5integration-git' 'libxtst' 'ucodec' 'qtdbusextended' 'qtmpris' 'qt5-multimedia' 'libsamplerate' 'faad2' 'pulseaudio')
 makedepends=('cmake' 'gtest' 'ninja' 'qt5-tools')
 provides=('deepin-movie')
 conflicts=('deepin-movie')

@@ -5,7 +5,7 @@ include($$PWD/install.pri)
 TEMPLATE    = app
 TARGET      = deepin-movie
 #提供支持的额外的库
-CONFIG      += c++11 link_pkgconfig
+CONFIG      += c++17 link_pkgconfig
 DESTDIR     = $$BUILD_DIST/bin
 
 greaterThan(QT_MAJOR_VERSION, 4): QT += widgets
@@ -15,11 +15,15 @@ QT += core network widgets sql concurrent dbus x11extras dtkwidget dtkcore
 INCLUDEPATH += ../
 INCLUDEPATH += ./common
 INCLUDEPATH += ./widgets
-INCLUDEPATH += ./backends/mpv
+INCLUDEPATH += ./backends/ucodec
+INCLUDEPATH += ./backends/ucodec/media
+INCLUDEPATH += ./backends/ucodec/third_party/include
 INCLUDEPATH += ./vendor
 INCLUDEPATH += ./vendor/mpris-qt
 INCLUDEPATH += ./vendor/dbusextended-qt
-INCLUDEPATH += ../backends/mpv
+INCLUDEPATH += ../backends/ucodec
+INCLUDEPATH += ../backends/ucodec/media
+INCLUDEPATH += ../backends/ucodec/third_party/include
 #LIBS += -L$$BUILD_DIST/lib/ -ldmusic
 
 INCLUDEPATH += $$PWD/libdmr
@@ -37,11 +41,10 @@ LIBS += -LSYSTEMLIBDIR -lX11
 LIBS += -LSYSTEMLIBDIR -lxcb
 LIBS += -LSYSTEMLIBDIR -lXtst
 LIBS += -LSYSTEMLIBDIR -lxcb-shape
-LIBS += -LSYSTEMLIBDIR -lmpv
-LIBS += -LSYSTEMLIBDIR -lffmpegthumbnailer
-LIBS += -LSYSTEMLIBDIR -lavformat
-LIBS += -LSYSTEMLIBDIR -lavutil
-LIBS += -LSYSTEMLIBDIR -lavcodec
+LIBS += -LSYSTEMLIBDIR -lucodec
+LIBS += -LSYSTEMLIBDIR -lsamplerate
+LIBS += -LSYSTEMLIBDIR -lpulse-simple
+LIBS += -LSYSTEMLIBDIR -lpulse
 
 LIBS += -L$$BUILD_DIST/lib/ -llibdmr
 
@@ -77,8 +80,23 @@ HEADERS += common/actions.h \
            widgets/toolbutton.h \
            widgets/url_dialog.h \
            widgets/videoboxbutton.h \
-           backends/mpv/mpv_glwidget.h \
-           backends/mpv/mpv_proxy.h \
+           backends/ucodec/ucodecglwidget.h \
+           backends/ucodec/ucodecproxy.h \
+           backends/ucodec/media/audiodecoder.h \
+           backends/ucodec/media/audiomixer.h \
+           backends/ucodec/media/audiooutput.h \
+           backends/ucodec/media/avidemuxer.h \
+           backends/ucodec/media/bytes.h \
+           backends/ucodec/media/flvdemuxer.h \
+           backends/ucodec/media/h26x.h \
+           backends/ucodec/media/mediasource.h \
+           backends/ucodec/media/mediathumbnail.h \
+           backends/ucodec/media/mediatypes.h \
+           backends/ucodec/media/mkvdemuxer.h \
+           backends/ucodec/media/mp4demuxer.h \
+           backends/ucodec/media/subtitle.h \
+           backends/ucodec/media/tsdemuxer.h \
+           backends/ucodec/media/videoframe.h \
            vendor/dbusextended-qt/dbusextended.h \
            vendor/dbusextended-qt/dbusextendedabstractinterface.h \
            vendor/dbusextended-qt/dbusextendedpendingcallwatcher_p.h \
@@ -119,8 +137,20 @@ SOURCES += main.cpp \
            widgets/toolbutton.cpp \
            widgets/url_dialog.cpp \
            widgets/videoboxbutton.cpp \
-           backends/mpv/mpv_glwidget.cpp \
-           backends/mpv/mpv_proxy.cpp \
+           backends/ucodec/ucodecglwidget.cpp \
+           backends/ucodec/ucodecproxy.cpp \
+           backends/ucodec/media/audiodecoder.cpp \
+           backends/ucodec/media/audiomixer.cpp \
+           backends/ucodec/media/audiooutput.cpp \
+           backends/ucodec/media/avidemuxer.cpp \
+           backends/ucodec/media/flvdemuxer.cpp \
+           backends/ucodec/media/mediasource.cpp \
+           backends/ucodec/media/mediathumbnail.cpp \
+           backends/ucodec/media/mkvdemuxer.cpp \
+           backends/ucodec/media/mp4demuxer.cpp \
+           backends/ucodec/media/subtitle.cpp \
+           backends/ucodec/media/tsdemuxer.cpp \
+           backends/ucodec/media/videoframe.cpp \
            vendor/dbusextended-qt/dbusextendedabstractinterface.cpp \
            vendor/dbusextended-qt/dbusextendedpendingcallwatcher.cpp \
            vendor/mpris-qt/mpris.cpp \

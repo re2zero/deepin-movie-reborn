@@ -746,15 +746,6 @@ private:
     Platform_ToolboxProxy *m_pParent;      ///主窗口
     DMRSlider *m_pProgBar;        ///胶片模式窗口
     QMutex *m_pListPixmapMutex;   ///线程锁
-    char *m_seekTime;             ///图像时间
-
-    video_thumbnailer *m_video_thumbnailer = nullptr;
-    image_data *m_image_data = nullptr;
-    mvideo_thumbnailer m_mvideo_thumbnailer = nullptr;
-    mvideo_thumbnailer_destroy m_mvideo_thumbnailer_destroy = nullptr;
-    mvideo_thumbnailer_create_image_data m_mvideo_thumbnailer_create_image_data = nullptr;
-    mvideo_thumbnailer_destroy_image_data m_mvideo_thumbnailer_destroy_image_data = nullptr;
-    mvideo_thumbnailer_generate_thumbnail_to_buffer m_mvideo_thumbnailer_generate_thumbnail_to_buffer = nullptr;
 
 };
 }

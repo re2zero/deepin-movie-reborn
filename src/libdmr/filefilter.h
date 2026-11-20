@@ -9,43 +9,16 @@
 #include <QObject>
 #include <QUrl>
 #include <QDir>
-#include <QLibrary>
-#include <QLibraryInfo>
 #include <QFileInfo>
 #include <QMap>
 #include <QMimeDatabase>
 #include <QMimeType>
 
-extern "C" {
-#include <libavformat/avformat.h>
-}
-
-extern "C" {
-#include <string.h>
-#include <gst/gst.h>
-#include <gst/pbutils/pbutils.h>
-}
-
-typedef int (*mvideo_avformat_open_input)(AVFormatContext **ps, const char *url, AVInputFormat *fmt, AVDictionary **options);
-typedef int (*mvideo_avformat_find_stream_info)(AVFormatContext *ic, AVDictionary **options);
-typedef void (*mvideo_avformat_close_input)(AVFormatContext **s);
-
-typedef void (*mvideo_gst_init)(int *argc, char **argv[]);
-typedef GstDiscoverer* (*mvideo_gst_discoverer_new)(GstClockTime timeout, GError **err);
-typedef void (*mvideo_gst_discoverer_start) (GstDiscoverer *discoverer);
-typedef void (*mvideo_gst_discoverer_stop) (GstDiscoverer *discoverer);
-typedef gboolean (*mvideo_gst_discoverer_discover_uri_async) (GstDiscoverer *discoverer, const gchar *uri);
-typedef gchar* (*mvideo_gst_discoverer_info_get_uri) (const GstDiscovererInfo* info);
-typedef GstDiscovererResult (*mvideo_gst_discoverer_info_get_result) (const GstDiscovererInfo* info);
-typedef const GstStructure* (*mvideo_gst_discoverer_info_get_misc) (const GstDiscovererInfo* info);
-typedef gchar* (*mvideo_gst_structure_to_string) (const GstStructure * structure);
-typedef GList* (*mvideo_gst_discoverer_info_get_video_streams) (GstDiscovererInfo *info);
-typedef GList* (*mvideo_gst_discoverer_info_get_audio_streams) (GstDiscovererInfo *info);
-typedef GList* (*mvideo_gst_discoverer_info_get_subtitle_streams) (GstDiscovererInfo *info);
-
 /**
  * @file 处理输入文件的公共类，对输入文件的路径做转换
  * 避免文件路径出现多钟形式如：软连接、本地url、网络url等
+ *
+ * 类型判断使用内置解复用器（MediaSource），不再依赖 FFmpeg/GStreamer。
  */
 class FileFilter:public QObject
 {
@@ -99,49 +72,30 @@ public:
      */
     bool isVideo(QUrl url);
     /**
-     * @brief 通过ffmpeg库判断文件类型
+     * @brief 通过内置解复用器判断文件类型
      * @param 文件路径
      * @return 类型
      */
     MediaType typeJudgeByFFmpeg(const QUrl& url);
     /**
-     * @brief 通过Qt判断文件类型
-     * @param 文件路径
-     * @return 类型
+     * @brief 兼容旧接口，等价于 typeJudgeByFFmpeg
      */
     MediaType typeJudgeByGst(const QUrl& url);
 
-    // 目前只用于sw架构下判断是否是av1格式，sw架构下高版本dav1d会卡死
+    // 当前后端只支持 H.264/HEVC 视频和内置音频解码器支持的音频
     bool isFormatSupported(const QUrl &url);
-
-    static void discovered(GstDiscoverer *discoverer, GstDiscovererInfo *info, GError *err, MediaType *miType);
-
-    static void finished(GstDiscoverer *discoverer, GMainLoop *loop);
 
     void stopThread();
 private:
     FileFilter();
 
+    MediaType probeMediaType(const QUrl &url);
 
 private:
     static FileFilter* m_pFileFilter;
-    QMap<QUrl, bool> m_mapCheckAudio;//检测播放文件中的音视频信息
-    mvideo_avformat_open_input g_mvideo_avformat_open_input = nullptr;
-    mvideo_avformat_find_stream_info g_mvideo_avformat_find_stream_info = nullptr;
-    mvideo_avformat_close_input g_mvideo_avformat_close_input = nullptr;
-
-    mvideo_gst_init g_mvideo_gst_init = nullptr;
-    mvideo_gst_discoverer_new g_mvideo_gst_discoverer_new = nullptr;
-    mvideo_gst_discoverer_start g_mvideo_gst_discoverer_start = nullptr;
-    mvideo_gst_discoverer_stop g_mvideo_gst_discoverer_stop = nullptr;
-    mvideo_gst_discoverer_discover_uri_async g_mvideo_gst_discoverer_discover_uri_async = nullptr;
-
+    QMap<QUrl, bool> m_mapCheckAudio;
     QMimeDatabase m_mimeDB;
-    bool m_bMpvExists;
     bool m_stopRunningThread;
-    GstDiscoverer* m_pDiscoverer;
-    GMainLoop* m_pLoop;
-    MediaType m_miType;
 };
 
 #endif // FILEFILTER_H

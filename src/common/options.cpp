@@ -35,7 +35,7 @@ CommandLineManager::CommandLineManager()
         {{"V", "verbose"}, ("show detail log message")},
         {"VV", ("dump all debug message")},
         {{"c", "gpu"}, ("use gpu interface [on/off/auto]"), "bool", "auto"},
-        {{"o", "override-config"}, ("override config for libmpv"), "file", ""},
+        {{"o", "override-config"}, ("override playback profile file"), "file", ""},
         {"dvd-device", ("specify dvd playing device or file"), "device", "/dev/sr0"},
     });
     qCDebug(appMovie) << "Exiting CommandLineManager constructor. Options added.";

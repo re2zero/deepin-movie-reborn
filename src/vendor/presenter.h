@@ -9,7 +9,6 @@
 #include <MprisPlayer>
 #include "mainwindow.h"
 #include "platform/platform_mainwindow.h"
-#include "mpv_proxy.h"
 #include "player_engine.h"
 #include "dmr_settings.h"
 #include "platform/platform_notification_widget.h"

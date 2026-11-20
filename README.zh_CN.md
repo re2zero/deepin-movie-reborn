@@ -14,7 +14,7 @@ _The **master** branch is current development branch, build dependencies may cha
 * pkg-config
 * libdtkcore5-bin
 * libdtkwidget-dev
-* libmpv-dev
+* libucodec-dev
 * libxcb1-dev
 * libxcb-util0-dev
 * libxcb-shape0-dev
@@ -22,15 +22,18 @@ _The **master** branch is current development branch, build dependencies may cha
 * xcb-proto
 * x11proto-record-dev
 * libxtst-dev
-* libavcodec-dev
-* libavformat-dev
-* libavutil-dev
+* libsamplerate0-dev
 * libpulse-dev
 * libssl-dev
 * libdvdnav-dev
 * libgsettings-qt-dev
-* ffmpeg module(s):
-  - libffmpegthumbnailer-dev
+* 音频解码运行库（运行时加载）：
+  - libfaad2（AAC）
+  - libmpg123-0
+  - libopus0
+  - libvorbis0a / libvorbisfile3
+  - libflac
+  - liba52-0.7.4
 * Qt5(>= 5.6) with modules:
   - qtbase5-dev
   - qtbase5-private-dev

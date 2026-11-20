@@ -4,18 +4,18 @@
 <context>
     <name>MircastShowWidget</name>
     <message>
-        <location filename="../src/widgets/mircastshowwidget.cpp" line="74"/>
+        <location filename="../src/widgets/mircastshowwidget.cpp" line="75"/>
         <source>Exit Miracast</source>
         <translation>退出投屏</translation>
     </message>
     <message>
-        <location filename="../src/widgets/mircastshowwidget.cpp" line="93"/>
+        <location filename="../src/widgets/mircastshowwidget.cpp" line="94"/>
         <source>Projecting... 
 Please do not exit the Movie app during the process.</source>
         <translation>正在投屏，投屏過程中請勿退出影院。</translation>
     </message>
     <message>
-        <location filename="../src/widgets/mircastshowwidget.cpp" line="126"/>
+        <location filename="../src/widgets/mircastshowwidget.cpp" line="127"/>
         <source>Display device</source>
         <translation>投屏裝置</translation>
     </message>
@@ -23,17 +23,17 @@ Please do not exit the Movie app during the process.</source>
 <context>
     <name>MircastWidget</name>
     <message>
-        <location filename="../src/widgets/mircastwidget.cpp" line="79"/>
+        <location filename="../src/widgets/mircastwidget.cpp" line="80"/>
         <source>Project to</source>
         <translation>投屏到</translation>
     </message>
     <message>
-        <location filename="../src/widgets/mircastwidget.cpp" line="447"/>
+        <location filename="../src/widgets/mircastwidget.cpp" line="449"/>
         <source>Searching for devices...</source>
         <translation>正在尋找裝置...</translation>
     </message>
     <message>
-        <location filename="../src/widgets/mircastwidget.cpp" line="456"/>
+        <location filename="../src/widgets/mircastwidget.cpp" line="458"/>
         <source>No Miracast display devices were found. Please connect the device and your computer to the same WLAN network.</source>
         <translation>暫無可投屏裝置，請確保所投屏裝置和您的電腦連接同一無線網路</translation>
     </message>
@@ -41,348 +41,348 @@ Please do not exit the Movie app during the process.</source>
 <context>
     <name>QObject</name>
     <message>
-        <location filename="../src/backends/mpv/mpv_proxy.cpp" line="765"/>
-        <location filename="../src/common/dmr_settings.cpp" line="410"/>
-        <location filename="../src/common/volumemonitoring.cpp" line="76"/>
-        <location filename="../src/main.cpp" line="375"/>
-        <location filename="../src/main.cpp" line="482"/>
-        <location filename="../src/widgets/platform/platform_volumeslider.cpp" line="128"/>
-        <location filename="../src/widgets/volumeslider.cpp" line="121"/>
+        <location filename="../src/main.cpp" line="460"/>
+        <location filename="../src/main.cpp" line="570"/>
+        <location filename="../src/widgets/volumeslider.cpp" line="124"/>
+        <location filename="../src/widgets/platform/platform_volumeslider.cpp" line="131"/>
+        <location filename="../src/libdmr/utils.cpp" line="830"/>
+        <location filename="../src/common/volumemonitoring.cpp" line="77"/>
+        <location filename="../src/common/dmr_settings.cpp" line="489"/>
         <source>Movie</source>
         <translation>電影</translation>
     </message>
     <message>
-        <location filename="../src/main.cpp" line="376"/>
+        <location filename="../src/main.cpp" line="461"/>
         <source>Movie is a full-featured video player, supporting playing local and streaming media in multiple video formats.</source>
         <translation>電影是一款支援多種影片格式本機播放和流媒體播放的影片播放器。</translation>
     </message>
     <message>
-        <location filename="../src/common/settings_translation.cpp" line="61"/>
-        <location filename="../src/common/shortcut_manager.cpp" line="210"/>
+        <location filename="../src/common/shortcut_manager.cpp" line="211"/>
+        <location filename="../src/common/settings_translation.cpp" line="62"/>
         <source>Settings</source>
         <translation>設定</translation>
     </message>
     <message>
-        <location filename="../src/common/settings_translation.cpp" line="59"/>
-        <location filename="../src/common/shortcut_manager.cpp" line="213"/>
+        <location filename="../src/common/shortcut_manager.cpp" line="214"/>
+        <location filename="../src/common/settings_translation.cpp" line="60"/>
         <source>Help</source>
         <translation>說明</translation>
     </message>
     <message>
-        <location filename="../src/common/settings_translation.cpp" line="60"/>
-        <location filename="../src/common/shortcut_manager.cpp" line="218"/>
+        <location filename="../src/common/shortcut_manager.cpp" line="219"/>
+        <location filename="../src/common/settings_translation.cpp" line="61"/>
         <source>Display shortcuts</source>
         <translation>顯示快捷鍵</translation>
     </message>
     <message>
-        <location filename="../src/common/settings_translation.cpp" line="11"/>
+        <location filename="../src/common/settings_translation.cpp" line="12"/>
         <source>Display countdown in full screen mode</source>
         <translation>全屏時顯示倒數計時</translation>
     </message>
     <message>
-        <location filename="../src/common/settings_translation.cpp" line="12"/>
+        <location filename="../src/common/settings_translation.cpp" line="13"/>
         <source>Auto add similar files to play</source>
         <translation>自動播放相似檔案</translation>
     </message>
     <message>
-        <location filename="../src/common/settings_translation.cpp" line="13"/>
+        <location filename="../src/common/settings_translation.cpp" line="14"/>
         <source>Clear playlist when exit</source>
         <translation>退出後清除播放列表</translation>
     </message>
     <message>
-        <location filename="../src/common/settings_translation.cpp" line="14"/>
+        <location filename="../src/common/settings_translation.cpp" line="15"/>
         <source>Show thumbnails in progress bar</source>
         <translation>進度條顯示為膠片樣式</translation>
     </message>
     <message>
-        <location filename="../src/common/settings_translation.cpp" line="15"/>
+        <location filename="../src/common/settings_translation.cpp" line="16"/>
         <source>Show video preview on mouseover</source>
         <translation>滑鼠放到進度條時顯示預覽圖</translation>
     </message>
     <message>
-        <location filename="../src/common/settings_translation.cpp" line="16"/>
+        <location filename="../src/common/settings_translation.cpp" line="17"/>
         <source>Open a new player for each file played</source>
         <translation>於新視窗開啟檔案</translation>
     </message>
     <message>
-        <location filename="../src/common/settings_translation.cpp" line="17"/>
+        <location filename="../src/common/settings_translation.cpp" line="18"/>
         <source>Pause when minimized</source>
         <translation>最小化時暫停</translation>
     </message>
     <message>
-        <location filename="../src/common/settings_translation.cpp" line="18"/>
+        <location filename="../src/common/settings_translation.cpp" line="19"/>
         <source>Remember playback position</source>
         <translation>記住播放位置</translation>
     </message>
     <message>
-        <location filename="../src/common/settings_translation.cpp" line="19"/>
+        <location filename="../src/common/settings_translation.cpp" line="20"/>
         <source>Default play mode</source>
         <translation>預設播放模式</translation>
     </message>
     <message>
-        <location filename="../src/common/settings_translation.cpp" line="20"/>
+        <location filename="../src/common/settings_translation.cpp" line="21"/>
         <source>Path</source>
         <translation>位置</translation>
     </message>
     <message>
-        <location filename="../src/common/settings_translation.cpp" line="21"/>
+        <location filename="../src/common/settings_translation.cpp" line="22"/>
         <source>Basic</source>
         <translation>基本</translation>
     </message>
     <message>
-        <location filename="../src/common/settings_translation.cpp" line="22"/>
+        <location filename="../src/common/settings_translation.cpp" line="23"/>
         <source>Play</source>
         <translation>播放</translation>
     </message>
     <message>
-        <location filename="../src/common/settings_translation.cpp" line="23"/>
-        <location filename="../src/common/settings_translation.cpp" line="28"/>
+        <location filename="../src/common/settings_translation.cpp" line="24"/>
+        <location filename="../src/common/settings_translation.cpp" line="29"/>
         <source>Screenshot</source>
         <translation>截圖</translation>
     </message>
     <message>
-        <location filename="../src/common/settings_translation.cpp" line="24"/>
+        <location filename="../src/common/settings_translation.cpp" line="25"/>
         <source>Shortcuts</source>
         <translation>快捷鍵</translation>
     </message>
     <message>
-        <location filename="../src/common/settings_translation.cpp" line="25"/>
+        <location filename="../src/common/settings_translation.cpp" line="26"/>
         <source>File</source>
         <translation>檔案</translation>
     </message>
     <message>
-        <location filename="../src/common/settings_translation.cpp" line="26"/>
+        <location filename="../src/common/settings_translation.cpp" line="27"/>
         <source>Frame/Sound</source>
         <translation>畫格／聲音</translation>
     </message>
     <message>
-        <location filename="../src/common/settings_translation.cpp" line="27"/>
+        <location filename="../src/common/settings_translation.cpp" line="28"/>
         <source>Playback</source>
         <translation>播放控制</translation>
     </message>
     <message>
-        <location filename="../src/common/settings_translation.cpp" line="29"/>
         <location filename="../src/common/settings_translation.cpp" line="30"/>
+        <location filename="../src/common/settings_translation.cpp" line="31"/>
         <source>Subtitle</source>
         <translation>字幕</translation>
     </message>
     <message>
-        <location filename="../src/common/settings_translation.cpp" line="31"/>
+        <location filename="../src/common/settings_translation.cpp" line="32"/>
         <source>Font Style</source>
         <translation>字型樣式</translation>
     </message>
     <message>
-        <location filename="../src/common/settings_translation.cpp" line="32"/>
+        <location filename="../src/common/settings_translation.cpp" line="33"/>
         <source>Restore Defaults</source>
         <translation>還原預設值</translation>
     </message>
     <message>
-        <location filename="../src/common/settings_translation.cpp" line="33"/>
+        <location filename="../src/common/settings_translation.cpp" line="34"/>
         <source>Open file</source>
         <translation>開啟檔案</translation>
     </message>
     <message>
-        <location filename="../src/common/settings_translation.cpp" line="34"/>
+        <location filename="../src/common/settings_translation.cpp" line="35"/>
         <source>Open next</source>
         <translation>開啟下一部</translation>
     </message>
     <message>
-        <location filename="../src/common/settings_translation.cpp" line="35"/>
+        <location filename="../src/common/settings_translation.cpp" line="36"/>
         <source>Open previous</source>
         <translation>開啟上一部</translation>
     </message>
     <message>
-        <location filename="../src/common/settings_translation.cpp" line="36"/>
+        <location filename="../src/common/settings_translation.cpp" line="37"/>
         <source>Mini mode</source>
         <translation>迷你模式</translation>
     </message>
     <message>
-        <location filename="../src/common/settings_translation.cpp" line="37"/>
+        <location filename="../src/common/settings_translation.cpp" line="38"/>
         <source>Mute</source>
         <translation>靜音</translation>
     </message>
     <message>
-        <location filename="../src/common/settings_translation.cpp" line="38"/>
+        <location filename="../src/common/settings_translation.cpp" line="39"/>
         <source>Next frame</source>
         <translation>下一畫格</translation>
     </message>
     <message>
-        <location filename="../src/common/settings_translation.cpp" line="39"/>
+        <location filename="../src/common/settings_translation.cpp" line="40"/>
         <source>Previous frame</source>
         <translation>上一畫格</translation>
     </message>
     <message>
-        <location filename="../src/common/settings_translation.cpp" line="40"/>
+        <location filename="../src/common/settings_translation.cpp" line="41"/>
         <source>Volume down</source>
         <translation>減小音量</translation>
     </message>
     <message>
-        <location filename="../src/common/settings_translation.cpp" line="41"/>
+        <location filename="../src/common/settings_translation.cpp" line="42"/>
         <source>Volume up</source>
         <translation>音量增</translation>
     </message>
     <message>
-        <location filename="../src/common/settings_translation.cpp" line="42"/>
+        <location filename="../src/common/settings_translation.cpp" line="43"/>
         <source>Speed up</source>
         <translation>加速</translation>
     </message>
     <message>
-        <location filename="../src/common/settings_translation.cpp" line="43"/>
+        <location filename="../src/common/settings_translation.cpp" line="44"/>
         <source>Speed down</source>
         <translation>減速</translation>
     </message>
     <message>
-        <location filename="../src/common/settings_translation.cpp" line="44"/>
+        <location filename="../src/common/settings_translation.cpp" line="45"/>
         <source>Fullscreen</source>
         <translation>全螢幕</translation>
     </message>
     <message>
-        <location filename="../src/common/settings_translation.cpp" line="45"/>
+        <location filename="../src/common/settings_translation.cpp" line="46"/>
         <source>Pause/Play</source>
         <translation>暫停／播放</translation>
     </message>
     <message>
-        <location filename="../src/common/settings_translation.cpp" line="46"/>
+        <location filename="../src/common/settings_translation.cpp" line="47"/>
         <source>Playlist</source>
         <translation>播放列表</translation>
     </message>
     <message>
-        <location filename="../src/common/settings_translation.cpp" line="47"/>
+        <location filename="../src/common/settings_translation.cpp" line="48"/>
         <source>Reset speed</source>
         <translation>原速</translation>
     </message>
     <message>
-        <location filename="../src/common/settings_translation.cpp" line="48"/>
+        <location filename="../src/common/settings_translation.cpp" line="49"/>
         <source>Delete from playlist</source>
         <translation>從播放列表刪除</translation>
     </message>
     <message>
-        <location filename="../src/common/settings_translation.cpp" line="49"/>
+        <location filename="../src/common/settings_translation.cpp" line="50"/>
         <source>Film info</source>
         <translation>影片資訊</translation>
     </message>
     <message>
-        <location filename="../src/common/settings_translation.cpp" line="50"/>
+        <location filename="../src/common/settings_translation.cpp" line="51"/>
         <source>Rewind</source>
         <translation>後退</translation>
     </message>
     <message>
-        <location filename="../src/common/settings_translation.cpp" line="51"/>
+        <location filename="../src/common/settings_translation.cpp" line="52"/>
         <source>Forward</source>
         <translation>前進</translation>
     </message>
     <message>
-        <location filename="../src/common/settings_translation.cpp" line="52"/>
+        <location filename="../src/common/settings_translation.cpp" line="53"/>
         <source>Burst shooting</source>
         <translation>連拍截圖</translation>
     </message>
     <message>
-        <location filename="../src/common/settings_translation.cpp" line="53"/>
+        <location filename="../src/common/settings_translation.cpp" line="54"/>
         <source>Film screenshot</source>
         <translation>影片截圖</translation>
     </message>
     <message>
-        <location filename="../src/common/settings_translation.cpp" line="54"/>
+        <location filename="../src/common/settings_translation.cpp" line="55"/>
         <source>0.5s backward</source>
         <translation>後退 0.5 秒</translation>
     </message>
     <message>
-        <location filename="../src/common/settings_translation.cpp" line="55"/>
+        <location filename="../src/common/settings_translation.cpp" line="56"/>
         <source>0.5s forward</source>
         <translation>前進 0.5 秒</translation>
     </message>
     <message>
-        <location filename="../src/common/settings_translation.cpp" line="56"/>
+        <location filename="../src/common/settings_translation.cpp" line="57"/>
         <source>Font</source>
         <translation>字型</translation>
     </message>
     <message>
-        <location filename="../src/common/settings_translation.cpp" line="57"/>
+        <location filename="../src/common/settings_translation.cpp" line="58"/>
         <source>Size</source>
         <translation>圖示</translation>
     </message>
     <message>
-        <location filename="../src/common/settings_translation.cpp" line="58"/>
+        <location filename="../src/common/settings_translation.cpp" line="59"/>
         <source>Exit fullscreen/mini mode</source>
         <translation>退出全螢幕/迷你模式</translation>
     </message>
     <message>
-        <location filename="../src/common/settings_translation.cpp" line="62"/>
+        <location filename="../src/common/settings_translation.cpp" line="63"/>
         <source>Decoding</source>
         <translation>解碼方式</translation>
     </message>
     <message>
-        <location filename="../src/common/settings_translation.cpp" line="63"/>
+        <location filename="../src/common/settings_translation.cpp" line="64"/>
         <source>Auto select (Recommended)</source>
         <translation>自動選擇（推薦）</translation>
     </message>
     <message>
-        <location filename="../src/common/settings_translation.cpp" line="64"/>
+        <location filename="../src/common/settings_translation.cpp" line="65"/>
         <source>Hardware decoding</source>
         <translation>硬體解碼</translation>
     </message>
     <message>
-        <location filename="../src/common/settings_translation.cpp" line="65"/>
+        <location filename="../src/common/settings_translation.cpp" line="66"/>
         <source>Software decoding</source>
         <translation>軟體解碼</translation>
     </message>
     <message>
-        <location filename="../src/common/settings_translation.cpp" line="66"/>
+        <location filename="../src/common/settings_translation.cpp" line="67"/>
         <source>Customize</source>
         <translation>自定義</translation>
     </message>
     <message>
-        <location filename="../src/common/settings_translation.cpp" line="67"/>
+        <location filename="../src/common/settings_translation.cpp" line="68"/>
         <source>Decode mode</source>
         <translation>解碼管道</translation>
     </message>
     <message>
-        <location filename="../src/common/settings_translation.cpp" line="68"/>
+        <location filename="../src/common/settings_translation.cpp" line="69"/>
         <source>Video out</source>
         <translation>輸出驅動</translation>
     </message>
     <message>
-        <location filename="../src/common/settings_translation.cpp" line="69"/>
+        <location filename="../src/common/settings_translation.cpp" line="70"/>
         <source>Rendering engine</source>
         <translation>渲染引擎</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="364"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="366"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="370"/>
+        <location filename="../src/common/mainwindow.cpp" line="367"/>
         <source>You don&apos;t have permission to operate this folder</source>
         <translation>無權更動資料夾</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="366"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="368"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="372"/>
+        <location filename="../src/common/mainwindow.cpp" line="369"/>
         <source>OK</source>
         <translation>確認</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="382"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="388"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="392"/>
+        <location filename="../src/common/mainwindow.cpp" line="385"/>
         <source>Invalid folder</source>
         <translation>無效資料夾</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="402"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="414"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="418"/>
+        <location filename="../src/common/mainwindow.cpp" line="405"/>
         <source>Open folder</source>
         <translation>開啟資料夾</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="3277"/>
-        <location filename="../src/common/mainwindow.cpp" line="3311"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3334"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3370"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3414"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3444"/>
+        <location filename="../src/common/mainwindow.cpp" line="3343"/>
+        <location filename="../src/common/mainwindow.cpp" line="3371"/>
         <source>The custom decoding method needs to be restarted before it can take effect,
 and whether to restart it?</source>
         <translation>自定義解碼方法需要重新啟動才能生效，
 以及是否重新啟動？</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="3809"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3803"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3833"/>
+        <location filename="../src/common/mainwindow.cpp" line="3853"/>
         <source>Network disconnected</source>
         <translation>網路已斷開</translation>
     </message>
@@ -390,17 +390,17 @@ and whether to restart it?</source>
 <context>
     <name>UrlDialog</name>
     <message>
-        <location filename="../src/widgets/url_dialog.cpp" line="20"/>
+        <location filename="../src/widgets/url_dialog.cpp" line="21"/>
         <source>Cancel</source>
         <translation>取消</translation>
     </message>
     <message>
-        <location filename="../src/widgets/url_dialog.cpp" line="21"/>
+        <location filename="../src/widgets/url_dialog.cpp" line="22"/>
         <source>OK</source>
         <translation>確認</translation>
     </message>
     <message>
-        <location filename="../src/widgets/url_dialog.cpp" line="27"/>
+        <location filename="../src/widgets/url_dialog.cpp" line="28"/>
         <source>Please enter the URL:</source>
         <translation>輸入 URL：</translation>
     </message>
@@ -408,289 +408,289 @@ and whether to restart it?</source>
 <context>
     <name>dmr::ActionFactory</name>
     <message>
-        <location filename="../src/common/actions.cpp" line="58"/>
-        <location filename="../src/common/actions.cpp" line="140"/>
-        <location filename="../src/common/actions.cpp" line="329"/>
+        <location filename="../src/common/actions.cpp" line="60"/>
+        <location filename="../src/common/actions.cpp" line="142"/>
+        <location filename="../src/common/actions.cpp" line="331"/>
         <source>Open file</source>
         <translation>開啟檔案</translation>
     </message>
     <message>
-        <location filename="../src/common/actions.cpp" line="61"/>
-        <location filename="../src/common/actions.cpp" line="141"/>
-        <location filename="../src/common/actions.cpp" line="330"/>
+        <location filename="../src/common/actions.cpp" line="63"/>
+        <location filename="../src/common/actions.cpp" line="143"/>
+        <location filename="../src/common/actions.cpp" line="332"/>
         <source>Open folder</source>
         <translation>開啟資料夾</translation>
     </message>
     <message>
-        <location filename="../src/common/actions.cpp" line="62"/>
-        <location filename="../src/common/actions.cpp" line="323"/>
-        <location filename="../src/common/actions.cpp" line="381"/>
+        <location filename="../src/common/actions.cpp" line="64"/>
+        <location filename="../src/common/actions.cpp" line="325"/>
+        <location filename="../src/common/actions.cpp" line="383"/>
         <source>Settings</source>
         <translation>設定</translation>
-    </message>
-    <message>
-        <location filename="../src/common/actions.cpp" line="73"/>
-        <location filename="../src/common/actions.cpp" line="151"/>
-        <location filename="../src/common/actions.cpp" line="340"/>
-        <source>Play Mode</source>
-        <translation>播放模式</translation>
     </message>
     <message>
         <location filename="../src/common/actions.cpp" line="75"/>
         <location filename="../src/common/actions.cpp" line="153"/>
         <location filename="../src/common/actions.cpp" line="342"/>
-        <source>Order Play</source>
-        <translation>順序播放</translation>
-    </message>
-    <message>
-        <location filename="../src/common/actions.cpp" line="76"/>
-        <location filename="../src/common/actions.cpp" line="154"/>
-        <location filename="../src/common/actions.cpp" line="343"/>
-        <source>Shuffle Play</source>
-        <translation>隨機播放</translation>
+        <source>Play Mode</source>
+        <translation>播放模式</translation>
     </message>
     <message>
         <location filename="../src/common/actions.cpp" line="77"/>
         <location filename="../src/common/actions.cpp" line="155"/>
         <location filename="../src/common/actions.cpp" line="344"/>
-        <source>Single Play</source>
-        <translation>單獨播放</translation>
+        <source>Order Play</source>
+        <translation>順序播放</translation>
     </message>
     <message>
         <location filename="../src/common/actions.cpp" line="78"/>
         <location filename="../src/common/actions.cpp" line="156"/>
         <location filename="../src/common/actions.cpp" line="345"/>
-        <source>Single Loop</source>
-        <translation>單獨循環</translation>
+        <source>Shuffle Play</source>
+        <translation>隨機播放</translation>
     </message>
     <message>
         <location filename="../src/common/actions.cpp" line="79"/>
         <location filename="../src/common/actions.cpp" line="157"/>
         <location filename="../src/common/actions.cpp" line="346"/>
+        <source>Single Play</source>
+        <translation>單獨播放</translation>
+    </message>
+    <message>
+        <location filename="../src/common/actions.cpp" line="80"/>
+        <location filename="../src/common/actions.cpp" line="158"/>
+        <location filename="../src/common/actions.cpp" line="347"/>
+        <source>Single Loop</source>
+        <translation>單獨循環</translation>
+    </message>
+    <message>
+        <location filename="../src/common/actions.cpp" line="81"/>
+        <location filename="../src/common/actions.cpp" line="159"/>
+        <location filename="../src/common/actions.cpp" line="348"/>
         <source>List Loop</source>
         <translation>列表循環</translation>
     </message>
     <message>
-        <location filename="../src/common/actions.cpp" line="84"/>
-        <location filename="../src/common/actions.cpp" line="177"/>
+        <location filename="../src/common/actions.cpp" line="86"/>
+        <location filename="../src/common/actions.cpp" line="179"/>
         <source>Frame</source>
         <translation>畫格</translation>
     </message>
     <message>
-        <location filename="../src/common/actions.cpp" line="86"/>
-        <location filename="../src/common/actions.cpp" line="179"/>
+        <location filename="../src/common/actions.cpp" line="88"/>
+        <location filename="../src/common/actions.cpp" line="181"/>
         <source>Default</source>
         <translation>預設</translation>
     </message>
     <message>
-        <location filename="../src/common/actions.cpp" line="93"/>
-        <location filename="../src/common/actions.cpp" line="186"/>
+        <location filename="../src/common/actions.cpp" line="95"/>
+        <location filename="../src/common/actions.cpp" line="188"/>
         <source>Clockwise</source>
         <translation>順時針旋轉</translation>
     </message>
     <message>
-        <location filename="../src/common/actions.cpp" line="94"/>
-        <location filename="../src/common/actions.cpp" line="187"/>
+        <location filename="../src/common/actions.cpp" line="96"/>
+        <location filename="../src/common/actions.cpp" line="189"/>
         <source>Counterclockwise</source>
         <translation>逆時針旋轉</translation>
     </message>
     <message>
-        <location filename="../src/common/actions.cpp" line="96"/>
-        <location filename="../src/common/actions.cpp" line="189"/>
+        <location filename="../src/common/actions.cpp" line="98"/>
+        <location filename="../src/common/actions.cpp" line="191"/>
         <source>Next Frame</source>
         <translation>下一畫格</translation>
     </message>
     <message>
-        <location filename="../src/common/actions.cpp" line="97"/>
-        <location filename="../src/common/actions.cpp" line="190"/>
+        <location filename="../src/common/actions.cpp" line="99"/>
+        <location filename="../src/common/actions.cpp" line="192"/>
         <source>Previous Frame</source>
         <translation>上一畫格</translation>
-    </message>
-    <message>
-        <location filename="../src/common/actions.cpp" line="106"/>
-        <location filename="../src/common/actions.cpp" line="162"/>
-        <location filename="../src/common/actions.cpp" line="351"/>
-        <source>Playback Speed</source>
-        <translation>倍速播放</translation>
     </message>
     <message>
         <location filename="../src/common/actions.cpp" line="108"/>
         <location filename="../src/common/actions.cpp" line="164"/>
         <location filename="../src/common/actions.cpp" line="353"/>
-        <source>0.5x</source>
-        <translation>0.5x</translation>
-    </message>
-    <message>
-        <location filename="../src/common/actions.cpp" line="109"/>
-        <location filename="../src/common/actions.cpp" line="165"/>
-        <location filename="../src/common/actions.cpp" line="354"/>
-        <source>1.0x</source>
-        <translation>1.0x</translation>
+        <source>Playback Speed</source>
+        <translation>倍速播放</translation>
     </message>
     <message>
         <location filename="../src/common/actions.cpp" line="110"/>
         <location filename="../src/common/actions.cpp" line="166"/>
         <location filename="../src/common/actions.cpp" line="355"/>
-        <source>1.2x</source>
-        <translation>1.2x</translation>
+        <source>0.5x</source>
+        <translation>0.5x</translation>
     </message>
     <message>
         <location filename="../src/common/actions.cpp" line="111"/>
         <location filename="../src/common/actions.cpp" line="167"/>
         <location filename="../src/common/actions.cpp" line="356"/>
-        <source>1.5x</source>
-        <translation>1.5x</translation>
+        <source>1.0x</source>
+        <translation>1.0x</translation>
     </message>
     <message>
         <location filename="../src/common/actions.cpp" line="112"/>
         <location filename="../src/common/actions.cpp" line="168"/>
         <location filename="../src/common/actions.cpp" line="357"/>
+        <source>1.2x</source>
+        <translation>1.2x</translation>
+    </message>
+    <message>
+        <location filename="../src/common/actions.cpp" line="113"/>
+        <location filename="../src/common/actions.cpp" line="169"/>
+        <location filename="../src/common/actions.cpp" line="358"/>
+        <source>1.5x</source>
+        <translation>1.5x</translation>
+    </message>
+    <message>
+        <location filename="../src/common/actions.cpp" line="114"/>
+        <location filename="../src/common/actions.cpp" line="170"/>
+        <location filename="../src/common/actions.cpp" line="359"/>
         <source>2.0x</source>
         <translation>2.0x</translation>
     </message>
     <message>
-        <location filename="../src/common/actions.cpp" line="142"/>
-        <location filename="../src/common/actions.cpp" line="331"/>
+        <location filename="../src/common/actions.cpp" line="144"/>
+        <location filename="../src/common/actions.cpp" line="333"/>
         <source>Open URL</source>
         <translation>開啟網址</translation>
     </message>
     <message>
-        <location filename="../src/common/actions.cpp" line="143"/>
-        <location filename="../src/common/actions.cpp" line="332"/>
+        <location filename="../src/common/actions.cpp" line="145"/>
+        <location filename="../src/common/actions.cpp" line="334"/>
         <source>Open CD/DVD</source>
         <translation>開啟 CD/DVD</translation>
     </message>
     <message>
-        <location filename="../src/common/actions.cpp" line="145"/>
-        <location filename="../src/common/actions.cpp" line="334"/>
+        <location filename="../src/common/actions.cpp" line="147"/>
+        <location filename="../src/common/actions.cpp" line="336"/>
         <source>Fullscreen</source>
         <translation>全螢幕</translation>
     </message>
     <message>
-        <location filename="../src/common/actions.cpp" line="146"/>
-        <location filename="../src/common/actions.cpp" line="335"/>
+        <location filename="../src/common/actions.cpp" line="148"/>
+        <location filename="../src/common/actions.cpp" line="337"/>
         <source>Mini Mode</source>
         <translation>迷你模式</translation>
     </message>
     <message>
-        <location filename="../src/common/actions.cpp" line="147"/>
-        <location filename="../src/common/actions.cpp" line="336"/>
+        <location filename="../src/common/actions.cpp" line="149"/>
+        <location filename="../src/common/actions.cpp" line="338"/>
         <source>Always on Top</source>
         <translation>永遠置頂</translation>
     </message>
     <message>
-        <location filename="../src/common/actions.cpp" line="200"/>
+        <location filename="../src/common/actions.cpp" line="202"/>
         <source>Sound</source>
         <translation>聲音</translation>
     </message>
     <message>
-        <location filename="../src/common/actions.cpp" line="204"/>
+        <location filename="../src/common/actions.cpp" line="206"/>
         <source>Channel</source>
         <translation>聲道</translation>
     </message>
     <message>
-        <location filename="../src/common/actions.cpp" line="207"/>
+        <location filename="../src/common/actions.cpp" line="209"/>
         <source>Stereo</source>
         <translation>立體聲</translation>
     </message>
     <message>
-        <location filename="../src/common/actions.cpp" line="208"/>
+        <location filename="../src/common/actions.cpp" line="210"/>
         <source>Left channel</source>
         <translation>左聲道</translation>
     </message>
     <message>
-        <location filename="../src/common/actions.cpp" line="209"/>
+        <location filename="../src/common/actions.cpp" line="211"/>
         <source>Right channel</source>
         <translation>右聲道</translation>
     </message>
     <message>
-        <location filename="../src/common/actions.cpp" line="214"/>
-        <location filename="../src/common/actions.cpp" line="451"/>
+        <location filename="../src/common/actions.cpp" line="216"/>
+        <location filename="../src/common/actions.cpp" line="453"/>
         <source>Track</source>
         <translation>音軌</translation>
     </message>
     <message>
-        <location filename="../src/common/actions.cpp" line="227"/>
+        <location filename="../src/common/actions.cpp" line="229"/>
         <source>Subtitle</source>
         <translation>字幕</translation>
     </message>
     <message>
-        <location filename="../src/common/actions.cpp" line="229"/>
+        <location filename="../src/common/actions.cpp" line="231"/>
         <source>Load</source>
         <translation>載入</translation>
     </message>
     <message>
-        <location filename="../src/common/actions.cpp" line="230"/>
+        <location filename="../src/common/actions.cpp" line="232"/>
         <source>Online Search</source>
         <translation>線上搜尋</translation>
     </message>
     <message>
-        <location filename="../src/common/actions.cpp" line="234"/>
+        <location filename="../src/common/actions.cpp" line="236"/>
         <source>Select</source>
         <translation>選擇字幕</translation>
     </message>
     <message>
-        <location filename="../src/common/actions.cpp" line="238"/>
+        <location filename="../src/common/actions.cpp" line="240"/>
         <source>Hide</source>
         <translation>隱藏字幕</translation>
     </message>
     <message>
-        <location filename="../src/common/actions.cpp" line="241"/>
+        <location filename="../src/common/actions.cpp" line="243"/>
         <source>Encodings</source>
         <translation>編碼</translation>
     </message>
     <message>
-        <location filename="../src/common/actions.cpp" line="308"/>
-        <location filename="../src/common/actions.cpp" line="367"/>
+        <location filename="../src/common/actions.cpp" line="310"/>
+        <location filename="../src/common/actions.cpp" line="369"/>
         <source>Screenshot</source>
         <translation>截圖</translation>
     </message>
     <message>
-        <location filename="../src/common/actions.cpp" line="311"/>
-        <location filename="../src/common/actions.cpp" line="370"/>
+        <location filename="../src/common/actions.cpp" line="313"/>
+        <location filename="../src/common/actions.cpp" line="372"/>
         <source>Film Screenshot</source>
         <translation>影片截圖</translation>
     </message>
     <message>
-        <location filename="../src/common/actions.cpp" line="312"/>
+        <location filename="../src/common/actions.cpp" line="314"/>
         <source>Burst Shooting</source>
         <translation>連拍截圖</translation>
     </message>
     <message>
-        <location filename="../src/common/actions.cpp" line="313"/>
-        <location filename="../src/common/actions.cpp" line="371"/>
+        <location filename="../src/common/actions.cpp" line="315"/>
+        <location filename="../src/common/actions.cpp" line="373"/>
         <source>Open screenshot folder</source>
         <translation>前往截圖資料夾</translation>
     </message>
     <message>
-        <location filename="../src/common/actions.cpp" line="321"/>
-        <location filename="../src/common/actions.cpp" line="379"/>
+        <location filename="../src/common/actions.cpp" line="323"/>
+        <location filename="../src/common/actions.cpp" line="381"/>
         <source>Playlist</source>
         <translation>播放列表</translation>
     </message>
     <message>
-        <location filename="../src/common/actions.cpp" line="322"/>
-        <location filename="../src/common/actions.cpp" line="380"/>
+        <location filename="../src/common/actions.cpp" line="324"/>
+        <location filename="../src/common/actions.cpp" line="382"/>
         <source>Film Info</source>
         <translation>影片資訊</translation>
     </message>
     <message>
-        <location filename="../src/common/actions.cpp" line="394"/>
+        <location filename="../src/common/actions.cpp" line="396"/>
         <source>Delete from playlist</source>
         <translation>從播放列表刪除</translation>
     </message>
     <message>
-        <location filename="../src/common/actions.cpp" line="395"/>
+        <location filename="../src/common/actions.cpp" line="397"/>
         <source>Empty playlist</source>
         <translation>清空播放列表</translation>
     </message>
     <message>
-        <location filename="../src/common/actions.cpp" line="396"/>
+        <location filename="../src/common/actions.cpp" line="398"/>
         <source>Display in file manager</source>
         <translation>在檔案管理器中顯示</translation>
     </message>
     <message>
-        <location filename="../src/common/actions.cpp" line="397"/>
+        <location filename="../src/common/actions.cpp" line="399"/>
         <source>Film info</source>
         <translation>影片資訊</translation>
     </message>
@@ -698,22 +698,22 @@ and whether to restart it?</source>
 <context>
     <name>dmr::BurstScreenshotsDialog</name>
     <message>
-        <location filename="../src/widgets/burst_screenshots_dialog.cpp" line="49"/>
+        <location filename="../src/widgets/burst_screenshots_dialog.cpp" line="50"/>
         <source>Duration: %1</source>
         <translation>長度：%1</translation>
     </message>
     <message>
-        <location filename="../src/widgets/burst_screenshots_dialog.cpp" line="55"/>
+        <location filename="../src/widgets/burst_screenshots_dialog.cpp" line="56"/>
         <source>Resolution: %1</source>
         <translation>解析度：%1</translation>
     </message>
     <message>
-        <location filename="../src/widgets/burst_screenshots_dialog.cpp" line="61"/>
+        <location filename="../src/widgets/burst_screenshots_dialog.cpp" line="62"/>
         <source>Size: %1</source>
         <translation>大小：%1</translation>
     </message>
     <message>
-        <location filename="../src/widgets/burst_screenshots_dialog.cpp" line="88"/>
+        <location filename="../src/widgets/burst_screenshots_dialog.cpp" line="89"/>
         <source>Save</source>
         <translation>儲存</translation>
     </message>
@@ -721,270 +721,282 @@ and whether to restart it?</source>
 <context>
     <name>dmr::MainWindow</name>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="1145"/>
-        <location filename="../src/common/mainwindow.cpp" line="2921"/>
-        <location filename="../src/common/mainwindow.cpp" line="5525"/>
+        <location filename="../src/common/mainwindow.cpp" line="1153"/>
+        <location filename="../src/common/mainwindow.cpp" line="2994"/>
+        <location filename="../src/common/mainwindow.cpp" line="5631"/>
         <source>Load successfully</source>
         <translation>載入成功</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="1145"/>
-        <location filename="../src/common/mainwindow.cpp" line="2921"/>
-        <location filename="../src/common/mainwindow.cpp" line="2925"/>
-        <location filename="../src/common/mainwindow.cpp" line="5525"/>
+        <location filename="../src/common/mainwindow.cpp" line="1153"/>
+        <location filename="../src/common/mainwindow.cpp" line="2994"/>
+        <location filename="../src/common/mainwindow.cpp" line="2998"/>
+        <location filename="../src/common/mainwindow.cpp" line="5631"/>
         <source>Load failed</source>
         <translation>載入失敗</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="2085"/>
-        <location filename="../src/common/mainwindow.cpp" line="3517"/>
+        <location filename="../src/common/mainwindow.cpp" line="2117"/>
+        <location filename="../src/common/mainwindow.cpp" line="3552"/>
         <source>Cannot play the disc</source>
         <translation>無法播放光碟內容</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="2105"/>
-        <location filename="../src/common/mainwindow.cpp" line="4219"/>
+        <location filename="../src/common/mainwindow.cpp" line="2137"/>
+        <location filename="../src/common/mainwindow.cpp" line="4262"/>
         <source>Parse failed</source>
         <translation>解析失敗</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="2113"/>
+        <location filename="../src/common/mainwindow.cpp" line="2145"/>
         <source>Open folder</source>
         <translation>開啟資料夾</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="2601"/>
-        <location filename="../src/common/mainwindow.cpp" line="2611"/>
-        <location filename="../src/common/mainwindow.cpp" line="2621"/>
-        <location filename="../src/common/mainwindow.cpp" line="2631"/>
-        <location filename="../src/common/mainwindow.cpp" line="2641"/>
-        <location filename="../src/common/mainwindow.cpp" line="2890"/>
-        <location filename="../src/common/mainwindow.cpp" line="5736"/>
+        <location filename="../src/common/mainwindow.cpp" line="2674"/>
+        <location filename="../src/common/mainwindow.cpp" line="2684"/>
+        <location filename="../src/common/mainwindow.cpp" line="2694"/>
+        <location filename="../src/common/mainwindow.cpp" line="2704"/>
+        <location filename="../src/common/mainwindow.cpp" line="2714"/>
+        <location filename="../src/common/mainwindow.cpp" line="2963"/>
+        <location filename="../src/common/mainwindow.cpp" line="5865"/>
         <source>Speed: %1x</source>
         <translation>速度：%1 倍</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="2649"/>
+        <location filename="../src/common/mainwindow.cpp" line="2722"/>
         <source>Stereo</source>
         <translation>立體聲</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="2655"/>
+        <location filename="../src/common/mainwindow.cpp" line="2728"/>
         <source>Left channel</source>
         <translation>左聲道</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="2661"/>
+        <location filename="../src/common/mainwindow.cpp" line="2734"/>
         <source>Right channel</source>
         <translation>右聲道</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="2789"/>
+        <location filename="../src/common/mainwindow.cpp" line="2862"/>
         <source>Track: %1</source>
         <translation>音軌：%1</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="2841"/>
-        <location filename="../src/common/mainwindow.cpp" line="2861"/>
+        <location filename="../src/common/mainwindow.cpp" line="2914"/>
+        <location filename="../src/common/mainwindow.cpp" line="2934"/>
         <source>Unable to adjust the subtitle</source>
         <translation>目前字幕不可調節</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="2846"/>
-        <location filename="../src/common/mainwindow.cpp" line="2866"/>
+        <location filename="../src/common/mainwindow.cpp" line="2919"/>
+        <location filename="../src/common/mainwindow.cpp" line="2939"/>
         <source>Subtitle %1: %2s</source>
         <translation>字幕 %1：%2 秒</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="2847"/>
-        <location filename="../src/common/mainwindow.cpp" line="2867"/>
+        <location filename="../src/common/mainwindow.cpp" line="2920"/>
+        <location filename="../src/common/mainwindow.cpp" line="2940"/>
         <source>delayed</source>
         <translation>後退</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="2847"/>
-        <location filename="../src/common/mainwindow.cpp" line="2867"/>
+        <location filename="../src/common/mainwindow.cpp" line="2920"/>
+        <location filename="../src/common/mainwindow.cpp" line="2940"/>
         <source>advanced</source>
         <translation>前進</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="3036"/>
+        <location filename="../src/common/mainwindow.cpp" line="3109"/>
         <source>View</source>
         <translation>瀏覽</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="3045"/>
+        <location filename="../src/common/mainwindow.cpp" line="3118"/>
         <source>Film screenshot</source>
         <translation>影片截圖</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="3046"/>
+        <location filename="../src/common/mainwindow.cpp" line="3119"/>
         <source>Saved to</source>
         <translation>儲存到</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="3067"/>
-        <location filename="../src/common/mainwindow.cpp" line="3223"/>
+        <location filename="../src/common/mainwindow.cpp" line="3140"/>
+        <location filename="../src/common/mainwindow.cpp" line="3296"/>
         <source>The screenshot is saved</source>
         <translation>截圖已儲存</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="3071"/>
-        <location filename="../src/common/mainwindow.cpp" line="3228"/>
+        <location filename="../src/common/mainwindow.cpp" line="3144"/>
+        <location filename="../src/common/mainwindow.cpp" line="3301"/>
         <source>Failed to save the screenshot</source>
         <translation>無法儲存螢幕截圖</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="3174"/>
+        <location filename="../src/common/mainwindow.cpp" line="3247"/>
         <source>Taking the screenshots, please wait...</source>
         <translation>正在截圖，請稍候...</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="3278"/>
-        <location filename="../src/common/mainwindow.cpp" line="3312"/>
+        <location filename="../src/common/mainwindow.cpp" line="3344"/>
+        <location filename="../src/common/mainwindow.cpp" line="3372"/>
         <source>Cancel</source>
         <translation>取消</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="3279"/>
-        <location filename="../src/common/mainwindow.cpp" line="3313"/>
+        <location filename="../src/common/mainwindow.cpp" line="3345"/>
+        <location filename="../src/common/mainwindow.cpp" line="3373"/>
         <source>Restart</source>
         <translation>重啓</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="3523"/>
+        <location filename="../src/common/mainwindow.cpp" line="3472"/>
+        <source>Professional mode is only for professionals to use</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/common/mainwindow.cpp" line="3473"/>
+        <source>During the adaptation process, there may be issues such as screen distortion, freezing, stuttering, torn images,
+unsynchronized audio and video, and player crashes. Please use with caution.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/common/mainwindow.cpp" line="3558"/>
         <source>Reading DVD files...</source>
         <translation>正在讀取光碟文件...</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="5854"/>
+        <location filename="../src/common/mainwindow.cpp" line="5983"/>
         <source>Invalid file: %1</source>
         <translation>檔案無效：%1</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="5890"/>
+        <location filename="../src/common/mainwindow.cpp" line="6019"/>
         <source>Miracast disconnected</source>
         <translation>投屏已斷開</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="3818"/>
+        <location filename="../src/common/mainwindow.cpp" line="3862"/>
         <source>No matching online subtitles</source>
         <translation>未找到匹配的線上字幕</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="2152"/>
-        <location filename="../src/common/mainwindow.cpp" line="2195"/>
+        <location filename="../src/common/mainwindow.cpp" line="2192"/>
+        <location filename="../src/common/mainwindow.cpp" line="2244"/>
         <source>All (*)</source>
         <translation>所有 (*)</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="3836"/>
+        <location filename="../src/common/mainwindow.cpp" line="3880"/>
         <source>4K video may be stuck</source>
         <translation>播放4K影片可能會出現卡頓</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="3837"/>
+        <location filename="../src/common/mainwindow.cpp" line="3475"/>
+        <location filename="../src/common/mainwindow.cpp" line="3881"/>
         <source>OK</source>
         <translation>確認</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="3871"/>
-        <location filename="../src/common/mainwindow.cpp" line="5038"/>
+        <location filename="../src/common/mainwindow.cpp" line="3915"/>
+        <location filename="../src/common/mainwindow.cpp" line="5135"/>
         <source>Order play</source>
         <translation>順序播放</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="3875"/>
-        <location filename="../src/common/mainwindow.cpp" line="5042"/>
+        <location filename="../src/common/mainwindow.cpp" line="3919"/>
+        <location filename="../src/common/mainwindow.cpp" line="5139"/>
         <source>Shuffle play</source>
         <translation>隨機播放</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="3879"/>
-        <location filename="../src/common/mainwindow.cpp" line="5046"/>
+        <location filename="../src/common/mainwindow.cpp" line="3923"/>
+        <location filename="../src/common/mainwindow.cpp" line="5143"/>
         <source>Single play</source>
         <translation>單獨播放</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="3883"/>
-        <location filename="../src/common/mainwindow.cpp" line="5050"/>
+        <location filename="../src/common/mainwindow.cpp" line="3927"/>
+        <location filename="../src/common/mainwindow.cpp" line="5147"/>
         <source>Single loop</source>
         <translation>單獨循環</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="3887"/>
-        <location filename="../src/common/mainwindow.cpp" line="5054"/>
+        <location filename="../src/common/mainwindow.cpp" line="3931"/>
+        <location filename="../src/common/mainwindow.cpp" line="5151"/>
         <source>List loop</source>
         <translation>列表循環</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="4060"/>
+        <location filename="../src/common/mainwindow.cpp" line="4102"/>
         <source>Buffering...</source>
         <translation>正在緩衝…</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="4100"/>
-        <location filename="../src/common/mainwindow.cpp" line="4127"/>
+        <location filename="../src/common/mainwindow.cpp" line="4143"/>
+        <location filename="../src/common/mainwindow.cpp" line="4170"/>
         <source>Mute</source>
         <translation>靜音</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="4103"/>
-        <location filename="../src/common/mainwindow.cpp" line="4129"/>
+        <location filename="../src/common/mainwindow.cpp" line="4146"/>
+        <location filename="../src/common/mainwindow.cpp" line="4172"/>
         <source>Volume: %1%</source>
         <translation>音量：%1%</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="4146"/>
-        <location filename="../src/common/mainwindow.cpp" line="4208"/>
+        <location filename="../src/common/mainwindow.cpp" line="4189"/>
+        <location filename="../src/common/mainwindow.cpp" line="4251"/>
         <source>Cannot open file or stream</source>
         <translation>無法打開文件或者流</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="5842"/>
+        <location filename="../src/common/mainwindow.cpp" line="5971"/>
         <source>The action is not supported in this video</source>
         <translation>目前影片不支援該功能</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="5882"/>
+        <location filename="../src/common/mainwindow.cpp" line="6011"/>
         <source>Connection failed</source>
         <translation>連接失敗</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="4229"/>
-        <location filename="../src/common/mainwindow.cpp" line="4235"/>
+        <location filename="../src/common/mainwindow.cpp" line="4272"/>
+        <location filename="../src/common/mainwindow.cpp" line="4278"/>
         <source>Invalid file</source>
         <translation>無效檔案</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="2900"/>
+        <location filename="../src/common/mainwindow.cpp" line="2973"/>
         <source>Subtitle (*.ass *.aqt *.jss *.gsub *.ssf *.srt *.sub *.ssa *.smi *.usf *.idx)</source>
         <comment>All (*)</comment>
         <translation>字幕 (*.ass *.aqt *.jss *.gsub *.ssf *.srt *.sub *.ssa *.smi *.usf *.idx)</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="4238"/>
+        <location filename="../src/common/mainwindow.cpp" line="4281"/>
         <source>Please insert a CD/DVD</source>
         <translation>請插入CD或DVD</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="4245"/>
+        <location filename="../src/common/mainwindow.cpp" line="4288"/>
         <source>No video file found</source>
         <translation>沒有找到影片檔案</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="5028"/>
+        <location filename="../src/common/mainwindow.cpp" line="5125"/>
         <source>Please load the video first</source>
         <translation>播放4K影片可能會出現卡頓</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="5180"/>
-        <location filename="../src/common/mainwindow.cpp" line="5190"/>
+        <location filename="../src/common/mainwindow.cpp" line="5291"/>
+        <location filename="../src/common/mainwindow.cpp" line="5301"/>
         <source>Please exit smart dock</source>
         <translation>Please exit smart dock</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="5578"/>
+        <location filename="../src/common/mainwindow.cpp" line="5684"/>
         <source>The CD/DVD has been ejected</source>
         <translation>CD/DVD已彈出</translation>
     </message>
@@ -992,24 +1004,20 @@ and whether to restart it?</source>
 <context>
     <name>dmr::MovieInfo</name>
     <message>
-        <location filename="../src/libdmr/playlist_model.h" line="113"/>
         <source>%1G</source>
-        <translation>%1 G</translation>
+        <translation type="vanished">%1 G</translation>
     </message>
     <message>
-        <location filename="../src/libdmr/playlist_model.h" line="115"/>
         <source>%1M</source>
-        <translation>%1 M</translation>
+        <translation type="vanished">%1 M</translation>
     </message>
     <message>
-        <location filename="../src/libdmr/playlist_model.h" line="117"/>
         <source>%1K</source>
-        <translation>%1 K</translation>
+        <translation type="vanished">%1 K</translation>
     </message>
     <message>
-        <location filename="../src/libdmr/playlist_model.h" line="119"/>
         <source>%1</source>
-        <translation>%1</translation>
+        <translation type="vanished">%1</translation>
     </message>
 </context>
 <context>
@@ -1140,278 +1148,291 @@ and whether to restart it?</source>
 <context>
     <name>dmr::MpvProxy</name>
     <message>
-        <location filename="../src/backends/mpv/mpv_proxy.cpp" line="2371"/>
         <source>Internal</source>
-        <translation>內嵌</translation>
+        <translation type="vanished">內嵌</translation>
     </message>
 </context>
 <context>
     <name>dmr::Platform_MainWindow</name>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="1176"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2965"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5459"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="1198"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3050"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5563"/>
         <source>Load successfully</source>
         <translation>載入成功</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="1176"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2965"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2969"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5459"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="1198"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3050"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3054"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5563"/>
         <source>Load failed</source>
         <translation>載入失敗</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2177"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3546"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2219"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3565"/>
         <source>Cannot play the disc</source>
         <translation>無法播放光碟內容</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2198"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="4207"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2240"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="4247"/>
         <source>Parse failed</source>
         <translation>解析失敗</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2207"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2249"/>
         <source>Open folder</source>
         <translation>開啟資料夾</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2239"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2272"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2289"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2341"/>
         <source>All (*)</source>
         <translation>所有 (*)</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2643"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2653"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2663"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2673"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2683"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2934"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5685"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2728"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2738"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2748"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2758"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2768"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3019"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5789"/>
         <source>Speed: %1x</source>
         <translation>速度：%1 倍</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2691"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2776"/>
         <source>Stereo</source>
         <translation>立體聲</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2697"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2782"/>
         <source>Left channel</source>
         <translation>左聲道</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2703"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2788"/>
         <source>Right channel</source>
         <translation>右聲道</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2833"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2918"/>
         <source>Track: %1</source>
         <translation>音軌：%1</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2885"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2905"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2970"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2990"/>
         <source>Unable to adjust the subtitle</source>
         <translation>目前字幕不可調節</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2890"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2910"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2975"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2995"/>
         <source>Subtitle %1: %2s</source>
         <translation>字幕 %1：%2 秒</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2891"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2911"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2976"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2996"/>
         <source>delayed</source>
         <translation>後退</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2891"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2911"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2976"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2996"/>
         <source>advanced</source>
         <translation>前進</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2944"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3029"/>
         <source>Subtitle (*.ass *.aqt *.jss *.gsub *.ssf *.srt *.sub *.ssa *.smi *.usf *.idx)</source>
         <comment>All (*)</comment>
         <translation>字幕 (*.ass *.aqt *.jss *.gsub *.ssf *.srt *.sub *.ssa *.smi *.usf *.idx)</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3095"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3180"/>
         <source>View</source>
         <translation>瀏覽</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3104"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3189"/>
         <source>Film screenshot</source>
         <translation>影片截圖</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3105"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3190"/>
         <source>Saved to</source>
         <translation>儲存到</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3126"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3280"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3211"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3365"/>
         <source>The screenshot is saved</source>
         <translation>截圖已儲存</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3130"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3285"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3215"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3370"/>
         <source>Failed to save the screenshot</source>
         <translation>無法儲存螢幕截圖</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3233"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3318"/>
         <source>Taking the screenshots, please wait...</source>
         <translation>正在截圖，請稍候...</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3335"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3371"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3415"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3445"/>
         <source>Cancel</source>
         <translation>取消</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3336"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3372"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3416"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3446"/>
         <source>Restart</source>
         <translation>重啓</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3552"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3519"/>
+        <source>Professional mode is only for professionals to use</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3520"/>
+        <source>During the adaptation process, there may be issues such as screen distortion, freezing, stuttering, torn images,
+unsynchronized audio and video, and player crashes. Please use with caution.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3571"/>
         <source>Reading DVD files...</source>
         <translation>正在讀取光碟文件...</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3813"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3843"/>
         <source>No matching online subtitles</source>
         <translation>未找到匹配的線上字幕</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3832"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3862"/>
         <source>4K video may be stuck</source>
         <translation>播放4K影片可能會出現卡頓</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3833"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3522"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3863"/>
         <source>OK</source>
         <translation>確 定</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3876"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5065"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3906"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5161"/>
         <source>Order play</source>
         <translation>順序播放</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3880"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5069"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3910"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5165"/>
         <source>Shuffle play</source>
         <translation>隨機播放</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3884"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5073"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3914"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5169"/>
         <source>Single play</source>
         <translation>單獨播放</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3888"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5077"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3918"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5173"/>
         <source>Single loop</source>
         <translation>單獨循環</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3892"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5081"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3922"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5177"/>
         <source>List loop</source>
         <translation>列表循環</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="4071"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="4101"/>
         <source>Buffering...</source>
         <translation>正在緩衝…</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="4109"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="4139"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="4140"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="4172"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="4180"/>
         <source>Mute</source>
         <translation>靜音</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="4112"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="4142"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="4143"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="4174"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="4182"/>
         <source>Volume: %1%</source>
         <translation>音量：%1%</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="4196"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="4236"/>
         <source>Cannot open file or stream</source>
         <translation>無法打開文件或者流</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="4218"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="4224"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="4231"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="4258"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="4264"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="4271"/>
         <source>Invalid file</source>
         <translation>無效檔案</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="4227"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="4267"/>
         <source>Please insert a CD/DVD</source>
         <translation>請插入CD或DVD</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="4236"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="4276"/>
         <source>No video file found</source>
         <translation>沒有找到影片檔案</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5054"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5150"/>
         <source>Please load the video first</source>
         <translation>播放4K影片可能會出現卡頓</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5199"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5210"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5311"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5322"/>
         <source>Please exit smart dock</source>
         <translation>Please exit smart dock</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5516"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5620"/>
         <source>The CD/DVD has been ejected</source>
         <translation>CD/DVD已彈出</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5798"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5905"/>
         <source>The action is not supported in this video</source>
         <translation>目前影片不支援該功能</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5810"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5917"/>
         <source>Invalid file: %1</source>
         <translation>檔案無效：%1</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5839"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5946"/>
         <source>Connection failed</source>
         <translation>連接失敗</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5847"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5954"/>
         <source>Miracast disconnected</source>
         <translation>投屏已斷開</translation>
     </message>
@@ -1419,10 +1440,10 @@ and whether to restart it?</source>
 <context>
     <name>dmr::Platform_PlayItemWidget</name>
     <message>
-        <location filename="../src/widgets/platform/platform_playlist_widget.cpp" line="182"/>
-        <location filename="../src/widgets/platform/platform_playlist_widget.cpp" line="289"/>
-        <location filename="../src/widgets/platform/platform_playlist_widget.cpp" line="365"/>
-        <location filename="../src/widgets/platform/platform_playlist_widget.cpp" line="591"/>
+        <location filename="../src/widgets/platform/platform_playlist_widget.cpp" line="186"/>
+        <location filename="../src/widgets/platform/platform_playlist_widget.cpp" line="293"/>
+        <location filename="../src/widgets/platform/platform_playlist_widget.cpp" line="369"/>
+        <location filename="../src/widgets/platform/platform_playlist_widget.cpp" line="595"/>
         <source>The file does not exist</source>
         <translation>文件不存在</translation>
     </message>
@@ -1430,20 +1451,20 @@ and whether to restart it?</source>
 <context>
     <name>dmr::Platform_PlaylistWidget</name>
     <message>
-        <location filename="../src/widgets/platform/platform_playlist_widget.cpp" line="775"/>
+        <location filename="../src/widgets/platform/platform_playlist_widget.cpp" line="779"/>
         <source>Playlist</source>
         <translation>播放列表</translation>
     </message>
     <message>
-        <location filename="../src/widgets/platform/platform_playlist_widget.cpp" line="801"/>
+        <location filename="../src/widgets/platform/platform_playlist_widget.cpp" line="805"/>
         <source>Empty</source>
         <translation>清空</translation>
     </message>
     <message>
-        <location filename="../src/widgets/platform/platform_playlist_widget.cpp" line="1051"/>
-        <location filename="../src/widgets/platform/platform_playlist_widget.cpp" line="1363"/>
-        <location filename="../src/widgets/platform/platform_playlist_widget.cpp" line="1388"/>
-        <location filename="../src/widgets/platform/platform_playlist_widget.cpp" line="1481"/>
+        <location filename="../src/widgets/platform/platform_playlist_widget.cpp" line="1056"/>
+        <location filename="../src/widgets/platform/platform_playlist_widget.cpp" line="1373"/>
+        <location filename="../src/widgets/platform/platform_playlist_widget.cpp" line="1398"/>
+        <location filename="../src/widgets/platform/platform_playlist_widget.cpp" line="1491"/>
         <source>%1 videos</source>
         <translation>%1個影片</translation>
     </message>
@@ -1451,50 +1472,50 @@ and whether to restart it?</source>
 <context>
     <name>dmr::Platform_ToolboxProxy</name>
     <message>
-        <location filename="../src/widgets/platform/platform_toolbox_proxy.cpp" line="1322"/>
+        <location filename="../src/widgets/platform/platform_toolbox_proxy.cpp" line="1328"/>
         <source>Play/Pause</source>
         <translation>播放／暫停</translation>
     </message>
     <message>
-        <location filename="../src/widgets/platform/platform_toolbox_proxy.cpp" line="1322"/>
+        <location filename="../src/widgets/platform/platform_toolbox_proxy.cpp" line="1328"/>
         <source>Previous</source>
         <translation>上一個</translation>
     </message>
     <message>
-        <location filename="../src/widgets/platform/platform_toolbox_proxy.cpp" line="1322"/>
+        <location filename="../src/widgets/platform/platform_toolbox_proxy.cpp" line="1328"/>
         <source>Next</source>
         <translation>下一步</translation>
     </message>
     <message>
-        <location filename="../src/widgets/platform/platform_toolbox_proxy.cpp" line="1323"/>
-        <location filename="../src/widgets/platform/platform_toolbox_proxy.cpp" line="2456"/>
-        <location filename="../src/widgets/platform/platform_toolbox_proxy.cpp" line="2958"/>
+        <location filename="../src/widgets/platform/platform_toolbox_proxy.cpp" line="1329"/>
+        <location filename="../src/widgets/platform/platform_toolbox_proxy.cpp" line="2466"/>
+        <location filename="../src/widgets/platform/platform_toolbox_proxy.cpp" line="2970"/>
         <source>Fullscreen</source>
         <translation>全螢幕</translation>
     </message>
     <message>
-        <location filename="../src/widgets/platform/platform_toolbox_proxy.cpp" line="1323"/>
-        <location filename="../src/widgets/platform/platform_toolbox_proxy.cpp" line="2975"/>
+        <location filename="../src/widgets/platform/platform_toolbox_proxy.cpp" line="1329"/>
+        <location filename="../src/widgets/platform/platform_toolbox_proxy.cpp" line="2987"/>
         <source>Playlist</source>
         <translation>播放列表</translation>
     </message>
     <message>
-        <location filename="../src/widgets/platform/platform_toolbox_proxy.cpp" line="1323"/>
+        <location filename="../src/widgets/platform/platform_toolbox_proxy.cpp" line="1329"/>
         <source>Miracast</source>
         <translation>投屏</translation>
     </message>
     <message>
-        <location filename="../src/widgets/platform/platform_toolbox_proxy.cpp" line="2452"/>
+        <location filename="../src/widgets/platform/platform_toolbox_proxy.cpp" line="2462"/>
         <source>Exit fullscreen</source>
         <translation>退出全螢幕</translation>
     </message>
     <message>
-        <location filename="../src/widgets/platform/platform_toolbox_proxy.cpp" line="2543"/>
+        <location filename="../src/widgets/platform/platform_toolbox_proxy.cpp" line="2553"/>
         <source>Pause</source>
         <translation>暫停</translation>
     </message>
     <message>
-        <location filename="../src/widgets/platform/platform_toolbox_proxy.cpp" line="2606"/>
+        <location filename="../src/widgets/platform/platform_toolbox_proxy.cpp" line="2616"/>
         <source>Play</source>
         <translation>播放</translation>
     </message>
@@ -1502,10 +1523,10 @@ and whether to restart it?</source>
 <context>
     <name>dmr::PlayItemWidget</name>
     <message>
-        <location filename="../src/widgets/playlist_widget.cpp" line="180"/>
-        <location filename="../src/widgets/playlist_widget.cpp" line="286"/>
-        <location filename="../src/widgets/playlist_widget.cpp" line="365"/>
-        <location filename="../src/widgets/playlist_widget.cpp" line="596"/>
+        <location filename="../src/widgets/playlist_widget.cpp" line="184"/>
+        <location filename="../src/widgets/playlist_widget.cpp" line="290"/>
+        <location filename="../src/widgets/playlist_widget.cpp" line="369"/>
+        <location filename="../src/widgets/playlist_widget.cpp" line="600"/>
         <source>The file does not exist</source>
         <translation>文件不存在</translation>
     </message>
@@ -1513,20 +1534,20 @@ and whether to restart it?</source>
 <context>
     <name>dmr::PlaylistWidget</name>
     <message>
-        <location filename="../src/widgets/playlist_widget.cpp" line="780"/>
+        <location filename="../src/widgets/playlist_widget.cpp" line="784"/>
         <source>Playlist</source>
         <translation>播放列表</translation>
     </message>
     <message>
-        <location filename="../src/widgets/playlist_widget.cpp" line="806"/>
+        <location filename="../src/widgets/playlist_widget.cpp" line="810"/>
         <source>Empty</source>
         <translation>清空</translation>
     </message>
     <message>
-        <location filename="../src/widgets/playlist_widget.cpp" line="1054"/>
-        <location filename="../src/widgets/playlist_widget.cpp" line="1368"/>
-        <location filename="../src/widgets/playlist_widget.cpp" line="1394"/>
-        <location filename="../src/widgets/playlist_widget.cpp" line="1487"/>
+        <location filename="../src/widgets/playlist_widget.cpp" line="1059"/>
+        <location filename="../src/widgets/playlist_widget.cpp" line="1373"/>
+        <location filename="../src/widgets/playlist_widget.cpp" line="1399"/>
+        <location filename="../src/widgets/playlist_widget.cpp" line="1492"/>
         <source>%1 videos</source>
         <translation>%1個影片</translation>
     </message>
@@ -1534,47 +1555,47 @@ and whether to restart it?</source>
 <context>
     <name>dmr::Settings</name>
     <message>
-        <location filename="../src/common/dmr_settings.cpp" line="165"/>
+        <location filename="../src/common/dmr_settings.cpp" line="218"/>
         <source>Order play</source>
         <translation>順序播放</translation>
     </message>
     <message>
-        <location filename="../src/common/dmr_settings.cpp" line="166"/>
+        <location filename="../src/common/dmr_settings.cpp" line="219"/>
         <source>Shuffle play</source>
         <translation>隨機播放</translation>
     </message>
     <message>
-        <location filename="../src/common/dmr_settings.cpp" line="167"/>
+        <location filename="../src/common/dmr_settings.cpp" line="220"/>
         <source>Single play</source>
         <translation>單獨播放</translation>
     </message>
     <message>
-        <location filename="../src/common/dmr_settings.cpp" line="168"/>
+        <location filename="../src/common/dmr_settings.cpp" line="221"/>
         <source>Single loop</source>
         <translation>單獨循環</translation>
     </message>
     <message>
-        <location filename="../src/common/dmr_settings.cpp" line="169"/>
+        <location filename="../src/common/dmr_settings.cpp" line="222"/>
         <source>List loop</source>
         <translation>列表循環</translation>
     </message>
     <message>
-        <location filename="../src/common/dmr_settings.cpp" line="179"/>
+        <location filename="../src/common/dmr_settings.cpp" line="232"/>
         <source>Auto</source>
         <translation>自動</translation>
     </message>
     <message>
-        <location filename="../src/common/dmr_settings.cpp" line="180"/>
+        <location filename="../src/common/dmr_settings.cpp" line="233"/>
         <source>Open</source>
         <translation>開啟</translation>
     </message>
     <message>
-        <location filename="../src/common/dmr_settings.cpp" line="181"/>
+        <location filename="../src/common/dmr_settings.cpp" line="234"/>
         <source>Close</source>
         <translation>關閉</translation>
     </message>
     <message>
-        <location filename="../src/common/dmr_settings.cpp" line="421"/>
+        <location filename="../src/common/dmr_settings.cpp" line="500"/>
         <source>%1/Movie%2(%3).jpg</source>
         <translation>%1/電影截圖%2（%3）.jpg</translation>
     </message>
@@ -1582,71 +1603,79 @@ and whether to restart it?</source>
 <context>
     <name>dmr::ToolboxProxy</name>
     <message>
-        <location filename="../src/widgets/toolbox_proxy.cpp" line="1471"/>
+        <location filename="../src/widgets/toolbox_proxy.cpp" line="1426"/>
         <source>Play/Pause</source>
         <translation>播放／暫停</translation>
     </message>
     <message>
-        <location filename="../src/widgets/toolbox_proxy.cpp" line="1471"/>
-        <location filename="../src/widgets/toolbox_proxy.cpp" line="3272"/>
+        <location filename="../src/widgets/toolbox_proxy.cpp" line="1426"/>
+        <location filename="../src/widgets/toolbox_proxy.cpp" line="3232"/>
         <source>Previous</source>
         <translation>上一個</translation>
     </message>
     <message>
-        <location filename="../src/widgets/toolbox_proxy.cpp" line="1471"/>
-        <location filename="../src/widgets/toolbox_proxy.cpp" line="3291"/>
+        <location filename="../src/widgets/toolbox_proxy.cpp" line="1426"/>
+        <location filename="../src/widgets/toolbox_proxy.cpp" line="3251"/>
         <source>Next</source>
         <translation>下一個</translation>
     </message>
     <message>
-        <location filename="../src/widgets/toolbox_proxy.cpp" line="1472"/>
-        <location filename="../src/widgets/toolbox_proxy.cpp" line="2746"/>
-        <location filename="../src/widgets/toolbox_proxy.cpp" line="2748"/>
-        <location filename="../src/widgets/toolbox_proxy.cpp" line="3310"/>
+        <location filename="../src/widgets/toolbox_proxy.cpp" line="1427"/>
+        <location filename="../src/widgets/toolbox_proxy.cpp" line="2700"/>
+        <location filename="../src/widgets/toolbox_proxy.cpp" line="2702"/>
+        <location filename="../src/widgets/toolbox_proxy.cpp" line="3270"/>
         <source>Fullscreen</source>
         <translation>全螢幕</translation>
     </message>
     <message>
-        <location filename="../src/widgets/toolbox_proxy.cpp" line="1472"/>
-        <location filename="../src/widgets/toolbox_proxy.cpp" line="3328"/>
+        <location filename="../src/widgets/toolbox_proxy.cpp" line="1427"/>
+        <location filename="../src/widgets/toolbox_proxy.cpp" line="3288"/>
         <source>Playlist</source>
         <translation>播放列表</translation>
     </message>
     <message>
-        <location filename="../src/widgets/toolbox_proxy.cpp" line="1472"/>
-        <location filename="../src/widgets/toolbox_proxy.cpp" line="3366"/>
+        <location filename="../src/widgets/toolbox_proxy.cpp" line="1427"/>
+        <location filename="../src/widgets/toolbox_proxy.cpp" line="3326"/>
         <source>Miracast</source>
         <translation>投屏</translation>
     </message>
     <message>
-        <location filename="../src/widgets/toolbox_proxy.cpp" line="2739"/>
-        <location filename="../src/widgets/toolbox_proxy.cpp" line="2741"/>
+        <location filename="../src/widgets/toolbox_proxy.cpp" line="2693"/>
+        <location filename="../src/widgets/toolbox_proxy.cpp" line="2695"/>
         <source>Exit fullscreen</source>
         <translation>退出全螢幕</translation>
     </message>
     <message>
-        <location filename="../src/widgets/toolbox_proxy.cpp" line="2849"/>
-        <location filename="../src/widgets/toolbox_proxy.cpp" line="2851"/>
+        <location filename="../src/widgets/toolbox_proxy.cpp" line="2803"/>
+        <location filename="../src/widgets/toolbox_proxy.cpp" line="2805"/>
         <source>Pause</source>
         <translation>暫停</translation>
     </message>
     <message>
-        <location filename="../src/widgets/toolbox_proxy.cpp" line="2917"/>
-        <location filename="../src/widgets/toolbox_proxy.cpp" line="2919"/>
-        <location filename="../src/widgets/toolbox_proxy.cpp" line="3255"/>
+        <location filename="../src/widgets/toolbox_proxy.cpp" line="2871"/>
+        <location filename="../src/widgets/toolbox_proxy.cpp" line="2873"/>
+        <location filename="../src/widgets/toolbox_proxy.cpp" line="3215"/>
         <source>Play</source>
         <translation>播放</translation>
     </message>
     <message>
-        <location filename="../src/widgets/toolbox_proxy.cpp" line="3347"/>
+        <location filename="../src/widgets/toolbox_proxy.cpp" line="3307"/>
         <source>Volume</source>
         <translation>音量</translation>
     </message>
 </context>
 <context>
+    <name>dmr::UcodecProxy</name>
+    <message>
+        <location filename="../src/backends/ucodec/ucodecproxy.cpp" line="62"/>
+        <source>Internal</source>
+        <translation type="unfinished">內嵌</translation>
+    </message>
+</context>
+<context>
     <name>dmr::VolumeButton</name>
     <message>
-        <location filename="../src/widgets/toolbutton.cpp" line="22"/>
+        <location filename="../src/widgets/toolbutton.cpp" line="23"/>
         <source>Volume</source>
         <translation>音量</translation>
     </message>

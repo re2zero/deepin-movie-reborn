@@ -26,7 +26,6 @@
 #include <GL/glx.h>
 #include <GL/glxext.h>
 #undef Bool
-#include "../vendor/qthelper.hpp"
 #include "sysutils.h"
 
 #if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
@@ -185,20 +184,6 @@ CompositingManager::CompositingManager()
         qCInfo(dmrLib) << "Running in Wayland environment";
         _composited = true;
         qCDebug(dmrLib) << "Composited mode set to true for Wayland.";
-        //读取配置
-        m_pMpvConfig = new QMap<QString, QString>;
-        qCDebug(dmrLib) << "New QMap for MPV config created (Wayland).";
-        utils::getPlayProperty("/etc/mpv/play.conf", m_pMpvConfig);
-        qCDebug(dmrLib) << "MPV config loaded from /etc/mpv/play.conf (Wayland).";
-        if (m_pMpvConfig->contains("vo")) {
-            qCDebug(dmrLib) << "MPV config contains 'vo' key (Wayland).";
-            QString value = m_pMpvConfig->find("vo").value();
-            qCDebug(dmrLib) << "'vo' value is:" << value;
-            if ("libmpv" == value) {
-                _composited = true;//libmpv只能走opengl
-                qCInfo(dmrLib) << "Using libmpv, forcing composited mode";
-            }
-        }
         if (_platform == Platform::Arm64 && isDriverLoaded) {
             qCDebug(dmrLib) << "Platform is Arm64 and driver is loaded (Wayland).";
             m_bHasCard = true;
@@ -260,9 +245,6 @@ CompositingManager::CompositingManager()
         if (decodeSelect == 3 && (effectValue == 1 || isLegacyMpvEffect)) {
             _composited = (effectValue == 1);
             qCDebug(dmrLib) << "Composited mode set from config file value:" << _composited;
-            m_pMpvConfig = new QMap<QString, QString>;
-            qCDebug(dmrLib) << "New QMap for MPV config created (from config file path).";
-            utils::getPlayProperty("/etc/mpv/play.conf", m_pMpvConfig);
             return;
         }
     }
@@ -384,42 +366,10 @@ CompositingManager::CompositingManager()
     if (m_setSpecialControls)
         _composited = false;
 
-    //读取配置
-    m_pMpvConfig = new QMap<QString, QString>;
-    qCDebug(dmrLib) << "New QMap for MPV config created (final section).";
-    utils::getPlayProperty("/etc/mpv/play.conf", m_pMpvConfig);
-    qCDebug(dmrLib) << "MPV config loaded from /etc/mpv/play.conf (final section).";
-    if (m_pMpvConfig->contains("vo")) {
-        qCDebug(dmrLib) << "MPV config contains 'vo' key (final section).";
-        QString value = m_pMpvConfig->find("vo").value();
-        qCDebug(dmrLib) << "'vo' value is:" << value;
-        if ("libmpv" == value) {
-            _composited = true;//libmpv只能走opengl
-            qCInfo(dmrLib) << "Using libmpv, forcing composited mode (final section)";
-        }
-    } else {
-        qCDebug(dmrLib) << "MPV config does not contain 'vo' key (final section).";
-    }
-    //单元测试
-#ifdef USE_TEST
-    qCDebug(dmrLib) << "USE_TEST is defined. Loading MPV config for test.";
-    utils::getPlayProperty("/data/source/deepin-movie-reborn/movie/play.conf", m_pMpvConfig);
-    qCDebug(dmrLib) << "MPV config loaded from /data/source/deepin-movie-reborn/movie/play.conf (test).";
-    if (m_pMpvConfig->contains("vo")) {
-        qCDebug(dmrLib) << "MPV config contains 'vo' key (test).";
-        QString value = m_pMpvConfig->find("vo").value();
-        qCDebug(dmrLib) << "'vo' value is:" << value;
-        if ("libmpv" == value) {
-            _composited = true;//libmpv只能走opengl
-            qCInfo(dmrLib) << "Using libmpv, forcing composited mode (test)";
-        } else {
-            _composited = false;//libmpv只能走opengl
-            qCDebug(dmrLib) << "Not using libmpv, _composited set to false (test).";
-        }
-    } else {
-        qCDebug(dmrLib) << "MPV config does not contain 'vo' key (test).";
-    }
-#endif
+    // Kept for API compatibility; the ucodec backend has no external
+    // rendering engine to configure.
+    if (!m_pMpvConfig)
+        m_pMpvConfig = new QMap<QString, QString>;
 
 #ifdef DTKCORE_CLASS_DConfigFile
     DConfig *dconfig1 = DConfig::create("org.deepin.movie","org.deepin.movie.power");
@@ -433,13 +383,6 @@ CompositingManager::CompositingManager()
     }
     delete dconfig1;
 #endif
-    if(!isMpvExists())
-    {
-        _composited = true;
-        qCDebug(dmrLib) << "MPV does not exist, _composited set to true.";
-    } else {
-        qCDebug(dmrLib) << "MPV exists.";
-    }
     qCInfo(dmrLib) << __func__ << "Composited is " << _composited;
     qCDebug(dmrLib) << "Exiting CompositingManager constructor.";
 }
@@ -461,29 +404,6 @@ bool CompositingManager::hascard()
     return result;
 }
 #endif
-
-// Attempt to reuse mpv's code for detecting whether we want GLX or EGL (which
-// is tricky to do because of hardware decoding concerns). This is not pretty,
-// but quite effective and without having to duplicate too much GLX/EGL code.
-/*static QString probeHwdecInterop()
-{
-//    auto mpv = mpv::qt::Handle::FromRawHandle(mpv_create());
-//    if (!mpv)
-//        return "";
-//    mpv::qt::set_property(mpv, "hwdec-preload", "auto");
-//    // Actually creating a window is required. There is currently no way to keep
-//    // this window hidden or invisible.
-//    mpv::qt::set_property(mpv, "force-window", true);
-//    // As a mitigation, put the window in the top/right corner, and make it as
-//    // small as possible by forcing 1x1 size and removing window borders.
-//    mpv::qt::set_property(mpv, "geometry", "1x1+0+0");
-//    mpv::qt::set_property(mpv, "border", false);
-//    if (mpv_initialize(mpv) < 0)
-//        return "";
-//    // return "auto"
-//    return mpv::qt::get_property(mpv, "gpu-hwdec-interop").toString();
-    return QString("");
-}*/
 
 static OpenGLInteropKind _interopKind = OpenGLInteropKind::INTEROP_NONE;
 
@@ -537,17 +457,9 @@ void CompositingManager::setCanHwdec(bool bCanHwdec)
 
 bool CompositingManager::isMpvExists()
 {
-    qCDebug(dmrLib) << "Entering CompositingManager::isMpvExists()";
-    if (m_hasMpv) {
-        qCDebug(dmrLib) << "MPV library already loaded. Returning true.";
-        return true;
-    }
-
-    qCDebug(dmrLib) << "MPV library not loaded. Attempting to load libmpv.so.";
-    m_hasMpv = SysUtils::libExist("libmpv.so");
-
-    qCDebug(dmrLib) << "Exiting CompositingManager::isMpvExists() with result:" << m_hasMpv;
-    return m_hasMpv;
+    // Kept under the historical name for API compatibility. The playback
+    // backend is now built in (libucodec) and always available.
+    return true;
 }
 
 bool CompositingManager::isZXIntgraphics() const

@@ -8,7 +8,9 @@ TEMPLATE = lib
 TARGET = libdmr
 INCLUDEPATH += ./
 INCLUDEPATH += ../common
-INCLUDEPATH += ../backends/mpv
+INCLUDEPATH += ../backends/ucodec
+INCLUDEPATH += ../backends/ucodec/media
+INCLUDEPATH += ../backends/ucodec/third_party/include
 INCLUDEPATH += ../../
 
 BUILD_DIST = ../dist

@@ -1333,7 +1333,7 @@ Platform_MainWindow::Platform_MainWindow(QWidget *parent)
                                          "org.freedesktop.DBus.Properties", "PropertiesChanged", this,
                                          SLOT(slotProperChanged(QString, QVariantMap, QStringList)));
     qCInfo(appMovie) << "session Path is :" << path;
-    connect(dynamic_cast<MpvProxy *>(m_pEngine->getMpvProxy()),&MpvProxy::crashCheck,&Settings::get(),&Settings::crashCheck);
+    connect(m_pEngine->getBackend(), &Backend::crashCheck, &Settings::get(), &Settings::crashCheck);
     //解码初始化
     //decodeInit();
     qCDebug(appMovie) << "Platform_MainWindow constructor";
@@ -3931,24 +3931,16 @@ void Platform_MainWindow::onSetDecodeModel(const QString &key, const QVariant &v
 {
     qCDebug(appMovie) << "Enter onSetDecodeModel function";
     Q_UNUSED(key);
-    MpvProxy* pMpvProxy = nullptr;
-    pMpvProxy = dynamic_cast<MpvProxy*>(m_pEngine->getMpvProxy());
-    if(pMpvProxy && value.toInt() != 3) {
-        qCDebug(appMovie) << "pMpvProxy && value.toInt() != 3";
-        pMpvProxy->setDecodeModel(value);
-    }
+    if (m_pEngine && value.toInt() != 3)
+        m_pEngine->setDecodeModel(value);
     qCDebug(appMovie) << "Exit onSetDecodeModel function";
 }
 
 void Platform_MainWindow::onRefreshDecode()
 {
     qCDebug(appMovie) << "Enter onRefreshDecode function";
-    MpvProxy* pMpvProxy = nullptr;
-    pMpvProxy =  dynamic_cast<MpvProxy*>(m_pEngine->getMpvProxy());
-    if(pMpvProxy) {
-        qCDebug(appMovie) << "pMpvProxy";
-        pMpvProxy->refreshDecode();
-    }
+    if (m_pEngine)
+        m_pEngine->refreshDecode();
     qCDebug(appMovie) << "Exit onRefreshDecode function";
 }
 
@@ -5193,22 +5185,19 @@ void Platform_MainWindow::defaultplaymodeinit()
 void Platform_MainWindow::decodeInit()
 {
     qCDebug(appMovie) << "Enter decodeInit function";
-    MpvProxy* pMpvProxy = nullptr;
-    pMpvProxy = dynamic_cast<MpvProxy*>(m_pEngine->getMpvProxy());
-
-    if(!pMpvProxy)
+    if (!m_pEngine || !m_pEngine->getBackend())
         return;
 
     //崩溃检测
     int bcatch = Settings::get().settings()->getOption(QString("set.start.crash")).toInt();
     if (bcatch == 1) {
         qCDebug(appMovie) << "bcatch == 1";
-        pMpvProxy->setDecodeModel(DecodeMode::AUTO);
+        m_pEngine->setDecodeModel(DecodeMode::AUTO);
         Settings::get().settings()->setOption(QString("base.decode.select"),DecodeMode::AUTO);
     } else {
         qCDebug(appMovie) << "bcatch != 1";
         int decodeMode = Settings::get().settings()->option("base.decode.select")->value().toInt();
-        pMpvProxy->setDecodeModel(decodeMode);
+        m_pEngine->setDecodeModel(decodeMode);
         if (decodeMode == 3)
             dmr::Settings::get().crashCheck();
     }
