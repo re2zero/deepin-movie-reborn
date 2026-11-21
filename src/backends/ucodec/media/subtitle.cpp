@@ -107,7 +107,8 @@ bool parseAssColor(const QString &value, quint32 *rgb)
 QString stripAssTags(const QString &text, int *alignment,
                      QVector<SubtitleStyleRun> *runs = nullptr,
                      const AssStyleInfo *baseStyle = nullptr,
-                     SubtitleLayout *layout = nullptr)
+                     SubtitleLayout *layout = nullptr,
+                     SubtitleDrawing *drawing = nullptr)
 {
     AssStyleInfo style;
     if (baseStyle)
@@ -413,6 +414,13 @@ QString stripAssTags(const QString &text, int *alignment,
                         ++q;
                     }
                     drawingMode = value;
+                    if (drawing && value > 0) {
+                        if (!drawing->commands.isEmpty())
+                            drawing->commands.append(QLatin1Char(' '));
+                        drawing->scale = value;
+                        drawing->hasColor = style.hasColor;
+                        drawing->color = style.color;
+                    }
                 }
                 p += 2;
             }
@@ -420,6 +428,8 @@ QString stripAssTags(const QString &text, int *alignment,
             continue;
         }
         if (drawingMode > 0) {
+            if (drawing)
+                drawing->commands.append(text.at(i));
             ++i;
             continue;
         }
@@ -696,7 +706,8 @@ bool parseAssDialogueLine(const QString &body, const AssDialogueFormat &fmt,
     cue->layout.marginV = margin(fmt.marginV, style.marginV);
 
     cue->text = stripAssTags(decodeEntities(fields.at(fmt.text)), &cue->alignment,
-                             &cue->runs, &style, &cue->layout);
+                             &cue->runs, &style, &cue->layout, &cue->drawing);
+    cue->drawing.commands = cue->drawing.commands.trimmed();
     return true;
 }
 
@@ -842,7 +853,7 @@ bool SubtitleParser::parseAss(const QString &text, QVector<SubtitleCue> *cues)
         SubtitleCue cue;
         if (!parseAssDialogueLine(line.mid(9), fmt, ctx, &cue))
             continue;
-        if (!cue.text.trimmed().isEmpty()) {
+        if (!cue.text.trimmed().isEmpty() || !cue.drawing.isEmpty()) {
             cues->append(cue);
             found = true;
         }
@@ -1169,7 +1180,8 @@ QVector<SubtitleCue> SubtitleParser::activeCues(const QVector<SubtitleCue> &cues
     for (const SubtitleCue &cue : cues) {
         if (cue.startUs > positionUs)
             break;
-        if (cue.endUs > positionUs && !cue.text.isEmpty())
+        if (cue.endUs > positionUs &&
+            (!cue.text.isEmpty() || !cue.drawing.isEmpty()))
             active.append(cue);
     }
     std::stable_sort(active.begin(), active.end(),

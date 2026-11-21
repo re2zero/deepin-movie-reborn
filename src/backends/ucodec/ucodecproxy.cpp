@@ -654,7 +654,7 @@ void UcodecProxy::handleSubtitlePacket(const media::Packet &packet)
     media::SubtitleCue cue = media::SubtitleParser::makePacketCue(
             packet.data, format, packet.pts, packet.duration, m_subCodepage,
             m_subInfo.subtitle.extradata);
-    if (cue.text.trimmed().isEmpty())
+    if (cue.text.trimmed().isEmpty() && cue.drawing.isEmpty())
         return;
     if (cue.endUs <= cue.startUs)
         cue.endUs = cue.startUs + kSubtitleDefaultDurationUs;
@@ -1108,11 +1108,8 @@ QImage UcodecProxy::screenshotImage(bool withSubtitles)
     font.setPixelSize(pixelSize);
     font.setBold(true);
     for (media::SubtitleCue &cue : cues) {
-        if (cue.text.isEmpty())
-            continue;
         cue.layout = cue.layoutAt(pos);
-        UcodecGLWidget::paintSubtitle(painter, cue.text, cue.runs, image.size(), font,
-                                      cue.alignment, Qt::white, cue.layout);
+        UcodecGLWidget::paintCue(painter, cue, image.size(), font, Qt::white);
     }
     return image;
 }

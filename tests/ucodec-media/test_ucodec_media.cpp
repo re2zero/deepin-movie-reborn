@@ -132,6 +132,7 @@ private slots:
     void subtitleMoves();
     void subtitleClips();
     void subtitleOverlaps();
+    void subtitleDrawings();
 };
 
 void TestUcodecMedia::mixerBypassKeepsFrameCount()
@@ -860,6 +861,60 @@ void TestUcodecMedia::subtitleOverlaps()
             QStringLiteral("ass"), 0, 1000000);
     QCOMPARE(packet.layer, 3);
     QCOMPARE(packet.text, QStringLiteral("Packet"));
+}
+
+void TestUcodecMedia::subtitleDrawings()
+{
+    const QString ass =
+            "[Script Info]\n"
+            "PlayResX: 1280\n"
+            "PlayResY: 720\n"
+            "[V4+ Styles]\n"
+            "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, "
+            "OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, "
+            "ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, "
+            "Alignment, MarginL, MarginR, MarginV, Encoding\n"
+            "Style: Default,Arial,48,&H000000FF,&H000000FF,&H00000000,"
+            "&H00000000,0,0,0,0,100,100,0,0,1,2,0,7,10,20,30,1\n"
+            "[Events]\n"
+            "Format: Layer, Start, End, Style, Name, MarginL, MarginR, "
+            "MarginV, Effect, Text\n"
+            "Dialogue: 0,0:00:00.00,0:00:10.00,Default,,0,0,0,,"
+            "{\\p1\\pos(640,360)}m 0 0 l 200 0 l 100 150\n"
+            "Dialogue: 0,0:00:10.00,0:00:20.00,Default,,0,0,0,,"
+            "{\\p2\\c&HFF0000&}m 0,0 b 50,0 100,50 100,100\n"
+            "Dialogue: 0,0:00:20.00,0:00:30.00,Default,,0,0,0,,"
+            "{\\p1}draw{\\p0}Text\n";
+
+    QVector<SubtitleCue> cues;
+    QVERIFY(SubtitleParser::parseAss(ass, &cues));
+    QCOMPARE(cues.size(), 3);
+
+    // Drawing-only events keep their commands instead of becoming empty.
+    QVERIFY(cues[0].text.isEmpty());
+    QVERIFY(!cues[0].drawing.isEmpty());
+    QCOMPARE(cues[0].drawing.commands,
+             QStringLiteral("m 0 0 l 200 0 l 100 150"));
+    QCOMPARE(cues[0].drawing.scale, 1);
+    QVERIFY(cues[0].layout.hasPosition);
+    QCOMPARE(cues[0].layout.posX, 640.0);
+
+    // \pN scales drawing coordinates; \c sets the fill colour.
+    QCOMPARE(cues[1].drawing.scale, 2);
+    QVERIFY(cues[1].drawing.hasColor);
+    QCOMPARE(cues[1].drawing.color, quint32(0x0000FF));
+    QVERIFY(cues[1].drawing.commands.contains(
+            QLatin1String("b 50,0 100,50 100,100")));
+
+    // Mixed text/drawing events keep both parts.
+    QCOMPARE(cues[2].text, QStringLiteral("Text"));
+    QVERIFY(!cues[2].drawing.isEmpty());
+
+    // Drawing-only cues are returned as active.
+    const QVector<SubtitleCue> active = SubtitleParser::activeCues(cues, 5000000);
+    QCOMPARE(active.size(), 1);
+    QVERIFY(active.first().text.isEmpty());
+    QVERIFY(!active.first().drawing.isEmpty());
 }
 
 QTEST_GUILESS_MAIN(TestUcodecMedia)

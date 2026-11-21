@@ -381,15 +381,198 @@ void UcodecGLWidget::drawSubtitle()
     painter.setRenderHint(QPainter::Antialiasing, true);
     painter.setRenderHint(QPainter::TextAntialiasing, true);
 
+    // Subtitle coordinates refer to the video frame, not to the widget with
+    // its letterbox bars, so paint inside the displayed video rect.
+    const QRectF video = videoRect();
+    if (video.width() <= 0.0 || video.height() <= 0.0)
+        return;
+    painter.translate(video.topLeft());
+    painter.setClipRect(QRectF(QPointF(0.0, 0.0), video.size()));
+    const QSize canvas(qRound(video.width()), qRound(video.height()));
+
     QFont font = m_subtitleFont;
     font.setPixelSize(m_subtitleSize);
-    for (const media::SubtitleCue &cue : m_subtitleCues) {
-        if (cue.text.isEmpty())
-            continue;
-        paintSubtitle(painter, cue.text, cue.runs, size(), font,
-                      cue.alignment, m_subtitleColor, cue.layout);
+    for (const media::SubtitleCue &cue : m_subtitleCues)
+        paintCue(painter, cue, canvas, font, m_subtitleColor);
+}
+
+namespace {
+
+QPainterPath assDrawingPath(const media::SubtitleDrawing &drawing)
+{
+    QPainterPath path;
+    const double scale = drawing.scale > 0 ? drawing.scale : 1.0;
+    enum Command { NoCommand, MoveCommand, LineCommand, BezierCommand };
+    Command command = NoCommand;
+    QVector<double> values;
+
+    auto flush = [&]() {
+        switch (command) {
+        case MoveCommand:
+        case LineCommand:
+            for (int i = 0; i + 1 < values.size(); i += 2) {
+                if (command == MoveCommand && i == 0)
+                    path.moveTo(values.at(i), values.at(i + 1));
+                else
+                    path.lineTo(values.at(i), values.at(i + 1));
+            }
+            break;
+        case BezierCommand:
+            for (int i = 0; i + 5 < values.size(); i += 6)
+                path.cubicTo(values.at(i), values.at(i + 1),
+                             values.at(i + 2), values.at(i + 3),
+                             values.at(i + 4), values.at(i + 5));
+            break;
+        default:
+            break;
+        }
+        values.clear();
+    };
+
+    const QString &commands = drawing.commands;
+    int i = 0;
+    while (i < commands.size()) {
+        const QChar c = commands.at(i);
+        if (c.isLetter()) {
+            flush();
+            switch (c.toLower().unicode()) {
+            case 'm':
+            case 'n':
+                command = MoveCommand;
+                break;
+            case 'l':
+                command = LineCommand;
+                break;
+            case 'b':
+                command = BezierCommand;
+                break;
+            default:
+                command = NoCommand;
+                break;
+            }
+            ++i;
+        } else if (c.isDigit() || c == QLatin1Char('-') ||
+                   c == QLatin1Char('+') || c == QLatin1Char('.')) {
+            const int start = i;
+            if (c == QLatin1Char('-') || c == QLatin1Char('+'))
+                ++i;
+            while (i < commands.size() &&
+                   (commands.at(i).isDigit() || commands.at(i) == QLatin1Char('.')))
+                ++i;
+            bool ok = false;
+            const double value = commands.mid(start, i - start).toDouble(&ok);
+            if (ok)
+                values.append(value * scale);
+        } else {
+            ++i;
+        }
+    }
+    flush();
+    return path;
+}
+
+void applySubtitleClip(QPainter &painter, const QSize &canvas,
+                       const media::SubtitleLayout &layout,
+                       double scaleX, double scaleY)
+{
+    if (!layout.clip.enabled || scaleX <= 0.0 || scaleY <= 0.0)
+        return;
+    const QRectF clipRect(layout.clip.x1 * scaleX,
+                          layout.clip.y1 * scaleY,
+                          (layout.clip.x2 - layout.clip.x1) * scaleX,
+                          (layout.clip.y2 - layout.clip.y1) * scaleY);
+    if (layout.clip.inverse) {
+        QRegion region(0, 0, canvas.width(), canvas.height());
+        region = region.subtracted(QRegion(clipRect.toAlignedRect()));
+        painter.setClipRegion(region, Qt::IntersectClip);
+    } else {
+        painter.setClipRect(clipRect, Qt::IntersectClip);
     }
 }
+
+void paintDrawing(QPainter &painter, const media::SubtitleDrawing &drawing,
+                  const QSize &canvas, int alignment,
+                  const QColor &defaultColor,
+                  const media::SubtitleLayout &layout)
+{
+    if (drawing.isEmpty() || !canvas.isValid() || layout.opacity <= 0)
+        return;
+
+    QPainterPath path = assDrawingPath(drawing);
+    if (path.isEmpty())
+        return;
+
+    const double scaleX = layout.playResX > 0
+            ? double(canvas.width()) / double(layout.playResX) : 1.0;
+    const double scaleY = layout.playResY > 0
+            ? double(canvas.height()) / double(layout.playResY) : 1.0;
+
+    painter.save();
+    painter.setOpacity(layout.opacity / 255.0);
+    applySubtitleClip(painter, canvas, layout, scaleX, scaleY);
+
+    path = QTransform::fromScale(scaleX, scaleY).map(path);
+    const QRectF bounds = path.boundingRect();
+
+    const int alignV = (alignment - 1) / 3; // 0 bottom, 1 middle, 2 top
+    const int alignH = (alignment - 1) % 3; // 0 left, 1 center, 2 right
+    int marginL = qMax(12, int(canvas.width() * 0.04));
+    int marginR = marginL;
+    int marginV = qMax(12, int(canvas.height() * 0.04));
+    if (layout.marginL > 0)
+        marginL = qRound(double(layout.marginL) * scaleX);
+    if (layout.marginR > 0)
+        marginR = qRound(double(layout.marginR) * scaleX);
+    if (layout.marginV > 0)
+        marginV = qRound(double(layout.marginV) * scaleY);
+    marginL = qMin(marginL, canvas.width() / 3);
+    marginR = qMin(marginR, canvas.width() / 3);
+    marginV = qMin(marginV, canvas.height() / 2);
+
+    double x = 0.0;
+    double y = 0.0;
+    if (layout.hasPosition) {
+        const double anchorX = layout.posX * scaleX;
+        const double anchorY = layout.posY * scaleY;
+        if (alignH == 0)
+            x = anchorX;
+        else if (alignH == 2)
+            x = anchorX - bounds.width();
+        else
+            x = anchorX - bounds.width() / 2.0;
+        if (alignV == 0)
+            y = anchorY - bounds.height();
+        else if (alignV == 1)
+            y = anchorY - bounds.height() / 2.0;
+        else
+            y = anchorY;
+    } else {
+        if (alignH == 0)
+            x = marginL;
+        else if (alignH == 2)
+            x = canvas.width() - marginR - bounds.width();
+        else
+            x = (canvas.width() - bounds.width()) / 2.0;
+        if (alignV == 0)
+            y = canvas.height() - marginV - bounds.height();
+        else if (alignV == 1)
+            y = (canvas.height() - bounds.height()) / 2.0;
+        else
+            y = marginV;
+    }
+    path.translate(x - bounds.x(), y - bounds.y());
+
+    QPen pen(QColor(0, 0, 0, 220));
+    pen.setWidthF(qMax(1.0, 2.0 * scaleY));
+    painter.setPen(pen);
+    painter.setBrush(drawing.hasColor
+                     ? QColor::fromRgb(QRgb(drawing.color | 0xFF000000u))
+                     : defaultColor);
+    painter.drawPath(path);
+    painter.restore();
+}
+
+} // namespace
 
 void UcodecGLWidget::paintSubtitle(QPainter &painter, const QString &text,
                                    const QVector<media::SubtitleStyleRun> &runs,
@@ -408,19 +591,7 @@ void UcodecGLWidget::paintSubtitle(QPainter &painter, const QString &text,
     const double scaleY = layout.playResY > 0
             ? double(canvas.height()) / double(layout.playResY) : 0.0;
 
-    if (layout.clip.enabled && scaleX > 0.0 && scaleY > 0.0) {
-        const QRectF clipRect(layout.clip.x1 * scaleX,
-                              layout.clip.y1 * scaleY,
-                              (layout.clip.x2 - layout.clip.x1) * scaleX,
-                              (layout.clip.y2 - layout.clip.y1) * scaleY);
-        if (layout.clip.inverse) {
-            QRegion region(0, 0, canvas.width(), canvas.height());
-            region = region.subtracted(QRegion(clipRect.toAlignedRect()));
-            painter.setClipRegion(region, Qt::IntersectClip);
-        } else {
-            painter.setClipRect(clipRect, Qt::IntersectClip);
-        }
-    }
+    applySubtitleClip(painter, canvas, layout, scaleX, scaleY);
 
     QFont baseFont = font;
     if (layout.fontSize > 0 && scaleY > 0.0)
@@ -635,6 +806,18 @@ void UcodecGLWidget::paintSubtitle(QPainter &painter, const QString &text,
             drawRange(cursor, line.end, styledFont(nullptr), defaultColor);
     }
     painter.restore();
+}
+
+void UcodecGLWidget::paintCue(QPainter &painter, const media::SubtitleCue &cue,
+                              const QSize &canvas, const QFont &font,
+                              const QColor &defaultColor)
+{
+    if (!cue.drawing.isEmpty())
+        paintDrawing(painter, cue.drawing, canvas, cue.alignment,
+                     defaultColor, cue.layout);
+    if (!cue.text.isEmpty())
+        paintSubtitle(painter, cue.text, cue.runs, canvas, font, cue.alignment,
+                      defaultColor, cue.layout);
 }
 
 void UcodecGLWidget::paintGL()

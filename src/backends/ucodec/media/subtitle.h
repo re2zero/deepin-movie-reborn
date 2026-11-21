@@ -118,6 +118,23 @@ struct SubtitleLayout {
     }
 };
 
+// ASS vector drawing (\pN). Commands are kept verbatim in script coordinates
+// and scaled by the renderer; scale is the \pN multiplier (normally 1).
+struct SubtitleDrawing {
+    QString commands;
+    int scale = 1;
+    bool hasColor = false;
+    quint32 color = 0; // 0xRRGGBB
+
+    bool isEmpty() const { return commands.trimmed().isEmpty(); }
+
+    bool operator==(const SubtitleDrawing &other) const
+    {
+        return commands == other.commands && scale == other.scale &&
+               hasColor == other.hasColor && color == other.color;
+    }
+};
+
 struct SubtitleCue {
     qint64 startUs = 0;
     qint64 endUs = 0;
@@ -126,6 +143,7 @@ struct SubtitleCue {
     int alignment = 2; // ASS numpad alignment (2 = bottom center)
     SubtitleLayout layout;
     QVector<SubtitleStyleRun> runs;
+    SubtitleDrawing drawing;
 
     // Painter opacity (0..255) at an absolute playback position.
     int opacityAt(qint64 positionUs) const;
@@ -137,7 +155,7 @@ struct SubtitleCue {
         return startUs == other.startUs && endUs == other.endUs &&
                layer == other.layer && text == other.text &&
                alignment == other.alignment && layout == other.layout &&
-               runs == other.runs;
+               runs == other.runs && drawing == other.drawing;
     }
 };
 

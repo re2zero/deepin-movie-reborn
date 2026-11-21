@@ -58,6 +58,10 @@ public:
                               const QSize &canvas, const QFont &font,
                               int alignment, const QColor &defaultColor,
                               const media::SubtitleLayout &layout = {});
+    // Paints a cue's vector drawing (if any) and its text.
+    static void paintCue(QPainter &painter, const media::SubtitleCue &cue,
+                         const QSize &canvas, const QFont &font,
+                         const QColor &defaultColor);
 
 protected:
     void initializeGL() override;
