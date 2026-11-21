@@ -25,6 +25,12 @@ struct SubtitleStyleRun {
     double shadowX = -1.0;     // script pixels; <0 = layout default
     double shadowY = -1.0;
     int alpha = 255;           // painter alpha (255 = opaque)
+    bool hasOutlineColor = false;
+    quint32 outlineColor = 0;  // 0xRRGGBB
+    int outlineAlpha = 220;    // painter alpha
+    bool hasShadowColor = false;
+    quint32 shadowColor = 0;   // 0xRRGGBB
+    int shadowAlpha = 160;     // painter alpha
     double scaleX = 100.0;     // ASS \fscx, percent
     double scaleY = 100.0;     // ASS \fscy, percent
     double rotation = 0.0;     // ASS \frz, degrees clockwise
@@ -38,6 +44,12 @@ struct SubtitleStyleRun {
                fontSize == other.fontSize && fontFamily == other.fontFamily &&
                borderWidth == other.borderWidth && shadowX == other.shadowX &&
                shadowY == other.shadowY && alpha == other.alpha &&
+               hasOutlineColor == other.hasOutlineColor &&
+               outlineColor == other.outlineColor &&
+               outlineAlpha == other.outlineAlpha &&
+               hasShadowColor == other.hasShadowColor &&
+               shadowColor == other.shadowColor &&
+               shadowAlpha == other.shadowAlpha &&
                scaleX == other.scaleX && scaleY == other.scaleY &&
                rotation == other.rotation && spacing == other.spacing;
     }

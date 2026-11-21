@@ -821,8 +821,6 @@ void UcodecGLWidget::paintSubtitle(QPainter &painter, const media::SubtitleCue &
             boxTop = marginV;
     }
 
-    QPen outline(QColor(0, 0, 0, 220));
-
     int lineTop = boxTop;
     for (int i = 0; i < lines.size(); ++i) {
         const Line &line = lines[i];
@@ -898,16 +896,28 @@ void UcodecGLWidget::paintSubtitle(QPainter &painter, const media::SubtitleCue &
             if (!glyphTransform.isIdentity())
                 path = glyphTransform.map(path);
             if (shadowX > 0.0 || shadowY > 0.0) {
+                QColor shadowColor(0, 0, 0, 160);
+                if (run && run->hasShadowColor) {
+                    shadowColor = QColor::fromRgb(
+                            QRgb(run->shadowColor | 0xFF000000u));
+                    shadowColor.setAlpha(qBound(0, run->shadowAlpha, 255));
+                }
                 QPainterPath shadowPath;
                 shadowPath.addText(QPointF(x + shadowX * scaleX,
                                            y + shadowY * scaleY),
                                    drawFont, part);
                 if (!glyphTransform.isIdentity())
                     shadowPath = glyphTransform.map(shadowPath);
-                painter.fillPath(shadowPath, QColor(0, 0, 0, 160));
+                painter.fillPath(shadowPath, shadowColor);
             }
             if (border < 0.0 || border > 0.0) {
-                QPen pen = outline;
+                QColor outlineColor(0, 0, 0, 220);
+                if (run && run->hasOutlineColor) {
+                    outlineColor = QColor::fromRgb(
+                            QRgb(run->outlineColor | 0xFF000000u));
+                    outlineColor.setAlpha(qBound(0, run->outlineAlpha, 255));
+                }
+                QPen pen(outlineColor);
                 pen.setWidthF(border >= 0.0
                               ? qMax(0.0, border * scaleY)
                               : qMax(2.0, drawFont.pixelSize() / 12.0));

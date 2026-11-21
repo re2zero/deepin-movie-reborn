@@ -1314,8 +1314,8 @@ void TestUcodecMedia::subtitleStyles()
             "OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, "
             "ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, "
             "Alignment, MarginL, MarginR, MarginV, Encoding\n"
-            "Style: Default,Arial,48,&H00FFFFFF,&H000000FF,&H00000000,"
-            "&H00000000,0,0,0,0,120,90,2,15,1,5,3,2,10,20,30,1\n"
+            "Style: Default,Arial,48,&H00FFFFFF,&H000000FF,&H8000FF00,"
+            "&H400000FF,0,0,0,0,120,90,2,15,1,5,3,2,10,20,30,1\n"
             "[Events]\n"
             "Format: Layer, Start, End, Style, Name, MarginL, MarginR, "
             "MarginV, Effect, Text\n"
@@ -1331,11 +1331,13 @@ void TestUcodecMedia::subtitleStyles()
             "Dialogue: 0,0:00:50.00,0:01:00.00,Default,,0,0,0,,"
             "a{\\bord9}b\n"
             "Dialogue: 0,0:01:00.00,0:01:10.00,Default,,0,0,0,,"
-            "{\\fscx150\\fscy80\\frz-45\\fsp6}Transformed\n";
+            "{\\fscx150\\fscy80\\frz-45\\fsp6}Transformed\n"
+            "Dialogue: 0,0:01:10.00,0:01:20.00,Default,,0,0,0,,"
+            "{\\3c&H0000FF&\\4c&HFF0000&\\3a&H20&\\4a&H10&}Colors\n";
 
     QVector<SubtitleCue> cues;
     QVERIFY(SubtitleParser::parseAss(ass, &cues));
-    QCOMPARE(cues.size(), 7);
+    QCOMPARE(cues.size(), 8);
 
     // Style fields become cue defaults and base runs.
     QCOMPARE(cues[0].layout.fontFamily, QStringLiteral("Arial"));
@@ -1378,6 +1380,19 @@ void TestUcodecMedia::subtitleStyles()
     QCOMPARE(cues[6].runs.first().scaleY, 80.0);
     QCOMPARE(cues[6].runs.first().rotation, -45.0);
     QCOMPARE(cues[6].runs.first().spacing, 6.0);
+
+    // Outline and shadow colours come from the style, including their ASS
+    // alpha, and inline \3c/\4c/\3a/\4a override them.
+    QVERIFY(cues[0].runs.first().hasOutlineColor);
+    QCOMPARE(cues[0].runs.first().outlineColor, quint32(0x00FF00));
+    QCOMPARE(cues[0].runs.first().outlineAlpha, 127);
+    QVERIFY(cues[0].runs.first().hasShadowColor);
+    QCOMPARE(cues[0].runs.first().shadowColor, quint32(0xFF0000));
+    QCOMPARE(cues[0].runs.first().shadowAlpha, 191);
+    QCOMPARE(cues[7].runs.first().outlineColor, quint32(0xFF0000));
+    QCOMPARE(cues[7].runs.first().outlineAlpha, 223);
+    QCOMPARE(cues[7].runs.first().shadowColor, quint32(0x0000FF));
+    QCOMPARE(cues[7].runs.first().shadowAlpha, 239);
 }
 
 void TestUcodecMedia::subtitleKaraoke()

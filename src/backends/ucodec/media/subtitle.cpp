@@ -78,6 +78,12 @@ struct AssStyleInfo {
     double shadowX = 0.0;
     double shadowY = 0.0;
     int alpha = 255;
+    bool hasOutlineColor = false;
+    quint32 outlineColor = 0;
+    int outlineAlpha = 220;
+    bool hasShadowColor = false;
+    quint32 shadowColor = 0;
+    int shadowAlpha = 160;
     double scaleX = 100.0;
     double scaleY = 100.0;
     double rotation = 0.0;
@@ -88,7 +94,7 @@ struct AssStyleInfo {
     int marginV = 0;
 };
 
-bool parseAssColor(const QString &value, quint32 *rgb)
+bool parseAssColor(const QString &value, quint32 *rgb, int *alpha = nullptr)
 {
     if (!rgb)
         return false;
@@ -110,8 +116,10 @@ bool parseAssColor(const QString &value, quint32 *rgb)
     }
     if (!ok)
         return false;
-    // ASS colours are &HAABBGGRR; keep RGB.
+    // ASS colours are &HAABBGGRR; keep RGB and convert the inverted alpha.
     *rgb = ((color & 0xFFu) << 16) | (color & 0xFF00u) | ((color >> 16) & 0xFFu);
+    if (alpha)
+        *alpha = 255 - int((color >> 24) & 0xFFu);
     return true;
 }
 
@@ -162,6 +170,12 @@ QString stripAssTags(const QString &text, int *alignment,
                run.fontSize == s.fontSize && run.fontFamily == s.fontFamily &&
                run.borderWidth == s.borderWidth && run.shadowX == s.shadowX &&
                run.shadowY == s.shadowY && run.alpha == s.alpha &&
+               run.hasOutlineColor == s.hasOutlineColor &&
+               (!s.hasOutlineColor || (run.outlineColor == s.outlineColor &&
+                                       run.outlineAlpha == s.outlineAlpha)) &&
+               run.hasShadowColor == s.hasShadowColor &&
+               (!s.hasShadowColor || (run.shadowColor == s.shadowColor &&
+                                      run.shadowAlpha == s.shadowAlpha)) &&
                run.scaleX == s.scaleX && run.scaleY == s.scaleY &&
                run.rotation == s.rotation && run.spacing == s.spacing;
     };
@@ -186,6 +200,12 @@ QString stripAssTags(const QString &text, int *alignment,
                 run.shadowX = style.shadowX;
                 run.shadowY = style.shadowY;
                 run.alpha = style.alpha;
+                run.hasOutlineColor = style.hasOutlineColor;
+                run.outlineColor = style.outlineColor;
+                run.outlineAlpha = style.outlineAlpha;
+                run.hasShadowColor = style.hasShadowColor;
+                run.shadowColor = style.shadowColor;
+                run.shadowAlpha = style.shadowAlpha;
                 run.scaleX = style.scaleX;
                 run.scaleY = style.scaleY;
                 run.rotation = style.rotation;
@@ -252,7 +272,8 @@ QString stripAssTags(const QString &text, int *alignment,
                 style = baseStyle ? *baseStyle : AssStyleInfo();
             }
 
-            auto parseColor = [&](const QLatin1String &name) -> bool {
+            auto parseColorInto = [&](const QLatin1String &name, bool *hasColor,
+                                      quint32 *color) -> bool {
                 const int pos = tag.indexOf(name);
                 if (pos < 0)
                     return false;
@@ -275,12 +296,19 @@ QString stripAssTags(const QString &text, int *alignment,
                 const uint b = rgb.mid(0, 2).toUInt(nullptr, 16);
                 const uint g = rgb.mid(2, 2).toUInt(nullptr, 16);
                 const uint r = rgb.mid(4, 2).toUInt(nullptr, 16);
-                style.color = (r << 16) | (g << 8) | b;
-                style.hasColor = true;
+                *color = (r << 16) | (g << 8) | b;
+                *hasColor = true;
                 return true;
             };
-            if (!parseColor(QLatin1String("\\1c")))
-                parseColor(QLatin1String("\\c"));
+            if (!parseColorInto(QLatin1String("\\1c"), &style.hasColor,
+                                &style.color)) {
+                parseColorInto(QLatin1String("\\c"), &style.hasColor,
+                               &style.color);
+            }
+            parseColorInto(QLatin1String("\\3c"), &style.hasOutlineColor,
+                           &style.outlineColor);
+            parseColorInto(QLatin1String("\\4c"), &style.hasShadowColor,
+                           &style.shadowColor);
 
             // Karaoke: \k switches the syllable colour when it starts, \kf
             // fills it progressively and \ko highlights its outline. Duration
@@ -407,8 +435,11 @@ QString stripAssTags(const QString &text, int *alignment,
                     style.shadowX = style.shadowY = qMax(0.0, value);
             }
 
-            // \alpha and \1a use ASS alpha (0 = opaque, 255 = transparent).
-            auto parseAlpha = [&](const QLatin1String &name) -> bool {
+            // \alpha and \1a/\3a/\4a use ASS alpha (0 = opaque, 255 =
+            // transparent) and map to painter alpha for text, outline and
+            // shadow respectively.
+            auto parseAlphaInto = [&](const QLatin1String &name,
+                                      int *target) -> bool {
                 const int pos = lowerTag.lastIndexOf(name);
                 if (pos < 0)
                     return false;
@@ -430,11 +461,13 @@ QString stripAssTags(const QString &text, int *alignment,
                 const int alpha = hex.toInt(&ok, 16);
                 if (!ok)
                     return false;
-                style.alpha = 255 - qBound(0, alpha, 255);
+                *target = 255 - qBound(0, alpha, 255);
                 return true;
             };
-            if (!parseAlpha(QLatin1String("\\alpha")))
-                parseAlpha(QLatin1String("\\1a"));
+            if (!parseAlphaInto(QLatin1String("\\alpha"), &style.alpha))
+                parseAlphaInto(QLatin1String("\\1a"), &style.alpha);
+            parseAlphaInto(QLatin1String("\\3a"), &style.outlineAlpha);
+            parseAlphaInto(QLatin1String("\\4a"), &style.shadowAlpha);
 
             // \pos(x,y) anchors the text at absolute script coordinates.
             const int posAt = lowerTag.indexOf(QLatin1String("\\pos("));
@@ -841,6 +874,14 @@ void parseAssHeader(const QString &text, AssContext *ctx)
                 if (parseAssColor(value("secondarycolour"), &rgb)) {
                     style.hasSecondaryColor = true;
                     style.secondaryColor = rgb;
+                }
+                if (parseAssColor(value("outlinecolour"), &rgb, &style.outlineAlpha)) {
+                    style.hasOutlineColor = true;
+                    style.outlineColor = rgb;
+                }
+                if (parseAssColor(value("backcolour"), &rgb, &style.shadowAlpha)) {
+                    style.hasShadowColor = true;
+                    style.shadowColor = rgb;
                 }
                 const int alignment = value("alignment").toInt();
                 if (alignment >= 1 && alignment <= 9)
