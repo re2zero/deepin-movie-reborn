@@ -399,8 +399,11 @@ void UcodecGLWidget::paintSubtitle(QPainter &painter, const QString &text,
                                    int alignment, const QColor &defaultColor,
                                    const media::SubtitleLayout &layout)
 {
-    if (text.isEmpty() || !canvas.isValid())
+    if (text.isEmpty() || !canvas.isValid() || layout.opacity <= 0)
         return;
+
+    painter.save();
+    painter.setOpacity(layout.opacity / 255.0);
 
     const double scaleX = layout.playResX > 0
             ? double(canvas.width()) / double(layout.playResX) : 0.0;
@@ -511,8 +514,10 @@ void UcodecGLWidget::paintSubtitle(QPainter &painter, const QString &text,
             break;
         paragraphStart = paragraphEnd + 1;
     }
-    if (lines.isEmpty())
+    if (lines.isEmpty()) {
+        painter.restore();
         return;
+    }
 
     struct LineMetrics {
         int ascent = 0;
@@ -617,6 +622,7 @@ void UcodecGLWidget::paintSubtitle(QPainter &painter, const QString &text,
         if (cursor < line.end)
             drawRange(cursor, line.end, styledFont(nullptr), defaultColor);
     }
+    painter.restore();
 }
 
 void UcodecGLWidget::paintGL()

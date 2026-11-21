@@ -30,6 +30,29 @@ struct SubtitleStyleRun {
     }
 };
 
+// ASS \fad / \fade. ASS alpha is inverted (0 = opaque, 255 = transparent);
+// opacityAt() converts it to a painter opacity.
+struct SubtitleFade {
+    int inMs = 0;
+    int outMs = 0;
+    bool custom = false; // \fade(a1,a2,a3,t1,t2,t3,t4)
+    int a1 = 0;
+    int a2 = 0;
+    int a3 = 0;
+    int t1 = 0;
+    int t2 = 0;
+    int t3 = 0;
+    int t4 = 0;
+
+    bool operator==(const SubtitleFade &other) const
+    {
+        return inMs == other.inMs && outMs == other.outMs &&
+               custom == other.custom && a1 == other.a1 && a2 == other.a2 &&
+               a3 == other.a3 && t1 == other.t1 && t2 == other.t2 &&
+               t3 == other.t3 && t4 == other.t4;
+    }
+};
+
 // Layout information carried by ASS cues. Sizes and coordinates are in script
 // pixels (PlayResX/PlayResY) and get scaled to the render canvas.
 struct SubtitleLayout {
@@ -42,6 +65,8 @@ struct SubtitleLayout {
     bool hasPosition = false;
     double posX = 0.0;
     double posY = 0.0;
+    SubtitleFade fade;
+    int opacity = 255; // 0..255, filled in for the current playback position
 
     bool operator==(const SubtitleLayout &other) const
     {
@@ -49,7 +74,8 @@ struct SubtitleLayout {
                marginL == other.marginL && marginR == other.marginR &&
                marginV == other.marginV && fontSize == other.fontSize &&
                hasPosition == other.hasPosition && posX == other.posX &&
-               posY == other.posY;
+               posY == other.posY && fade == other.fade &&
+               opacity == other.opacity;
     }
 };
 
@@ -60,6 +86,9 @@ struct SubtitleCue {
     int alignment = 2; // ASS numpad alignment (2 = bottom center)
     SubtitleLayout layout;
     QVector<SubtitleStyleRun> runs;
+
+    // Painter opacity (0..255) at an absolute playback position.
+    int opacityAt(qint64 positionUs) const;
 };
 
 class SubtitleParser

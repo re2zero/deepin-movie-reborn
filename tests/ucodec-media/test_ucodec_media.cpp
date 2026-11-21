@@ -128,6 +128,7 @@ private slots:
     void rawVideoDemuxers();
     void subtitleFormats();
     void assLayout();
+    void subtitleFades();
 };
 
 void TestUcodecMedia::mixerBypassKeepsFrameCount()
@@ -655,6 +656,50 @@ void TestUcodecMedia::assLayout()
     QCOMPARE(packet.layout.posY, 540.0);
     QCOMPARE(packet.layout.playResX, 1280);
     QCOMPARE(packet.layout.fontSize, 48);
+}
+
+void TestUcodecMedia::subtitleFades()
+{
+    const QString ass =
+            "[Script Info]\n"
+            "PlayResX: 1280\n"
+            "PlayResY: 720\n"
+            "[Events]\n"
+            "Format: Layer, Start, End, Style, Name, MarginL, MarginR, "
+            "MarginV, Effect, Text\n"
+            "Dialogue: 0,0:00:00.00,0:00:10.00,Default,,0,0,0,,"
+            "{\\fad(1000,500)}Fade\n"
+            "Dialogue: 0,0:00:10.00,0:00:20.00,Default,,0,0,0,,"
+            "{\\fade(255,0,255,0,500,2000,2500)}Custom\n"
+            "Dialogue: 0,0:00:20.00,0:00:30.00,Default,,0,0,0,,"
+            "{\\FAD(100,100)}Upper\n";
+
+    QVector<SubtitleCue> cues;
+    QVERIFY(SubtitleParser::parseAss(ass, &cues));
+    QCOMPARE(cues.size(), 3);
+
+    // \fad: fade in over the first second, out over the last 500 ms.
+    QCOMPARE(cues[0].layout.fade.inMs, 1000);
+    QCOMPARE(cues[0].layout.fade.outMs, 500);
+    QVERIFY(!cues[0].layout.fade.custom);
+    QCOMPARE(cues[0].opacityAt(0), 0);
+    QCOMPARE(cues[0].opacityAt(500000), 127);
+    QCOMPARE(cues[0].opacityAt(3000000), 255);
+    QCOMPARE(cues[0].opacityAt(9750000), 127);
+    QCOMPARE(cues[0].opacityAt(10000000), 0);
+
+    // \fade: ASS alpha ramps are inverted to painter opacity.
+    QVERIFY(cues[1].layout.fade.custom);
+    QCOMPARE(cues[1].layout.fade.t4, 2500);
+    QCOMPARE(cues[1].opacityAt(10000000), 0);
+    QCOMPARE(cues[1].opacityAt(10250000), 127);
+    QCOMPARE(cues[1].opacityAt(11000000), 255);
+    QCOMPARE(cues[1].opacityAt(12250000), 128);
+    QCOMPARE(cues[1].opacityAt(12600000), 0);
+
+    // Tags are case insensitive.
+    QCOMPARE(cues[2].layout.fade.inMs, 100);
+    QCOMPARE(cues[2].layout.fade.outMs, 100);
 }
 
 QTEST_GUILESS_MAIN(TestUcodecMedia)

@@ -152,7 +152,8 @@ QString stripAssTags(const QString &text, int *alignment,
                 break;
             }
             const QString tag = text.mid(i + 1, end - i - 1);
-            const int an = tag.indexOf(QLatin1String("\\an"));
+            const QString lowerTag = tag.toLower();
+            const int an = lowerTag.indexOf(QLatin1String("\\an"));
             if (an >= 0 && an + 3 < tag.size()) {
                 bool ok = false;
                 const int v = tag.mid(an + 3, 1).toInt(&ok);
@@ -161,7 +162,7 @@ QString stripAssTags(const QString &text, int *alignment,
             } else {
                 // Legacy \aN alignment (SSA), mapped to numpad values.
                 static const int legacy[12] = {0, 1, 2, 3, 0, 5, 6, 7, 0, 9, 10, 11};
-                const int a = tag.indexOf(QLatin1String("\\a"));
+                const int a = lowerTag.indexOf(QLatin1String("\\a"));
                 if (a >= 0 && a + 2 < tag.size() && tag.at(a + 2).isDigit()) {
                     const int v = tag.mid(a + 2, 1).toInt();
                     if (v > 0 && v < 12 && legacy[v] > 0 && alignment)
@@ -226,7 +227,7 @@ QString stripAssTags(const QString &text, int *alignment,
 
             // \fsN changes the font size in script pixels; \fs+N and \fs-N
             // are relative to the current style size.
-            int fs = tag.indexOf(QLatin1String("\\fs"));
+            int fs = lowerTag.indexOf(QLatin1String("\\fs"));
             while (fs >= 0) {
                 int q = fs + 3;
                 bool relative = false;
@@ -249,13 +250,11 @@ QString stripAssTags(const QString &text, int *alignment,
                     style.fontSize = relative ? qMax(0, style.fontSize + sign * value)
                                               : value;
                 }
-                fs = tag.indexOf(QLatin1String("\\fs"), fs + 3);
+                fs = lowerTag.indexOf(QLatin1String("\\fs"), fs + 3);
             }
 
             // \pos(x,y) anchors the text at absolute script coordinates.
-            int posAt = tag.indexOf(QLatin1String("\\pos("));
-            if (posAt < 0)
-                posAt = tag.indexOf(QLatin1String("\\POS("));
+            const int posAt = lowerTag.indexOf(QLatin1String("\\pos("));
             if (posAt >= 0 && layout) {
                 const int open = tag.indexOf(QLatin1Char('('), posAt);
                 const int close = tag.indexOf(QLatin1Char(')'), open + 1);
@@ -270,6 +269,54 @@ QString stripAssTags(const QString &text, int *alignment,
                             layout->hasPosition = true;
                             layout->posX = x;
                             layout->posY = y;
+                        }
+                    }
+                }
+            }
+
+            // \fad(in,out) and \fade(a1,a2,a3,t1,t2,t3,t4); times are in
+            // milliseconds relative to the cue start.
+            if (layout) {
+                int fadeAt = lowerTag.indexOf(QLatin1String("\\fade("));
+                bool customFade = true;
+                if (fadeAt < 0) {
+                    fadeAt = lowerTag.indexOf(QLatin1String("\\fad("));
+                    customFade = false;
+                }
+                if (fadeAt >= 0) {
+                    const int open = tag.indexOf(QLatin1Char('('), fadeAt);
+                    const int close = tag.indexOf(QLatin1Char(')'), open + 1);
+                    if (open >= 0 && close > open) {
+                        const QStringList args = tag.mid(open + 1, close - open - 1)
+                                                         .split(QLatin1Char(','));
+                        QVector<int> values;
+                        bool valid = true;
+                        for (const QString &arg : args) {
+                            bool ok = false;
+                            const int value = arg.trimmed().toInt(&ok);
+                            if (!ok) {
+                                valid = false;
+                                break;
+                            }
+                            values.append(value);
+                        }
+                        if (valid) {
+                            SubtitleFade fade;
+                            if (customFade && values.size() >= 7) {
+                                fade.custom = true;
+                                fade.a1 = qBound(0, values[0], 255);
+                                fade.a2 = qBound(0, values[1], 255);
+                                fade.a3 = qBound(0, values[2], 255);
+                                fade.t1 = qMax(0, values[3]);
+                                fade.t2 = qMax(fade.t1, values[4]);
+                                fade.t3 = qMax(fade.t2, values[5]);
+                                fade.t4 = qMax(fade.t3, values[6]);
+                                layout->fade = fade;
+                            } else if (!customFade && values.size() >= 2) {
+                                fade.inMs = qMax(0, values[0]);
+                                fade.outMs = qMax(0, values[1]);
+                                layout->fade = fade;
+                            }
                         }
                     }
                 }
@@ -949,6 +996,43 @@ SubtitleCue SubtitleParser::makePacketCue(const QByteArray &payload, const QStri
         cue.text = normalizeText(text);
     }
     return cue;
+}
+
+int SubtitleCue::opacityAt(qint64 positionUs) const
+{
+    const qint64 elapsedUs = qMax<qint64>(0, positionUs - startUs);
+    const qint64 remainingUs = qMax<qint64>(0, endUs - positionUs);
+    const int elapsedMs = int(qMin<qint64>(elapsedUs / 1000, 1000000000));
+
+    if (layout.fade.custom) {
+        const SubtitleFade &f = layout.fade;
+        int alpha = f.a3;
+        if (elapsedMs <= f.t1) {
+            alpha = f.a1;
+        } else if (elapsedMs <= f.t2) {
+            alpha = f.t2 > f.t1
+                    ? f.a1 + (f.a2 - f.a1) * (elapsedMs - f.t1) / (f.t2 - f.t1)
+                    : f.a2;
+        } else if (elapsedMs <= f.t3) {
+            alpha = f.a2;
+        } else if (elapsedMs <= f.t4) {
+            alpha = f.t4 > f.t3
+                    ? f.a2 + (f.a3 - f.a2) * (elapsedMs - f.t3) / (f.t4 - f.t3)
+                    : f.a3;
+        }
+        // ASS alpha: 0 is opaque, 255 is transparent.
+        return qBound(0, 255 - qBound(0, alpha, 255), 255);
+    }
+
+    int opacity = 255;
+    if (layout.fade.inMs > 0 && elapsedUs < qint64(layout.fade.inMs) * 1000)
+        opacity = int(elapsedUs * 255 / (qint64(layout.fade.inMs) * 1000));
+    if (layout.fade.outMs > 0 &&
+        remainingUs < qint64(layout.fade.outMs) * 1000) {
+        const int out = int(remainingUs * 255 / (qint64(layout.fade.outMs) * 1000));
+        opacity = qMin(opacity, out);
+    }
+    return qBound(0, opacity, 255);
 }
 
 void SubtitleParser::sortCues(QVector<SubtitleCue> *cues)

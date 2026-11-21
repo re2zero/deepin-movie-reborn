@@ -713,10 +713,12 @@ void UcodecProxy::updateSubtitleWidget(qint64 positionUs)
         return;
     const qint64 delayed = qMax<qint64>(0, positionUs + qint64(m_subDelaySecs * 1000000.0));
     media::SubtitleCue cue;
-    if (subtitleAt(delayed, &cue))
+    if (subtitleAt(delayed, &cue)) {
+        cue.layout.opacity = cue.opacityAt(delayed);
         m_gl->setSubtitleText(cue.text, cue.alignment, cue.runs, cue.layout);
-    else
+    } else {
         m_gl->setSubtitleText(QString(), 2);
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -1125,6 +1127,7 @@ QImage UcodecProxy::screenshotImage(bool withSubtitles)
     const qint64 pos = currentPositionUs() + qint64(m_subDelaySecs * 1000000.0);
     if (!subtitleAt(pos, &cue) || cue.text.isEmpty())
         return image;
+    cue.layout.opacity = cue.opacityAt(pos);
 
     QPainter painter(&image);
     painter.setRenderHint(QPainter::Antialiasing, true);
