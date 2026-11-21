@@ -142,14 +142,16 @@ void UcodecGLWidget::setRoundedClip(bool rounded)
 }
 
 void UcodecGLWidget::setSubtitleText(const QString &text, int alignment,
-                                     const QVector<media::SubtitleStyleRun> &runs)
+                                     const QVector<media::SubtitleStyleRun> &runs,
+                                     const media::SubtitleLayout &layout)
 {
     if (m_subtitleText == text && m_subtitleAlignment == alignment &&
-        m_subtitleRuns == runs)
+        m_subtitleRuns == runs && m_subtitleLayout == layout)
         return;
     m_subtitleText = text;
     m_subtitleRuns = runs;
     m_subtitleAlignment = alignment;
+    m_subtitleLayout = layout;
     update();
 }
 
@@ -388,24 +390,35 @@ void UcodecGLWidget::drawSubtitle()
     QFont font = m_subtitleFont;
     font.setPixelSize(m_subtitleSize);
     paintSubtitle(painter, m_subtitleText, m_subtitleRuns, size(), font,
-                  m_subtitleAlignment, m_subtitleColor);
+                  m_subtitleAlignment, m_subtitleColor, m_subtitleLayout);
 }
 
 void UcodecGLWidget::paintSubtitle(QPainter &painter, const QString &text,
                                    const QVector<media::SubtitleStyleRun> &runs,
                                    const QSize &canvas, const QFont &font,
-                                   int alignment, const QColor &defaultColor)
+                                   int alignment, const QColor &defaultColor,
+                                   const media::SubtitleLayout &layout)
 {
     if (text.isEmpty() || !canvas.isValid())
         return;
-    const QFontMetrics baseMetrics(font);
-    const int maxWidth = int(canvas.width() * 0.9);
+
+    const double scaleX = layout.playResX > 0
+            ? double(canvas.width()) / double(layout.playResX) : 0.0;
+    const double scaleY = layout.playResY > 0
+            ? double(canvas.height()) / double(layout.playResY) : 0.0;
+
+    QFont baseFont = font;
+    if (layout.fontSize > 0 && scaleY > 0.0)
+        baseFont.setPixelSize(qMax(8, qRound(double(layout.fontSize) * scaleY)));
+    const QFontMetrics baseMetrics(baseFont);
 
     auto styledFont = [&](const media::SubtitleStyleRun *run) {
-        QFont styled = font;
+        QFont styled = baseFont;
         if (run) {
             styled.setBold(run->bold);
             styled.setItalic(run->italic);
+            if (run->fontSize > 0 && scaleY > 0.0)
+                styled.setPixelSize(qMax(8, qRound(double(run->fontSize) * scaleY)));
         }
         return styled;
     };
@@ -421,17 +434,33 @@ void UcodecGLWidget::paintSubtitle(QPainter &painter, const QString &text,
             if (to <= from)
                 continue;
             if (from > cursor)
-                total += QFontMetrics(styledFont(nullptr))
-                                 .horizontalAdvance(text.mid(cursor, from - cursor));
+                total += baseMetrics.horizontalAdvance(text.mid(cursor, from - cursor));
             total += QFontMetrics(styledFont(&run))
                              .horizontalAdvance(text.mid(from, to - from));
             cursor = to;
         }
         if (cursor < end)
-            total += QFontMetrics(styledFont(nullptr))
-                             .horizontalAdvance(text.mid(cursor, end - cursor));
+            total += baseMetrics.horizontalAdvance(text.mid(cursor, end - cursor));
         return total;
     };
+
+    int marginL = qMax(12, int(canvas.width() * 0.04));
+    int marginR = marginL;
+    int marginV = qMax(12, int(canvas.height() * 0.04));
+    if (layout.marginL > 0 && scaleX > 0.0)
+        marginL = qRound(double(layout.marginL) * scaleX);
+    if (layout.marginR > 0 && scaleX > 0.0)
+        marginR = qRound(double(layout.marginR) * scaleX);
+    if (layout.marginV > 0 && scaleY > 0.0)
+        marginV = qRound(double(layout.marginV) * scaleY);
+    marginL = qMin(marginL, canvas.width() / 3);
+    marginR = qMin(marginR, canvas.width() / 3);
+    marginV = qMin(marginV, canvas.height() / 2);
+
+    // \pos subtitles can sit anywhere; only keep a small wrap margin.
+    const int wrapL = layout.hasPosition ? int(canvas.width() * 0.05) : marginL;
+    const int wrapR = layout.hasPosition ? int(canvas.width() * 0.05) : marginR;
+    const int maxWidth = qMax(1, canvas.width() - wrapL - wrapR);
 
     // Wrap by character so CJK text and styled runs are preserved; Latin text
     // prefers the last space on the line.
@@ -485,35 +514,79 @@ void UcodecGLWidget::paintSubtitle(QPainter &painter, const QString &text,
     if (lines.isEmpty())
         return;
 
-    const int lineHeight = baseMetrics.lineSpacing();
-    const int totalHeight = lineHeight * lines.size();
-    const int margin = qMax(12, int(canvas.height() * 0.04));
-    int baselineY = 0;
+    struct LineMetrics {
+        int ascent = 0;
+        int height = 0;
+    };
+    QVector<LineMetrics> lineMetrics;
+    lineMetrics.reserve(lines.size());
+    int totalHeight = 0;
+    for (const Line &line : lines) {
+        LineMetrics metrics;
+        metrics.ascent = baseMetrics.ascent();
+        metrics.height = baseMetrics.lineSpacing();
+        for (const media::SubtitleStyleRun &run : runs) {
+            const int from = qMax(line.start, run.start);
+            const int to = qMin(line.end, run.start + run.length);
+            if (to <= from)
+                continue;
+            const QFontMetrics fm(styledFont(&run));
+            metrics.ascent = qMax(metrics.ascent, fm.ascent());
+            metrics.height = qMax(metrics.height, fm.lineSpacing());
+        }
+        lineMetrics.append(metrics);
+        totalHeight += metrics.height;
+    }
+
     const int alignV = (alignment - 1) / 3; // 0 bottom, 1 middle, 2 top
-    if (alignV == 0)
-        baselineY = canvas.height() - margin - totalHeight + baseMetrics.ascent();
-    else if (alignV == 1)
-        baselineY = (canvas.height() - totalHeight) / 2 + baseMetrics.ascent();
-    else
-        baselineY = margin + baseMetrics.ascent();
-
     const int alignH = (alignment - 1) % 3; // 0 left, 1 center, 2 right
-    QPen outline(QColor(0, 0, 0, 220));
-    outline.setWidthF(qMax(2.0, font.pixelSize() / 12.0));
+    int anchorX = 0;
+    int boxTop = 0;
+    if (layout.hasPosition && layout.playResX > 0 && layout.playResY > 0) {
+        anchorX = qRound(layout.posX * double(canvas.width()) / layout.playResX);
+        const int anchorY =
+                qRound(layout.posY * double(canvas.height()) / layout.playResY);
+        if (alignV == 0)
+            boxTop = anchorY - totalHeight;
+        else if (alignV == 1)
+            boxTop = anchorY - totalHeight / 2;
+        else
+            boxTop = anchorY;
+    } else {
+        if (alignV == 0)
+            boxTop = canvas.height() - marginV - totalHeight;
+        else if (alignV == 1)
+            boxTop = (canvas.height() - totalHeight) / 2;
+        else
+            boxTop = marginV;
+    }
 
+    QPen outline(QColor(0, 0, 0, 220));
+
+    int lineTop = boxTop;
     for (int i = 0; i < lines.size(); ++i) {
         const Line &line = lines[i];
+        const LineMetrics metrics = lineMetrics.at(i);
+        const int y = lineTop + metrics.ascent;
+        lineTop += metrics.height;
         if (line.end <= line.start)
             continue;
-        int x = 0;
         const int lineWidth = rangeWidth(line.start, line.end);
-        if (alignH == 0)
-            x = margin;
-        else if (alignH == 2)
-            x = canvas.width() - margin - lineWidth;
-        else
+        int x = 0;
+        if (layout.hasPosition) {
+            if (alignH == 0)
+                x = anchorX;
+            else if (alignH == 2)
+                x = anchorX - lineWidth;
+            else
+                x = anchorX - lineWidth / 2;
+        } else if (alignH == 0) {
+            x = marginL;
+        } else if (alignH == 2) {
+            x = canvas.width() - marginR - lineWidth;
+        } else {
             x = (canvas.width() - lineWidth) / 2;
-        const int y = baselineY + i * lineHeight;
+        }
 
         int cursor = line.start;
         auto drawRange = [&](int from, int to, const QFont &drawFont, const QColor &color) {
@@ -521,7 +594,9 @@ void UcodecGLWidget::paintSubtitle(QPainter &painter, const QString &text,
                 return;
             QPainterPath path;
             path.addText(QPointF(x, y), drawFont, text.mid(from, to - from));
-            painter.strokePath(path, outline);
+            QPen pen = outline;
+            pen.setWidthF(qMax(2.0, drawFont.pixelSize() / 12.0));
+            painter.strokePath(path, pen);
             painter.fillPath(path, QBrush(color));
             x += QFontMetrics(drawFont).horizontalAdvance(text.mid(from, to - from));
         };

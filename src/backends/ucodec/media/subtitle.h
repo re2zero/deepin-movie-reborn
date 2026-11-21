@@ -19,12 +19,37 @@ struct SubtitleStyleRun {
     bool italic = false;
     bool hasColor = false;
     quint32 color = 0;  // 0xRRGGBB
+    int fontSize = 0;   // ASS script pixels; 0 = cue/global default
 
     bool operator==(const SubtitleStyleRun &other) const
     {
         return start == other.start && length == other.length &&
                bold == other.bold && italic == other.italic &&
-               hasColor == other.hasColor && color == other.color;
+               hasColor == other.hasColor && color == other.color &&
+               fontSize == other.fontSize;
+    }
+};
+
+// Layout information carried by ASS cues. Sizes and coordinates are in script
+// pixels (PlayResX/PlayResY) and get scaled to the render canvas.
+struct SubtitleLayout {
+    int playResX = 0;
+    int playResY = 0;
+    int marginL = 0;
+    int marginR = 0;
+    int marginV = 0;
+    int fontSize = 0;
+    bool hasPosition = false;
+    double posX = 0.0;
+    double posY = 0.0;
+
+    bool operator==(const SubtitleLayout &other) const
+    {
+        return playResX == other.playResX && playResY == other.playResY &&
+               marginL == other.marginL && marginR == other.marginR &&
+               marginV == other.marginV && fontSize == other.fontSize &&
+               hasPosition == other.hasPosition && posX == other.posX &&
+               posY == other.posY;
     }
 };
 
@@ -33,7 +58,7 @@ struct SubtitleCue {
     qint64 endUs = 0;
     QString text;
     int alignment = 2; // ASS numpad alignment (2 = bottom center)
-    int marginV = 0;
+    SubtitleLayout layout;
     QVector<SubtitleStyleRun> runs;
 };
 
@@ -51,9 +76,11 @@ public:
     static bool parseSubViewer(const QString &text, QVector<SubtitleCue> *cues);
 
     // Embedded Matroska/MP4 text packet (S_TEXT/UTF8, S_TEXT/ASS, tx3g).
+    // assHeader is the Matroska CodecPrivate block for ASS/SSA tracks.
     static SubtitleCue makePacketCue(const QByteArray &payload, const QString &format,
                                      qint64 ptsUs, qint64 durationUs,
-                                     const QString &codepage = QStringLiteral("auto"));
+                                     const QString &codepage = QStringLiteral("auto"),
+                                     const QByteArray &assHeader = QByteArray());
 
     static QString decodeBytes(const QByteArray &raw, const QString &codepage = QStringLiteral("auto"));
     static void sortCues(QVector<SubtitleCue> *cues);

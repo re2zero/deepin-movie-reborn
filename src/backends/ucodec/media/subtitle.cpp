@@ -6,6 +6,7 @@
 
 #include <QFile>
 #include <QFileInfo>
+#include <QMap>
 #include <QRegularExpression>
 #include <QtGlobal>
 #if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
@@ -64,20 +65,59 @@ inline bool isHexDigit(QChar c)
     return (u >= '0' && u <= '9') || (u >= 'a' && u <= 'f') || (u >= 'A' && u <= 'F');
 }
 
-QString stripAssTags(const QString &text, int *alignment,
-                     QVector<SubtitleStyleRun> *runs = nullptr)
-{
-    struct AssStyle {
-        bool bold = false;
-        bool italic = false;
-        bool hasColor = false;
-        quint32 color = 0;
-    } style;
+struct AssStyleInfo {
+    bool bold = false;
+    bool italic = false;
+    bool hasColor = false;
+    quint32 color = 0;
+    int fontSize = 0;
+    int alignment = 2;
+    int marginL = 0;
+    int marginR = 0;
+    int marginV = 0;
+};
 
-    auto sameStyle = [](const SubtitleStyleRun &run, const AssStyle &s) {
+bool parseAssColor(const QString &value, quint32 *rgb)
+{
+    if (!rgb)
+        return false;
+    QString v = value.trimmed();
+    v.remove(QLatin1Char('&'));
+    v.remove(QLatin1Char(' '));
+    if (v.isEmpty())
+        return false;
+    bool ok = false;
+    uint color = 0;
+    if (v.startsWith(QLatin1String("H"), Qt::CaseInsensitive)) {
+        color = v.mid(1).toUInt(&ok, 16);
+    } else if (v.startsWith(QLatin1String("0x"), Qt::CaseInsensitive)) {
+        color = v.mid(2).toUInt(&ok, 16);
+    } else {
+        color = v.toUInt(&ok, 10);
+        if (!ok)
+            color = v.toUInt(&ok, 16);
+    }
+    if (!ok)
+        return false;
+    // ASS colours are &HAABBGGRR; keep RGB.
+    *rgb = ((color & 0xFFu) << 16) | (color & 0xFF00u) | ((color >> 16) & 0xFFu);
+    return true;
+}
+
+QString stripAssTags(const QString &text, int *alignment,
+                     QVector<SubtitleStyleRun> *runs = nullptr,
+                     const AssStyleInfo *baseStyle = nullptr,
+                     SubtitleLayout *layout = nullptr)
+{
+    AssStyleInfo style;
+    if (baseStyle)
+        style = *baseStyle;
+
+    auto sameStyle = [](const SubtitleStyleRun &run, const AssStyleInfo &s) {
         return run.bold == s.bold && run.italic == s.italic &&
                run.hasColor == s.hasColor &&
-               (!s.hasColor || run.color == s.color);
+               (!s.hasColor || run.color == s.color) &&
+               run.fontSize == s.fontSize;
     };
 
     QString result;
@@ -94,6 +134,7 @@ QString stripAssTags(const QString &text, int *alignment,
                 run.italic = style.italic;
                 run.hasColor = style.hasColor;
                 run.color = style.color;
+                run.fontSize = style.fontSize;
                 runs->append(run);
             }
             runs->last().length = result.size() + 1 - runs->last().start;
@@ -150,10 +191,7 @@ QString stripAssTags(const QString &text, int *alignment,
             parseToggle(QLatin1String("\\i"), &style.italic);
 
             if (tag.contains(QLatin1String("\\r"))) {
-                style.bold = false;
-                style.italic = false;
-                style.hasColor = false;
-                style.color = 0;
+                style = baseStyle ? *baseStyle : AssStyleInfo();
             }
 
             auto parseColor = [&](const QLatin1String &name) -> bool {
@@ -185,6 +223,57 @@ QString stripAssTags(const QString &text, int *alignment,
             };
             if (!parseColor(QLatin1String("\\1c")))
                 parseColor(QLatin1String("\\c"));
+
+            // \fsN changes the font size in script pixels; \fs+N and \fs-N
+            // are relative to the current style size.
+            int fs = tag.indexOf(QLatin1String("\\fs"));
+            while (fs >= 0) {
+                int q = fs + 3;
+                bool relative = false;
+                int sign = 1;
+                if (q < tag.size() && (tag.at(q) == QLatin1Char('+') ||
+                                       tag.at(q) == QLatin1Char('-'))) {
+                    relative = true;
+                    if (tag.at(q) == QLatin1Char('-'))
+                        sign = -1;
+                    ++q;
+                }
+                int value = 0;
+                int digits = 0;
+                while (q < tag.size() && tag.at(q).isDigit()) {
+                    value = value * 10 + tag.at(q).digitValue();
+                    ++q;
+                    ++digits;
+                }
+                if (digits > 0) {
+                    style.fontSize = relative ? qMax(0, style.fontSize + sign * value)
+                                              : value;
+                }
+                fs = tag.indexOf(QLatin1String("\\fs"), fs + 3);
+            }
+
+            // \pos(x,y) anchors the text at absolute script coordinates.
+            int posAt = tag.indexOf(QLatin1String("\\pos("));
+            if (posAt < 0)
+                posAt = tag.indexOf(QLatin1String("\\POS("));
+            if (posAt >= 0 && layout) {
+                const int open = tag.indexOf(QLatin1Char('('), posAt);
+                const int close = tag.indexOf(QLatin1Char(')'), open + 1);
+                if (open > posAt && close > open) {
+                    const QStringList xy =
+                            tag.mid(open + 1, close - open - 1).split(QLatin1Char(','));
+                    if (xy.size() >= 2) {
+                        bool okX = false, okY = false;
+                        const double x = xy.at(0).trimmed().toDouble(&okX);
+                        const double y = xy.at(1).trimmed().toDouble(&okY);
+                        if (okX && okY) {
+                            layout->hasPosition = true;
+                            layout->posX = x;
+                            layout->posY = y;
+                        }
+                    }
+                }
+            }
 
             // \pN switches vector drawing mode. The following lines are
             // drawing commands ("m 0 0 l ..."), not subtitle text; skip them
@@ -297,6 +386,186 @@ QString normalizeText(QString text, int *alignment = nullptr)
     text = stripAssTags(text, alignment);
     text = stripHtmlTags(text);
     return decodeEntities(text);
+}
+
+struct AssContext {
+    SubtitleLayout document;
+    QMap<QString, AssStyleInfo> styles;
+};
+
+QStringList assSplitFields(const QString &body, int count)
+{
+    QStringList fields;
+    fields.reserve(count + 1);
+    int pos = 0;
+    for (int i = 0; i < count; ++i) {
+        const int comma = body.indexOf(QLatin1Char(','), pos);
+        if (comma < 0)
+            break;
+        fields.append(body.mid(pos, comma - pos));
+        pos = comma + 1;
+    }
+    fields.append(body.mid(pos));
+    return fields;
+}
+
+QMap<QString, int> assFormatFields(const QString &line)
+{
+    QMap<QString, int> fields;
+    const int colon = line.indexOf(QLatin1Char(':'));
+    if (colon < 0)
+        return fields;
+    const QStringList names = line.mid(colon + 1).split(QLatin1Char(','));
+    for (int i = 0; i < names.size(); ++i) {
+        const QString name = names.at(i).trimmed().toLower();
+        if (!name.isEmpty())
+            fields.insert(name, i);
+    }
+    return fields;
+}
+
+AssStyleInfo assStyleForName(const AssContext &ctx, const QString &name)
+{
+    auto it = ctx.styles.constFind(name);
+    if (it != ctx.styles.constEnd())
+        return it.value();
+    if (!name.isEmpty()) {
+        for (auto i = ctx.styles.constBegin(); i != ctx.styles.constEnd(); ++i) {
+            if (i.key().compare(name, Qt::CaseInsensitive) == 0)
+                return i.value();
+        }
+    }
+    return AssStyleInfo();
+}
+
+void parseAssHeader(const QString &text, AssContext *ctx)
+{
+    if (!ctx)
+        return;
+    enum Section { None, ScriptInfo, Styles };
+    Section section = None;
+    QMap<QString, int> styleFormat;
+    const QStringList lines = text.split(QRegularExpression(QStringLiteral("\\r?\\n")));
+
+    for (const QString &rawLine : lines) {
+        const QString line = rawLine.trimmed();
+        if (line.startsWith(QLatin1Char('['))) {
+            const QString lower = line.toLower();
+            section = lower == QLatin1String("[script info]")
+                    ? ScriptInfo
+                    : lower.contains(QLatin1String("styles")) ? Styles : None;
+            continue;
+        }
+        if (section == ScriptInfo) {
+            const int colon = line.indexOf(QLatin1Char(':'));
+            if (colon <= 0)
+                continue;
+            const QString key = line.left(colon).trimmed().toLower();
+            const QString value = line.mid(colon + 1).trimmed();
+            if (key == QLatin1String("playresx"))
+                ctx->document.playResX = qMax(0, value.toInt());
+            else if (key == QLatin1String("playresy"))
+                ctx->document.playResY = qMax(0, value.toInt());
+        } else if (section == Styles) {
+            if (line.startsWith(QLatin1String("Format:"), Qt::CaseInsensitive)) {
+                styleFormat = assFormatFields(line);
+            } else if (line.startsWith(QLatin1String("Style:"), Qt::CaseInsensitive) &&
+                       !styleFormat.isEmpty()) {
+                const QStringList fields =
+                        assSplitFields(line.mid(6), styleFormat.size() - 1);
+                auto value = [&](const char *name) -> QString {
+                    const int index = styleFormat.value(QString::fromLatin1(name), -1);
+                    return index >= 0 && index < fields.size()
+                            ? fields.at(index).trimmed() : QString();
+                };
+                AssStyleInfo style;
+                style.fontSize = qBound(0, value("fontsize").toInt(), 1000);
+                style.bold = value("bold").toInt() != 0;
+                style.italic = value("italic").toInt() != 0;
+                quint32 rgb = 0;
+                if (parseAssColor(value("primarycolour"), &rgb)) {
+                    style.hasColor = true;
+                    style.color = rgb;
+                }
+                const int alignment = value("alignment").toInt();
+                if (alignment >= 1 && alignment <= 9)
+                    style.alignment = alignment;
+                style.marginL = qMax(0, value("marginl").toInt());
+                style.marginR = qMax(0, value("marginr").toInt());
+                style.marginV = qMax(0, value("marginv").toInt());
+                const QString name = value("name");
+                if (!name.isEmpty())
+                    ctx->styles.insert(name, style);
+            }
+        }
+    }
+    // ASS defaults to a 384x288 script canvas when PlayRes is absent.
+    if (ctx->document.playResX <= 0 || ctx->document.playResY <= 0) {
+        ctx->document.playResX = 384;
+        ctx->document.playResY = 288;
+    }
+}
+
+struct AssDialogueFormat {
+    int start = -1;
+    int end = -1;
+    int text = -1;
+    int style = -1;
+    int marginL = -1;
+    int marginR = -1;
+    int marginV = -1;
+};
+
+AssDialogueFormat assDialogueFormat(const QString &line)
+{
+    AssDialogueFormat fmt;
+    const QMap<QString, int> fields = assFormatFields(line);
+    fmt.start = fields.value(QStringLiteral("start"), -1);
+    fmt.end = fields.value(QStringLiteral("end"), -1);
+    fmt.text = fields.value(QStringLiteral("text"), -1);
+    fmt.style = fields.value(QStringLiteral("style"), -1);
+    fmt.marginL = fields.value(QStringLiteral("marginl"), -1);
+    fmt.marginR = fields.value(QStringLiteral("marginr"), -1);
+    fmt.marginV = fields.value(QStringLiteral("marginv"), -1);
+    return fmt;
+}
+
+bool parseAssDialogueLine(const QString &body, const AssDialogueFormat &fmt,
+                          const AssContext &ctx, SubtitleCue *cue)
+{
+    if (!cue || fmt.text < 0)
+        return false;
+    const QStringList fields = assSplitFields(body, fmt.text);
+    if (fields.size() <= fmt.text)
+        return false;
+    if (fmt.start >= 0 && fmt.end >= 0) {
+        if (fmt.start >= fields.size() || fmt.end >= fields.size())
+            return false;
+        cue->startUs = parseAssTime(fields.at(fmt.start));
+        cue->endUs = parseAssTime(fields.at(fmt.end));
+    }
+
+    AssStyleInfo style;
+    if (fmt.style >= 0 && fmt.style < fields.size())
+        style = assStyleForName(ctx, fields.at(fmt.style).trimmed());
+
+    cue->alignment = style.alignment;
+    cue->layout = ctx.document;
+    cue->layout.fontSize = style.fontSize;
+    auto margin = [&](int index, int fallback) {
+        if (index < 0 || index >= fields.size())
+            return fallback;
+        bool ok = false;
+        const int value = fields.at(index).trimmed().toInt(&ok);
+        return ok && value > 0 ? value : fallback;
+    };
+    cue->layout.marginL = margin(fmt.marginL, style.marginL);
+    cue->layout.marginR = margin(fmt.marginR, style.marginR);
+    cue->layout.marginV = margin(fmt.marginV, style.marginV);
+
+    cue->text = stripAssTags(decodeEntities(fields.at(fmt.text)), &cue->alignment,
+                             &cue->runs, &style, &cue->layout);
+    return true;
 }
 
 } // namespace
@@ -414,8 +683,11 @@ bool SubtitleParser::parseAss(const QString &text, QVector<SubtitleCue> *cues)
 {
     if (!cues)
         return false;
+    AssContext ctx;
+    parseAssHeader(text, &ctx);
+
     const QStringList lines = text.split(QRegularExpression(QStringLiteral("\\r?\\n")));
-    int startIdx = -1, endIdx = -1, textIdx = -1;
+    AssDialogueFormat fmt;
     bool inEvents = false;
     bool found = false;
 
@@ -427,42 +699,17 @@ bool SubtitleParser::parseAss(const QString &text, QVector<SubtitleCue> *cues)
         }
         if (!inEvents)
             continue;
-        if (line.startsWith(QLatin1String("Format:"), Qt::CaseInsensitive) && startIdx < 0) {
-            const QStringList fields = line.mid(7).split(QLatin1Char(','));
-            for (int i = 0; i < fields.size(); ++i) {
-                const QString f = fields[i].trimmed().toLower();
-                if (f == QLatin1String("start"))
-                    startIdx = i;
-                else if (f == QLatin1String("end"))
-                    endIdx = i;
-                else if (f == QLatin1String("text"))
-                    textIdx = i;
-            }
+        if (line.startsWith(QLatin1String("Format:"), Qt::CaseInsensitive) &&
+            fmt.text < 0) {
+            fmt = assDialogueFormat(line);
             continue;
         }
         if (!line.startsWith(QLatin1String("Dialogue:"), Qt::CaseInsensitive))
             continue;
-        if (startIdx < 0 || endIdx < 0 || textIdx < 0)
-            continue;
-        const QString body = line.mid(9);
-        // Split into at most textIdx+1 fields so commas in the text survive.
-        QStringList fields;
-        int pos = 0;
-        for (int i = 0; i < textIdx; ++i) {
-            const int comma = body.indexOf(QLatin1Char(','), pos);
-            if (comma < 0)
-                break;
-            fields.append(body.mid(pos, comma - pos));
-            pos = comma + 1;
-        }
-        fields.append(body.mid(pos));
-        if (fields.size() <= textIdx || fields.size() <= qMax(startIdx, endIdx))
-            continue;
+
         SubtitleCue cue;
-        cue.startUs = parseAssTime(fields[startIdx]);
-        cue.endUs = parseAssTime(fields[endIdx]);
-        cue.text = stripAssTags(decodeEntities(fields[textIdx]), &cue.alignment,
-                                &cue.runs);
+        if (!parseAssDialogueLine(line.mid(9), fmt, ctx, &cue))
+            continue;
         if (!cue.text.trimmed().isEmpty()) {
             cues->append(cue);
             found = true;
@@ -660,7 +907,8 @@ bool SubtitleParser::parseSubViewer(const QString &text, QVector<SubtitleCue> *c
 
 SubtitleCue SubtitleParser::makePacketCue(const QByteArray &payload, const QString &format,
                                           qint64 ptsUs, qint64 durationUs,
-                                          const QString &codepage)
+                                          const QString &codepage,
+                                          const QByteArray &assHeader)
 {
     SubtitleCue cue;
     cue.startUs = ptsUs;
@@ -685,16 +933,18 @@ SubtitleCue SubtitleParser::makePacketCue(const QByteArray &payload, const QStri
     if (fmt == QLatin1String("ass") || fmt == QLatin1String("ssa")) {
         // Matroska ASS packets carry the Dialogue fields without the
         // "Dialogue:" prefix: ReadOrder, Layer, Style, Name, MarginL,
-        // MarginR, MarginV, Effect, Text.
-        int commas = 0;
-        int pos = 0;
-        for (; pos < text.size() && commas < 8; ++pos) {
-            if (text.at(pos) == QLatin1Char(','))
-                ++commas;
-        }
-        if (commas >= 8)
-            text = text.mid(pos);
-        cue.text = stripAssTags(decodeEntities(text), &cue.alignment, &cue.runs);
+        // MarginR, MarginV, Effect, Text. The style table and PlayRes come
+        // from CodecPrivate.
+        AssContext ctx;
+        parseAssHeader(assHeader.isEmpty() ? QString() : decodeBytes(assHeader), &ctx);
+        AssDialogueFormat fields;
+        fields.style = 2;
+        fields.marginL = 4;
+        fields.marginR = 5;
+        fields.marginV = 6;
+        fields.text = 8;
+        if (!parseAssDialogueLine(text, fields, ctx, &cue))
+            cue.text = stripAssTags(decodeEntities(text), &cue.alignment, &cue.runs);
     } else {
         cue.text = normalizeText(text);
     }

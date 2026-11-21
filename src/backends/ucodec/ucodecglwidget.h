@@ -48,14 +48,16 @@ public:
     bool playing() const { return m_playing; }
 
     void setSubtitleText(const QString &text, int alignment = 2,
-                         const QVector<media::SubtitleStyleRun> &runs = {});
+                         const QVector<media::SubtitleStyleRun> &runs = {},
+                         const media::SubtitleLayout &layout = {});
     void setSubtitleStyle(const QString &fontFamily, int pixelSize, const QColor &color);
 
     // Shared by the on-screen renderer and screenshot export.
     static void paintSubtitle(QPainter &painter, const QString &text,
                               const QVector<media::SubtitleStyleRun> &runs,
                               const QSize &canvas, const QFont &font,
-                              int alignment, const QColor &defaultColor);
+                              int alignment, const QColor &defaultColor,
+                              const media::SubtitleLayout &layout = {});
 
 protected:
     void initializeGL() override;
@@ -85,6 +87,7 @@ private:
     bool m_playing = false;
     QString m_subtitleText;
     QVector<media::SubtitleStyleRun> m_subtitleRuns;
+    media::SubtitleLayout m_subtitleLayout;
     int m_subtitleAlignment = 2;
     QFont m_subtitleFont;
     int m_subtitleSize = 28;

@@ -163,8 +163,7 @@ private:
     void displayFrame(const media::VideoFrame &frame);
     void presentPausedFrames();
     void updateSubtitleWidget(qint64 positionUs);
-    bool subtitleAt(qint64 positionUs, QString *text, int *alignment,
-                    QVector<media::SubtitleStyleRun> *runs = nullptr) const;
+    bool subtitleAt(qint64 positionUs, media::SubtitleCue *cue) const;
     QImage screenshotImage(bool withSubtitles);
 
     void applyAudioSettings();

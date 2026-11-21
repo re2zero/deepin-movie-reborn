@@ -127,6 +127,7 @@ private slots:
     void elementaryAudioDemuxers();
     void rawVideoDemuxers();
     void subtitleFormats();
+    void assLayout();
 };
 
 void TestUcodecMedia::mixerBypassKeepsFrameCount()
@@ -561,6 +562,99 @@ void TestUcodecMedia::subtitleFormats()
     QCOMPARE(format, QStringLiteral("vtt"));
     QCOMPARE(cues.size(), 1);
     QCOMPARE(cues.first().startUs, qint64(2000000));
+}
+
+void TestUcodecMedia::assLayout()
+{
+    const QString ass =
+            "[Script Info]\n"
+            "PlayResX: 1280\n"
+            "PlayResY: 720\n"
+            "[V4+ Styles]\n"
+            "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, "
+            "OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, "
+            "ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, "
+            "Alignment, MarginL, MarginR, MarginV, Encoding\n"
+            "Style: Default,Arial,48,&H000000FF,&H000000FF,&H00000000,"
+            "&H00000000,-1,0,0,0,100,100,0,0,1,2,0,8,10,20,30,1\n"
+            "[Events]\n"
+            "Format: Layer, Start, End, Style, Name, MarginL, MarginR, "
+            "MarginV, Effect, Text\n"
+            "Dialogue: 0,0:00:01.00,0:00:03.00,Default,,0,0,0,,Styled\n"
+            "Dialogue: 0,0:00:04.00,0:00:06.00,Default,,100,200,40,,"
+            "{\\pos(640,360)\\fs72}Sign\n"
+            "Dialogue: 0,0:00:07.00,0:00:09.00,Missing,,0,0,0,,{\\an2}Fallback\n"
+            "Dialogue: 0,0:00:10.00,0:00:12.00,Default,,0,0,0,,"
+            "{\\b0}plain{\\r}bold\n"
+            "Dialogue: 0,0:00:13.00,0:00:15.00,Default,,0,0,0,,"
+            "{\\fs+12}Bigger\n";
+
+    QVector<SubtitleCue> cues;
+    QVERIFY(SubtitleParser::parseAss(ass, &cues));
+    QCOMPARE(cues.size(), 5);
+
+    // Style defaults: alignment, colour, bold, size and margins.
+    QCOMPARE(cues[0].text, QStringLiteral("Styled"));
+    QCOMPARE(cues[0].alignment, 8);
+    QCOMPARE(cues[0].layout.playResX, 1280);
+    QCOMPARE(cues[0].layout.playResY, 720);
+    QCOMPARE(cues[0].layout.fontSize, 48);
+    QCOMPARE(cues[0].layout.marginL, 10);
+    QCOMPARE(cues[0].layout.marginR, 20);
+    QCOMPARE(cues[0].layout.marginV, 30);
+    QVERIFY(!cues[0].layout.hasPosition);
+    QVERIFY(!cues[0].runs.isEmpty());
+    QVERIFY(cues[0].runs.first().bold);
+    QVERIFY(cues[0].runs.first().hasColor);
+    QCOMPARE(cues[0].runs.first().color, quint32(0xFF0000));
+    QCOMPARE(cues[0].runs.first().fontSize, 48);
+
+    // Dialogue margins override the style; \pos and \fs are per cue/run.
+    QCOMPARE(cues[1].text, QStringLiteral("Sign"));
+    QVERIFY(cues[1].layout.hasPosition);
+    QCOMPARE(cues[1].layout.posX, 640.0);
+    QCOMPARE(cues[1].layout.posY, 360.0);
+    QCOMPARE(cues[1].layout.marginL, 100);
+    QCOMPARE(cues[1].layout.marginR, 200);
+    QCOMPARE(cues[1].layout.marginV, 40);
+    QCOMPARE(cues[1].runs.first().fontSize, 72);
+
+    // Unknown styles fall back to the neutral defaults.
+    QCOMPARE(cues[2].text, QStringLiteral("Fallback"));
+    QCOMPARE(cues[2].alignment, 2);
+    QCOMPARE(cues[2].layout.fontSize, 0);
+    QCOMPARE(cues[2].layout.marginV, 0);
+    QVERIFY(!cues[2].runs.first().hasColor);
+
+    // \r restores the style (bold) instead of clearing everything.
+    bool plainBold = true, resetBold = false;
+    for (const SubtitleStyleRun &run : cues[3].runs) {
+        const QString part = cues[3].text.mid(run.start, run.length);
+        if (part.contains(QLatin1String("plain")))
+            plainBold = run.bold;
+        if (part.contains(QLatin1String("bold")))
+            resetBold = run.bold;
+    }
+    QVERIFY(!plainBold);
+    QVERIFY(resetBold);
+
+    // Relative \fs is based on the style size.
+    QCOMPARE(cues[4].runs.first().fontSize, 60);
+
+    // Embedded ASS packets use CodecPrivate for PlayRes and styles.
+    const QByteArray header = ass.toUtf8();
+    const SubtitleCue packet = SubtitleParser::makePacketCue(
+            QByteArrayLiteral("0,0,Default,,0,0,0,,{\\pos(960,540)}Packet"),
+            QStringLiteral("ass"), 1000000, 2000000, QStringLiteral("auto"),
+            header);
+    QCOMPARE(packet.startUs, qint64(1000000));
+    QCOMPARE(packet.endUs, qint64(3000000));
+    QCOMPARE(packet.text, QStringLiteral("Packet"));
+    QVERIFY(packet.layout.hasPosition);
+    QCOMPARE(packet.layout.posX, 960.0);
+    QCOMPARE(packet.layout.posY, 540.0);
+    QCOMPARE(packet.layout.playResX, 1280);
+    QCOMPARE(packet.layout.fontSize, 48);
 }
 
 QTEST_GUILESS_MAIN(TestUcodecMedia)

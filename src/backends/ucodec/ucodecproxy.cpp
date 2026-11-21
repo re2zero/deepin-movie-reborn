@@ -652,7 +652,8 @@ void UcodecProxy::handleSubtitlePacket(const media::Packet &packet)
         return;
 
     media::SubtitleCue cue = media::SubtitleParser::makePacketCue(
-            packet.data, format, packet.pts, packet.duration, m_subCodepage);
+            packet.data, format, packet.pts, packet.duration, m_subCodepage,
+            m_subInfo.subtitle.extradata);
     if (cue.text.trimmed().isEmpty())
         return;
     if (cue.endUs <= cue.startUs)
@@ -666,13 +667,10 @@ void UcodecProxy::handleSubtitlePacket(const media::Packet &packet)
     m_embeddedCues.insert(it, cue);
 }
 
-bool UcodecProxy::subtitleAt(qint64 positionUs, QString *text, int *alignment,
-                             QVector<media::SubtitleStyleRun> *runs) const
+bool UcodecProxy::subtitleAt(qint64 positionUs, media::SubtitleCue *cue) const
 {
-    if (!m_subVisible || !text || !alignment)
+    if (!m_subVisible || !cue)
         return false;
-    if (runs)
-        runs->clear();
 
     if (m_activeExternal >= 0 && m_activeExternal < m_externalSubs.size()) {
         const QVector<media::SubtitleCue> &cues = m_externalSubs[m_activeExternal].cues;
@@ -683,10 +681,7 @@ bool UcodecProxy::subtitleAt(qint64 positionUs, QString *text, int *alignment,
         while (it != cues.begin()) {
             --it;
             if (it->endUs > positionUs) {
-                *text = it->text;
-                *alignment = it->alignment;
-                if (runs)
-                    *runs = it->runs;
+                *cue = *it;
                 return true;
             }
             if (positionUs - it->startUs > 10000000)
@@ -703,10 +698,7 @@ bool UcodecProxy::subtitleAt(qint64 positionUs, QString *text, int *alignment,
     while (it != m_embeddedCues.begin()) {
         --it;
         if (it->endUs > positionUs) {
-            *text = it->text;
-            *alignment = it->alignment;
-            if (runs)
-                *runs = it->runs;
+            *cue = *it;
             return true;
         }
         if (positionUs - it->startUs > 10000000)
@@ -720,11 +712,9 @@ void UcodecProxy::updateSubtitleWidget(qint64 positionUs)
     if (!m_gl)
         return;
     const qint64 delayed = qMax<qint64>(0, positionUs + qint64(m_subDelaySecs * 1000000.0));
-    QString text;
-    int alignment = 2;
-    QVector<media::SubtitleStyleRun> runs;
-    if (subtitleAt(delayed, &text, &alignment, &runs))
-        m_gl->setSubtitleText(text, alignment, runs);
+    media::SubtitleCue cue;
+    if (subtitleAt(delayed, &cue))
+        m_gl->setSubtitleText(cue.text, cue.alignment, cue.runs, cue.layout);
     else
         m_gl->setSubtitleText(QString(), 2);
 }
@@ -1131,11 +1121,9 @@ QImage UcodecProxy::screenshotImage(bool withSubtitles)
     if (!withSubtitles || !m_subVisible || image.isNull())
         return image;
 
-    QString text;
-    int alignment = 2;
-    QVector<media::SubtitleStyleRun> runs;
+    media::SubtitleCue cue;
     const qint64 pos = currentPositionUs() + qint64(m_subDelaySecs * 1000000.0);
-    if (!subtitleAt(pos, &text, &alignment, &runs) || text.isEmpty())
+    if (!subtitleAt(pos, &cue) || cue.text.isEmpty())
         return image;
 
     QPainter painter(&image);
@@ -1146,8 +1134,8 @@ QImage UcodecProxy::screenshotImage(bool withSubtitles)
     const int pixelSize = qMax(10, int(double(m_subFontSize) * image.height() / widgetHeight));
     font.setPixelSize(pixelSize);
     font.setBold(true);
-    UcodecGLWidget::paintSubtitle(painter, text, runs, image.size(), font,
-                                  alignment, Qt::white);
+    UcodecGLWidget::paintSubtitle(painter, cue.text, cue.runs, image.size(), font,
+                                  cue.alignment, Qt::white, cue.layout);
     return image;
 }
 
