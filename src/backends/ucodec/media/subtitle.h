@@ -151,6 +151,10 @@ struct SubtitleLayout {
     double shadowX = -1.0;
     double shadowY = -1.0;
     int alpha = 255;           // painter alpha (255 = opaque)
+    int borderStyle = 1;       // ASS BorderStyle: 1 = outline, 3 = opaque box
+    bool hasBackColor = false;
+    quint32 backColor = 0;     // 0xRRGGBB, opaque box fill
+    int backAlpha = 128;       // painter alpha
     bool hasPosition = false;
     double posX = 0.0;
     double posY = 0.0;
@@ -168,6 +172,9 @@ struct SubtitleLayout {
                fontFamily == other.fontFamily &&
                borderWidth == other.borderWidth && shadowX == other.shadowX &&
                shadowY == other.shadowY && alpha == other.alpha &&
+               borderStyle == other.borderStyle &&
+               hasBackColor == other.hasBackColor &&
+               backColor == other.backColor && backAlpha == other.backAlpha &&
                hasPosition == other.hasPosition && posX == other.posX &&
                posY == other.posY && clip == other.clip && move == other.move &&
                fade == other.fade && opacity == other.opacity &&

@@ -846,6 +846,25 @@ void UcodecGLWidget::paintSubtitle(QPainter &painter, const media::SubtitleCue &
             x = (canvas.width() - lineWidth) / 2;
         }
 
+        // BorderStyle 3 draws an opaque box behind each line instead of an
+        // outline around the glyphs.
+        const bool boxMode = layout.borderStyle == 3;
+        if (boxMode && lineWidth > 0) {
+            QColor boxColor(0, 0, 0, 128);
+            if (layout.hasBackColor) {
+                boxColor = QColor::fromRgb(QRgb(layout.backColor | 0xFF000000u));
+                boxColor.setAlpha(qBound(0, layout.backAlpha, 255));
+            }
+            const double pad = layout.borderWidth >= 0
+                    ? layout.borderWidth * scaleY : 2.0 * scaleY;
+            const int padPx = qMax(0, qRound(pad));
+            painter.fillRect(QRectF(x - padPx,
+                                    y - metrics.ascent - padPx,
+                                    lineWidth + 2 * padPx,
+                                    metrics.height + 2 * padPx),
+                             boxColor);
+        }
+
         int cursor = line.start;
         auto drawRange = [&](int from, int to, const media::SubtitleStyleRun *run,
                              const media::SubtitleKaraoke *syllable) {
@@ -895,7 +914,7 @@ void UcodecGLWidget::paintSubtitle(QPainter &painter, const media::SubtitleCue &
             path.addText(QPointF(x, y), drawFont, part);
             if (!glyphTransform.isIdentity())
                 path = glyphTransform.map(path);
-            if (shadowX > 0.0 || shadowY > 0.0) {
+            if (!boxMode && (shadowX > 0.0 || shadowY > 0.0)) {
                 QColor shadowColor(0, 0, 0, 160);
                 if (run && run->hasShadowColor) {
                     shadowColor = QColor::fromRgb(
@@ -910,7 +929,7 @@ void UcodecGLWidget::paintSubtitle(QPainter &painter, const media::SubtitleCue &
                     shadowPath = glyphTransform.map(shadowPath);
                 painter.fillPath(shadowPath, shadowColor);
             }
-            if (border < 0.0 || border > 0.0) {
+            if (!boxMode && (border < 0.0 || border > 0.0)) {
                 QColor outlineColor(0, 0, 0, 220);
                 if (run && run->hasOutlineColor) {
                     outlineColor = QColor::fromRgb(

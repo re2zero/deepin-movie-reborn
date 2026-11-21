@@ -84,6 +84,10 @@ struct AssStyleInfo {
     bool hasShadowColor = false;
     quint32 shadowColor = 0;
     int shadowAlpha = 160;
+    int borderStyle = 1;
+    bool hasBackColor = false;
+    quint32 backColor = 0;
+    int backAlpha = 128;
     double scaleX = 100.0;
     double scaleY = 100.0;
     double rotation = 0.0;
@@ -882,7 +886,13 @@ void parseAssHeader(const QString &text, AssContext *ctx)
                 if (parseAssColor(value("backcolour"), &rgb, &style.shadowAlpha)) {
                     style.hasShadowColor = true;
                     style.shadowColor = rgb;
+                    style.hasBackColor = true;
+                    style.backColor = rgb;
+                    style.backAlpha = style.shadowAlpha;
                 }
+                const int borderStyle = value("borderstyle").toInt();
+                if (borderStyle == 1 || borderStyle == 3)
+                    style.borderStyle = borderStyle;
                 const int alignment = value("alignment").toInt();
                 if (alignment >= 1 && alignment <= 9)
                     style.alignment = alignment;
@@ -971,6 +981,10 @@ bool parseAssDialogueLine(const QString &body, const AssDialogueFormat &fmt,
     cue->layout.marginL = margin(fmt.marginL, style.marginL);
     cue->layout.marginR = margin(fmt.marginR, style.marginR);
     cue->layout.marginV = margin(fmt.marginV, style.marginV);
+    cue->layout.borderStyle = style.borderStyle;
+    cue->layout.hasBackColor = style.hasBackColor;
+    cue->layout.backColor = style.backColor;
+    cue->layout.backAlpha = style.backAlpha;
     cue->hasSecondaryColor = style.hasSecondaryColor;
     cue->secondaryColor = style.secondaryColor;
 

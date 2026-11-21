@@ -1316,6 +1316,8 @@ void TestUcodecMedia::subtitleStyles()
             "Alignment, MarginL, MarginR, MarginV, Encoding\n"
             "Style: Default,Arial,48,&H00FFFFFF,&H000000FF,&H8000FF00,"
             "&H400000FF,0,0,0,0,120,90,2,15,1,5,3,2,10,20,30,1\n"
+            "Style: Box,Arial,48,&H00FFFFFF,&H000000FF,&H00000000,"
+            "&H80000000,0,0,0,0,100,100,0,0,3,5,3,2,10,20,30,1\n"
             "[Events]\n"
             "Format: Layer, Start, End, Style, Name, MarginL, MarginR, "
             "MarginV, Effect, Text\n"
@@ -1333,11 +1335,12 @@ void TestUcodecMedia::subtitleStyles()
             "Dialogue: 0,0:01:00.00,0:01:10.00,Default,,0,0,0,,"
             "{\\fscx150\\fscy80\\frz-45\\fsp6}Transformed\n"
             "Dialogue: 0,0:01:10.00,0:01:20.00,Default,,0,0,0,,"
-            "{\\3c&H0000FF&\\4c&HFF0000&\\3a&H20&\\4a&H10&}Colors\n";
+            "{\\3c&H0000FF&\\4c&HFF0000&\\3a&H20&\\4a&H10&}Colors\n"
+            "Dialogue: 0,0:01:20.00,0:01:30.00,Box,,0,0,0,,Boxed\n";
 
     QVector<SubtitleCue> cues;
     QVERIFY(SubtitleParser::parseAss(ass, &cues));
-    QCOMPARE(cues.size(), 8);
+    QCOMPARE(cues.size(), 9);
 
     // Style fields become cue defaults and base runs.
     QCOMPARE(cues[0].layout.fontFamily, QStringLiteral("Arial"));
@@ -1393,6 +1396,13 @@ void TestUcodecMedia::subtitleStyles()
     QCOMPARE(cues[7].runs.first().outlineAlpha, 223);
     QCOMPARE(cues[7].runs.first().shadowColor, quint32(0x0000FF));
     QCOMPARE(cues[7].runs.first().shadowAlpha, 239);
+
+    // BorderStyle 3 uses the BackColour for an opaque line box.
+    QCOMPARE(cues[0].layout.borderStyle, 1);
+    QCOMPARE(cues[8].layout.borderStyle, 3);
+    QVERIFY(cues[8].layout.hasBackColor);
+    QCOMPARE(cues[8].layout.backColor, quint32(0x000000));
+    QCOMPARE(cues[8].layout.backAlpha, 127);
 }
 
 void TestUcodecMedia::subtitleKaraoke()
