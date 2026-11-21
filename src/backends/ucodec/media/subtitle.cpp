@@ -71,6 +71,11 @@ struct AssStyleInfo {
     bool hasColor = false;
     quint32 color = 0;
     int fontSize = 0;
+    QString fontFamily;
+    double borderWidth = -1.0;
+    double shadowX = 0.0;
+    double shadowY = 0.0;
+    int alpha = 255;
     int alignment = 2;
     int marginL = 0;
     int marginR = 0;
@@ -104,6 +109,32 @@ bool parseAssColor(const QString &value, quint32 *rgb)
     return true;
 }
 
+bool parseAssNumber(const QString &text, int pos, double *value)
+{
+    if (!value || pos < 0 || pos >= text.size())
+        return false;
+    int end = pos;
+    if (text.at(end) == QLatin1Char('+') || text.at(end) == QLatin1Char('-'))
+        ++end;
+    bool digits = false;
+    while (end < text.size() && text.at(end).isDigit()) {
+        digits = true;
+        ++end;
+    }
+    if (end < text.size() && text.at(end) == QLatin1Char('.')) {
+        ++end;
+        while (end < text.size() && text.at(end).isDigit()) {
+            digits = true;
+            ++end;
+        }
+    }
+    if (!digits)
+        return false;
+    bool ok = false;
+    *value = text.mid(pos, end - pos).toDouble(&ok);
+    return ok;
+}
+
 QString stripAssTags(const QString &text, int *alignment,
                      QVector<SubtitleStyleRun> *runs = nullptr,
                      const AssStyleInfo *baseStyle = nullptr,
@@ -118,7 +149,9 @@ QString stripAssTags(const QString &text, int *alignment,
         return run.bold == s.bold && run.italic == s.italic &&
                run.hasColor == s.hasColor &&
                (!s.hasColor || run.color == s.color) &&
-               run.fontSize == s.fontSize;
+               run.fontSize == s.fontSize && run.fontFamily == s.fontFamily &&
+               run.borderWidth == s.borderWidth && run.shadowX == s.shadowX &&
+               run.shadowY == s.shadowY && run.alpha == s.alpha;
     };
 
     QString result;
@@ -136,6 +169,11 @@ QString stripAssTags(const QString &text, int *alignment,
                 run.hasColor = style.hasColor;
                 run.color = style.color;
                 run.fontSize = style.fontSize;
+                run.fontFamily = style.fontFamily;
+                run.borderWidth = style.borderWidth;
+                run.shadowX = style.shadowX;
+                run.shadowY = style.shadowY;
+                run.alpha = style.alpha;
                 runs->append(run);
             }
             runs->last().length = result.size() + 1 - runs->last().start;
@@ -253,6 +291,73 @@ QString stripAssTags(const QString &text, int *alignment,
                 }
                 fs = lowerTag.indexOf(QLatin1String("\\fs"), fs + 3);
             }
+
+            // \fnName switches the font family; an empty \fn restores the
+            // base style font.
+            const int fnAt = lowerTag.lastIndexOf(QLatin1String("\\fn"));
+            if (fnAt >= 0) {
+                const int next = tag.indexOf(QLatin1Char('\\'), fnAt + 3);
+                style.fontFamily = tag.mid(fnAt + 3, next < 0 ? tag.size() - fnAt - 3
+                                                             : next - fnAt - 3)
+                                           .trimmed();
+                if (style.fontFamily.isEmpty() && baseStyle)
+                    style.fontFamily = baseStyle->fontFamily;
+            }
+
+            // \bordN, \shadN, \xshadN and \yshadN use script pixels.
+            const int bordAt = lowerTag.lastIndexOf(QLatin1String("\\bord"));
+            if (bordAt >= 0) {
+                double width = 0.0;
+                if (parseAssNumber(tag, bordAt + 5, &width))
+                    style.borderWidth = qMax(0.0, width);
+            }
+            const int xshadAt = lowerTag.lastIndexOf(QLatin1String("\\xshad"));
+            if (xshadAt >= 0) {
+                double value = 0.0;
+                if (parseAssNumber(tag, xshadAt + 6, &value))
+                    style.shadowX = qMax(0.0, value);
+            }
+            const int yshadAt = lowerTag.lastIndexOf(QLatin1String("\\yshad"));
+            if (yshadAt >= 0) {
+                double value = 0.0;
+                if (parseAssNumber(tag, yshadAt + 6, &value))
+                    style.shadowY = qMax(0.0, value);
+            }
+            const int shadAt = lowerTag.lastIndexOf(QLatin1String("\\shad"));
+            if (shadAt >= 0) {
+                double value = 0.0;
+                if (parseAssNumber(tag, shadAt + 5, &value))
+                    style.shadowX = style.shadowY = qMax(0.0, value);
+            }
+
+            // \alpha and \1a use ASS alpha (0 = opaque, 255 = transparent).
+            auto parseAlpha = [&](const QLatin1String &name) -> bool {
+                const int pos = lowerTag.lastIndexOf(name);
+                if (pos < 0)
+                    return false;
+                int q = pos + name.size();
+                if (q < tag.size() && tag.at(q) == QLatin1Char('&'))
+                    ++q;
+                if (q >= tag.size() || (tag.at(q) != QLatin1Char('H') &&
+                                        tag.at(q) != QLatin1Char('h')))
+                    return false;
+                ++q;
+                QString hex;
+                while (q < tag.size() && isHexDigit(tag.at(q)) && hex.size() < 2) {
+                    hex.append(tag.at(q));
+                    ++q;
+                }
+                if (hex.isEmpty())
+                    return false;
+                bool ok = false;
+                const int alpha = hex.toInt(&ok, 16);
+                if (!ok)
+                    return false;
+                style.alpha = 255 - qBound(0, alpha, 255);
+                return true;
+            };
+            if (!parseAlpha(QLatin1String("\\alpha")))
+                parseAlpha(QLatin1String("\\1a"));
 
             // \pos(x,y) anchors the text at absolute script coordinates.
             const int posAt = lowerTag.indexOf(QLatin1String("\\pos("));
@@ -420,6 +525,7 @@ QString stripAssTags(const QString &text, int *alignment,
                         drawing->scale = value;
                         drawing->hasColor = style.hasColor;
                         drawing->color = style.color;
+                        drawing->alpha = style.alpha;
                     }
                 }
                 p += 2;
@@ -614,8 +720,16 @@ void parseAssHeader(const QString &text, AssContext *ctx)
                 };
                 AssStyleInfo style;
                 style.fontSize = qBound(0, value("fontsize").toInt(), 1000);
+                style.fontFamily = value("fontname");
                 style.bold = value("bold").toInt() != 0;
                 style.italic = value("italic").toInt() != 0;
+                double number = 0.0;
+                if (parseAssNumber(value("outline"), 0, &number))
+                    style.borderWidth = qMax(0.0, number);
+                if (parseAssNumber(value("shadow"), 0, &number)) {
+                    style.shadowX = qMax(0.0, number);
+                    style.shadowY = style.shadowX;
+                }
                 quint32 rgb = 0;
                 if (parseAssColor(value("primarycolour"), &rgb)) {
                     style.hasColor = true;
@@ -694,6 +808,11 @@ bool parseAssDialogueLine(const QString &body, const AssDialogueFormat &fmt,
     cue->alignment = style.alignment;
     cue->layout = ctx.document;
     cue->layout.fontSize = style.fontSize;
+    cue->layout.fontFamily = style.fontFamily;
+    cue->layout.borderWidth = style.borderWidth;
+    cue->layout.shadowX = style.shadowX;
+    cue->layout.shadowY = style.shadowY;
+    cue->layout.alpha = style.alpha;
     auto margin = [&](int index, int fallback) {
         if (index < 0 || index >= fields.size())
             return fallback;

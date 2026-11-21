@@ -20,13 +20,20 @@ struct SubtitleStyleRun {
     bool hasColor = false;
     quint32 color = 0;  // 0xRRGGBB
     int fontSize = 0;   // ASS script pixels; 0 = cue/global default
+    QString fontFamily;
+    double borderWidth = -1.0; // script pixels; <0 = layout default
+    double shadowX = -1.0;     // script pixels; <0 = layout default
+    double shadowY = -1.0;
+    int alpha = 255;           // painter alpha (255 = opaque)
 
     bool operator==(const SubtitleStyleRun &other) const
     {
         return start == other.start && length == other.length &&
                bold == other.bold && italic == other.italic &&
                hasColor == other.hasColor && color == other.color &&
-               fontSize == other.fontSize;
+               fontSize == other.fontSize && fontFamily == other.fontFamily &&
+               borderWidth == other.borderWidth && shadowX == other.shadowX &&
+               shadowY == other.shadowY && alpha == other.alpha;
     }
 };
 
@@ -99,6 +106,11 @@ struct SubtitleLayout {
     int marginR = 0;
     int marginV = 0;
     int fontSize = 0;
+    QString fontFamily;
+    double borderWidth = -1.0; // script pixels; <0 = renderer default
+    double shadowX = -1.0;
+    double shadowY = -1.0;
+    int alpha = 255;           // painter alpha (255 = opaque)
     bool hasPosition = false;
     double posX = 0.0;
     double posY = 0.0;
@@ -112,6 +124,9 @@ struct SubtitleLayout {
         return playResX == other.playResX && playResY == other.playResY &&
                marginL == other.marginL && marginR == other.marginR &&
                marginV == other.marginV && fontSize == other.fontSize &&
+               fontFamily == other.fontFamily &&
+               borderWidth == other.borderWidth && shadowX == other.shadowX &&
+               shadowY == other.shadowY && alpha == other.alpha &&
                hasPosition == other.hasPosition && posX == other.posX &&
                posY == other.posY && clip == other.clip && move == other.move &&
                fade == other.fade && opacity == other.opacity;
@@ -125,13 +140,15 @@ struct SubtitleDrawing {
     int scale = 1;
     bool hasColor = false;
     quint32 color = 0; // 0xRRGGBB
+    int alpha = 255;   // painter alpha (255 = opaque)
 
     bool isEmpty() const { return commands.trimmed().isEmpty(); }
 
     bool operator==(const SubtitleDrawing &other) const
     {
         return commands == other.commands && scale == other.scale &&
-               hasColor == other.hasColor && color == other.color;
+               hasColor == other.hasColor && color == other.color &&
+               alpha == other.alpha;
     }
 };
 

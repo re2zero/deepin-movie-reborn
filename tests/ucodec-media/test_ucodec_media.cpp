@@ -133,6 +133,7 @@ private slots:
     void subtitleClips();
     void subtitleOverlaps();
     void subtitleDrawings();
+    void subtitleStyles();
 };
 
 void TestUcodecMedia::mixerBypassKeepsFrameCount()
@@ -604,6 +605,10 @@ void TestUcodecMedia::assLayout()
     QCOMPARE(cues[0].layout.playResX, 1280);
     QCOMPARE(cues[0].layout.playResY, 720);
     QCOMPARE(cues[0].layout.fontSize, 48);
+    QCOMPARE(cues[0].layout.fontFamily, QStringLiteral("Arial"));
+    QCOMPARE(cues[0].layout.borderWidth, 2.0);
+    QCOMPARE(cues[0].layout.shadowX, 0.0);
+    QCOMPARE(cues[0].layout.alpha, 255);
     QCOMPARE(cues[0].layout.marginL, 10);
     QCOMPARE(cues[0].layout.marginR, 20);
     QCOMPARE(cues[0].layout.marginV, 30);
@@ -613,6 +618,8 @@ void TestUcodecMedia::assLayout()
     QVERIFY(cues[0].runs.first().hasColor);
     QCOMPARE(cues[0].runs.first().color, quint32(0xFF0000));
     QCOMPARE(cues[0].runs.first().fontSize, 48);
+    QCOMPARE(cues[0].runs.first().fontFamily, QStringLiteral("Arial"));
+    QCOMPARE(cues[0].runs.first().borderWidth, 2.0);
 
     // Dialogue margins override the style; \pos and \fs are per cue/run.
     QCOMPARE(cues[1].text, QStringLiteral("Sign"));
@@ -915,6 +922,71 @@ void TestUcodecMedia::subtitleDrawings()
     QCOMPARE(active.size(), 1);
     QVERIFY(active.first().text.isEmpty());
     QVERIFY(!active.first().drawing.isEmpty());
+}
+
+void TestUcodecMedia::subtitleStyles()
+{
+    const QString ass =
+            "[Script Info]\n"
+            "PlayResX: 1280\n"
+            "PlayResY: 720\n"
+            "[V4+ Styles]\n"
+            "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, "
+            "OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, "
+            "ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, "
+            "Alignment, MarginL, MarginR, MarginV, Encoding\n"
+            "Style: Default,Arial,48,&H00FFFFFF,&H000000FF,&H00000000,"
+            "&H00000000,0,0,0,0,100,100,0,0,1,5,3,2,10,20,30,1\n"
+            "[Events]\n"
+            "Format: Layer, Start, End, Style, Name, MarginL, MarginR, "
+            "MarginV, Effect, Text\n"
+            "Dialogue: 0,0:00:00.00,0:00:10.00,Default,,0,0,0,,Base\n"
+            "Dialogue: 0,0:00:10.00,0:00:20.00,Default,,0,0,0,,"
+            "{\\bord8\\shad4\\fnDejaVu Serif\\1a&H80&\\fs60}Styled\n"
+            "Dialogue: 0,0:00:20.00,0:00:30.00,Default,,0,0,0,,"
+            "{\\bord0\\shad0}Plain\n"
+            "Dialogue: 0,0:00:30.00,0:00:40.00,Default,,0,0,0,,"
+            "{\\alpha&HFF&\\fn}Reset\n"
+            "Dialogue: 0,0:00:40.00,0:00:50.00,Default,,0,0,0,,"
+            "{\\xshad5\\yshad2}Offsets\n"
+            "Dialogue: 0,0:00:50.00,0:01:00.00,Default,,0,0,0,,"
+            "a{\\bord9}b\n";
+
+    QVector<SubtitleCue> cues;
+    QVERIFY(SubtitleParser::parseAss(ass, &cues));
+    QCOMPARE(cues.size(), 6);
+
+    // Style fields become cue defaults and base runs.
+    QCOMPARE(cues[0].layout.fontFamily, QStringLiteral("Arial"));
+    QCOMPARE(cues[0].layout.borderWidth, 5.0);
+    QCOMPARE(cues[0].layout.shadowX, 3.0);
+    QCOMPARE(cues[0].layout.shadowY, 3.0);
+    QCOMPARE(cues[0].layout.alpha, 255);
+    QCOMPARE(cues[0].runs.first().fontFamily, QStringLiteral("Arial"));
+
+    // Inline \fn, \bord, \shad and \1a override the style for the run.
+    QCOMPARE(cues[1].runs.first().fontFamily, QStringLiteral("DejaVu Serif"));
+    QCOMPARE(cues[1].runs.first().borderWidth, 8.0);
+    QCOMPARE(cues[1].runs.first().shadowX, 4.0);
+    QCOMPARE(cues[1].runs.first().shadowY, 4.0);
+    QCOMPARE(cues[1].runs.first().alpha, 127);
+    QCOMPARE(cues[1].runs.first().fontSize, 60);
+
+    // Zero disables outline/shadow; \fn without a name resets the family.
+    QCOMPARE(cues[2].runs.first().borderWidth, 0.0);
+    QCOMPARE(cues[2].runs.first().shadowX, 0.0);
+    QCOMPARE(cues[2].runs.first().shadowY, 0.0);
+    QCOMPARE(cues[3].runs.first().fontFamily, QStringLiteral("Arial"));
+    QCOMPARE(cues[3].runs.first().alpha, 0);
+
+    // Independent shadow offsets.
+    QCOMPARE(cues[4].runs.first().shadowX, 5.0);
+    QCOMPARE(cues[4].runs.first().shadowY, 2.0);
+
+    // Style changes split runs and affect only the following text.
+    QCOMPARE(cues[5].runs.size(), 2);
+    QCOMPARE(cues[5].runs.at(0).borderWidth, 5.0);
+    QCOMPARE(cues[5].runs.at(1).borderWidth, 9.0);
 }
 
 QTEST_GUILESS_MAIN(TestUcodecMedia)

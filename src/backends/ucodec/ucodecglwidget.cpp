@@ -562,12 +562,19 @@ void paintDrawing(QPainter &painter, const media::SubtitleDrawing &drawing,
     }
     path.translate(x - bounds.x(), y - bounds.y());
 
-    QPen pen(QColor(0, 0, 0, 220));
-    pen.setWidthF(qMax(1.0, 2.0 * scaleY));
-    painter.setPen(pen);
-    painter.setBrush(drawing.hasColor
-                     ? QColor::fromRgb(QRgb(drawing.color | 0xFF000000u))
-                     : defaultColor);
+    const double border = layout.borderWidth >= 0 ? layout.borderWidth : 2.0;
+    if (border <= 0.0) {
+        painter.setPen(Qt::NoPen);
+    } else {
+        QPen pen(QColor(0, 0, 0, 220));
+        pen.setWidthF(qMax(1.0, border * scaleY));
+        painter.setPen(pen);
+    }
+    QColor fill = drawing.hasColor
+            ? QColor::fromRgb(QRgb(drawing.color | 0xFF000000u))
+            : defaultColor;
+    fill.setAlpha(qBound(0, drawing.alpha, 255));
+    painter.setBrush(fill);
     painter.drawPath(path);
     painter.restore();
 }
@@ -594,6 +601,8 @@ void UcodecGLWidget::paintSubtitle(QPainter &painter, const QString &text,
     applySubtitleClip(painter, canvas, layout, scaleX, scaleY);
 
     QFont baseFont = font;
+    if (!layout.fontFamily.isEmpty())
+        baseFont.setFamily(layout.fontFamily);
     if (layout.fontSize > 0 && scaleY > 0.0)
         baseFont.setPixelSize(qMax(8, qRound(double(layout.fontSize) * scaleY)));
     const QFontMetrics baseMetrics(baseFont);
@@ -603,6 +612,8 @@ void UcodecGLWidget::paintSubtitle(QPainter &painter, const QString &text,
         if (run) {
             styled.setBold(run->bold);
             styled.setItalic(run->italic);
+            if (!run->fontFamily.isEmpty())
+                styled.setFamily(run->fontFamily);
             if (run->fontSize > 0 && scaleY > 0.0)
                 styled.setPixelSize(qMax(8, qRound(double(run->fontSize) * scaleY)));
         }
@@ -777,16 +788,44 @@ void UcodecGLWidget::paintSubtitle(QPainter &painter, const QString &text,
         }
 
         int cursor = line.start;
-        auto drawRange = [&](int from, int to, const QFont &drawFont, const QColor &color) {
+        auto drawRange = [&](int from, int to, const media::SubtitleStyleRun *run) {
             if (to <= from)
                 return;
+            const QFont drawFont = styledFont(run);
+            const int textAlpha = qBound(0, run ? run->alpha : layout.alpha, 255);
+            QColor color = run && run->hasColor
+                    ? QColor::fromRgb(QRgb(run->color | 0xFF000000u))
+                    : defaultColor;
+            color.setAlpha(textAlpha);
+            const double border = run && run->borderWidth >= 0
+                    ? run->borderWidth : layout.borderWidth;
+            double shadowX = run && run->shadowX >= 0 ? run->shadowX : layout.shadowX;
+            double shadowY = run && run->shadowY >= 0 ? run->shadowY : layout.shadowY;
+            if (shadowX < 0.0)
+                shadowX = 0.0;
+            if (shadowY < 0.0)
+                shadowY = 0.0;
+
+            const QString part = text.mid(from, to - from);
             QPainterPath path;
-            path.addText(QPointF(x, y), drawFont, text.mid(from, to - from));
-            QPen pen = outline;
-            pen.setWidthF(qMax(2.0, drawFont.pixelSize() / 12.0));
-            painter.strokePath(path, pen);
+            path.addText(QPointF(x, y), drawFont, part);
+            if (shadowX > 0.0 || shadowY > 0.0) {
+                QPainterPath shadowPath;
+                shadowPath.addText(QPointF(x + shadowX * scaleX,
+                                           y + shadowY * scaleY),
+                                   drawFont, part);
+                painter.fillPath(shadowPath, QColor(0, 0, 0, 160));
+            }
+            if (border < 0.0 || border > 0.0) {
+                QPen pen = outline;
+                pen.setWidthF(border >= 0.0
+                              ? qMax(0.0, border * scaleY)
+                              : qMax(2.0, drawFont.pixelSize() / 12.0));
+                if (pen.widthF() > 0.0)
+                    painter.strokePath(path, pen);
+            }
             painter.fillPath(path, QBrush(color));
-            x += QFontMetrics(drawFont).horizontalAdvance(text.mid(from, to - from));
+            x += QFontMetrics(drawFont).horizontalAdvance(part);
         };
 
         for (const media::SubtitleStyleRun &run : runs) {
@@ -796,14 +835,12 @@ void UcodecGLWidget::paintSubtitle(QPainter &painter, const QString &text,
             if (to <= from)
                 continue;
             if (from > cursor)
-                drawRange(cursor, from, styledFont(nullptr), defaultColor);
-            drawRange(from, to, styledFont(&run),
-                      run.hasColor ? QColor::fromRgb(QRgb(run.color | 0xFF000000u))
-                                   : defaultColor);
+                drawRange(cursor, from, nullptr);
+            drawRange(from, to, &run);
             cursor = to;
         }
         if (cursor < line.end)
-            drawRange(cursor, line.end, styledFont(nullptr), defaultColor);
+            drawRange(cursor, line.end, nullptr);
     }
     painter.restore();
 }
