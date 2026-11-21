@@ -4,7 +4,7 @@
 
 cmake_minimum_required(VERSION 3.10)
 
-find_package(Qt6 QUIET COMPONENTS Core Test)
+find_package(Qt6 QUIET COMPONENTS Core Gui Test)
 if(NOT Qt6_FOUND)
     return()
 endif()
@@ -26,6 +26,7 @@ add_executable(ucodec-media-test
     ${UCODEC_MEDIA_DIR}/flvdemuxer.cpp
     ${UCODEC_MEDIA_DIR}/tsdemuxer.cpp
     ${UCODEC_MEDIA_DIR}/subtitle.cpp
+    ${UCODEC_MEDIA_DIR}/pgsdecoder.cpp
 )
 
 target_include_directories(ucodec-media-test PRIVATE
@@ -34,6 +35,7 @@ target_include_directories(ucodec-media-test PRIVATE
 )
 target_link_libraries(ucodec-media-test PRIVATE
     Qt6::Core
+    Qt6::Gui
     Qt6::Test
     ${SAMPLERATE_LIBRARIES}
 )

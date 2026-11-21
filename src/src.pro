@@ -95,6 +95,7 @@ HEADERS += common/actions.h \
            backends/ucodec/media/mediatypes.h \
            backends/ucodec/media/mkvdemuxer.h \
            backends/ucodec/media/mp4demuxer.h \
+           backends/ucodec/media/pgsdecoder.h \
            backends/ucodec/media/rawvideodemuxer.h \
            backends/ucodec/media/subtitle.h \
            backends/ucodec/media/tsdemuxer.h \
@@ -151,6 +152,7 @@ SOURCES += main.cpp \
            backends/ucodec/media/mediathumbnail.cpp \
            backends/ucodec/media/mkvdemuxer.cpp \
            backends/ucodec/media/mp4demuxer.cpp \
+           backends/ucodec/media/pgsdecoder.cpp \
            backends/ucodec/media/rawvideodemuxer.cpp \
            backends/ucodec/media/subtitle.cpp \
            backends/ucodec/media/tsdemuxer.cpp \

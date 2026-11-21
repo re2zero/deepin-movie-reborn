@@ -53,6 +53,20 @@ bool isTextSubtitleFormat(const QString &format)
            f == QLatin1String("subrip");
 }
 
+bool isPgsSubtitleFormat(const QString &format)
+{
+    const QString f = format.toLower();
+    return f == QLatin1String("pgs") || f == QLatin1String("sup") ||
+           f == QLatin1String("hdmv_pgs") ||
+           f == QLatin1String("hdmv_pgs_subtitle") ||
+           f == QLatin1String("s_hdmv/pgs");
+}
+
+bool isSupportedSubtitleFormat(const QString &format)
+{
+    return isTextSubtitleFormat(format) || isPgsSubtitleFormat(format);
+}
+
 QString trackTitle(const media::StreamInfo &stream, bool subtitle)
 {
     if (!stream.title.trimmed().isEmpty())
@@ -504,6 +518,7 @@ bool UcodecProxy::loadSubtitle(const QFileInfo &fi)
     m_activeExternal = m_externalSubs.size() - 1;
     m_sid = sub.id;
     m_subVisible = true;
+    resetBitmapSubtitles();
 
     updateMovieInfo();
     emit tracksChanged();
@@ -554,6 +569,7 @@ void UcodecProxy::selectSubtitle(int id)
                 m_activeExternal = i;
                 m_sid = id;
                 m_subVisible = true;
+                resetBitmapSubtitles();
                 updateMovieInfo();
                 emit sidChanged();
                 emit tracksChanged();
@@ -572,6 +588,7 @@ void UcodecProxy::selectSubtitle(int id)
         m_sid = -1;
         m_subVisible = false;
         m_activeExternal = -1;
+        resetBitmapSubtitles();
         updateMovieInfo();
         emit sidChanged();
         emit tracksChanged();
@@ -585,7 +602,7 @@ void UcodecProxy::selectSubtitle(int id)
     for (const media::StreamInfo &stream : m_streams) {
         if (stream.type != media::StreamInfo::Subtitle || stream.index != id)
             continue;
-        if (!isTextSubtitleFormat(stream.subtitle.format))
+        if (!isSupportedSubtitleFormat(stream.subtitle.format))
             return;
 
         const bool reselect = (m_subtitleStreamIndex != id);
@@ -594,6 +611,7 @@ void UcodecProxy::selectSubtitle(int id)
         m_activeExternal = -1;
         m_subtitleStreamIndex = id;
         m_subInfo = stream;
+        resetBitmapSubtitles();
         if (m_source)
             reselectStreams();
         updateMovieInfo();
@@ -648,6 +666,24 @@ void UcodecProxy::handleSubtitlePacket(const media::Packet &packet)
     if (m_subtitleStreamIndex < 0)
         return;
     const QString format = m_subInfo.subtitle.format;
+
+    if (isPgsSubtitleFormat(format)) {
+        QMutexLocker lock(&m_pgsMutex);
+        if (!m_pgsDecoder)
+            m_pgsDecoder.reset(new media::PgsDecoder);
+        const QVector<media::PgsFrame> frames =
+                m_pgsDecoder->feed(packet.data, qMax<qint64>(0, packet.pts));
+        for (const media::PgsFrame &frame : frames) {
+            auto it = std::upper_bound(
+                    m_pgsFrames.begin(), m_pgsFrames.end(), frame.ptsUs,
+                    [](qint64 value, const media::PgsFrame &item) {
+                        return value < item.ptsUs;
+                    });
+            m_pgsFrames.insert(it, frame);
+        }
+        return;
+    }
+
     if (!isTextSubtitleFormat(format))
         return;
 
@@ -681,11 +717,49 @@ QVector<media::SubtitleCue> UcodecProxy::activeSubtitles(qint64 positionUs) cons
     return media::SubtitleParser::activeCues(m_embeddedCues, positionUs);
 }
 
+QImage UcodecProxy::activeBitmapFrame(qint64 positionUs)
+{
+    QMutexLocker lock(&m_pgsMutex);
+    int active = -1;
+    for (int i = 0; i < m_pgsFrames.size(); ++i) {
+        if (m_pgsFrames.at(i).ptsUs <= positionUs)
+            active = i;
+        else
+            break;
+    }
+    if (active < 0)
+        return QImage();
+
+    const QImage image = m_pgsFrames.at(active).image;
+    // Keep the active frame and one predecessor; seeking resets the queue, so
+    // older frames are not needed again.
+    if (active > 1)
+        m_pgsFrames.remove(0, active - 1);
+    return image;
+}
+
+void UcodecProxy::resetBitmapSubtitles()
+{
+    QMutexLocker lock(&m_pgsMutex);
+    if (m_pgsDecoder)
+        m_pgsDecoder->reset();
+    m_pgsFrames.clear();
+}
+
 void UcodecProxy::updateSubtitleWidget(qint64 positionUs)
 {
     if (!m_gl)
         return;
     const qint64 delayed = qMax<qint64>(0, positionUs + qint64(m_subDelaySecs * 1000000.0));
+
+    if (m_subVisible && m_activeExternal < 0 &&
+        isPgsSubtitleFormat(m_subInfo.subtitle.format)) {
+        m_gl->setSubtitleCues({});
+        m_gl->setSubtitleImage(activeBitmapFrame(delayed));
+        return;
+    }
+
+    m_gl->setSubtitleImage(QImage());
     QVector<media::SubtitleCue> cues = activeSubtitles(delayed);
     for (media::SubtitleCue &cue : cues)
         cue.layout = cue.layoutAt(delayed);
@@ -1095,6 +1169,16 @@ QImage UcodecProxy::screenshotImage(bool withSubtitles)
         return image;
 
     const qint64 pos = currentPositionUs() + qint64(m_subDelaySecs * 1000000.0);
+    if (m_activeExternal < 0 && isPgsSubtitleFormat(m_subInfo.subtitle.format)) {
+        const QImage bitmap = activeBitmapFrame(pos);
+        if (!bitmap.isNull()) {
+            QPainter painter(&image);
+            painter.setRenderHint(QPainter::SmoothPixmapTransform, true);
+            painter.drawImage(image.rect(), bitmap);
+        }
+        return image;
+    }
+
     QVector<media::SubtitleCue> cues = activeSubtitles(pos);
     if (cues.isEmpty())
         return image;
@@ -1285,7 +1369,7 @@ void UcodecProxy::openMedia()
     for (const media::StreamInfo &stream : m_streams) {
         if (stream.type != media::StreamInfo::Subtitle)
             continue;
-        if (!isTextSubtitleFormat(stream.subtitle.format))
+        if (!isSupportedSubtitleFormat(stream.subtitle.format))
             continue;
         m_subtitleStreamIndex = stream.index;
         m_subInfo = stream;
@@ -1433,6 +1517,7 @@ void UcodecProxy::closeMedia()
         QMutexLocker lock(&m_cueMutex);
         m_embeddedCues.clear();
     }
+    resetBitmapSubtitles();
     m_externalSubs.clear();
     m_activeExternal = -1;
     m_sid = -1;
@@ -1446,6 +1531,7 @@ void UcodecProxy::closeMedia()
     if (m_gl) {
         m_gl->clearFrame();
         m_gl->setSubtitleCues({});
+        m_gl->setSubtitleImage(QImage());
     }
 
     m_durationUs = 0;
@@ -1491,7 +1577,7 @@ void UcodecProxy::updateMovieInfo()
             audio["title"] = trackTitle(stream, false);
             info.audios.append(audio);
         } else if (stream.type == media::StreamInfo::Subtitle) {
-            if (!isTextSubtitleFormat(stream.subtitle.format))
+            if (!isSupportedSubtitleFormat(stream.subtitle.format))
                 continue;
             SubtitleInfo subtitle;
             subtitle["type"] = QStringLiteral("sub");
@@ -1820,6 +1906,7 @@ void UcodecProxy::seekInternal(qint64 targetUs, bool keepPaused)
 
     m_seeking = true;
     stopThreads();
+    resetBitmapSubtitles();
 
     // A flushed ucodec decoder does not reliably resume on a new keyframe
     // (the software path reports UCODEC_ERR_SW_FAILED afterwards), so always

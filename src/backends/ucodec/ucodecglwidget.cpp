@@ -149,6 +149,18 @@ void UcodecGLWidget::setSubtitleCues(const QVector<media::SubtitleCue> &cues)
     update();
 }
 
+void UcodecGLWidget::setSubtitleImage(const QImage &image)
+{
+    if (image.isNull() && m_subtitleImage.isNull())
+        return;
+    const qint64 key = image.isNull() ? 0 : image.cacheKey();
+    if (!image.isNull() && key == m_subtitleImageKey)
+        return;
+    m_subtitleImage = image;
+    m_subtitleImageKey = key;
+    update();
+}
+
 void UcodecGLWidget::setSubtitleStyle(const QString &fontFamily, int pixelSize,
                                       const QColor &color)
 {
@@ -375,7 +387,7 @@ void UcodecGLWidget::drawVideo()
 
 void UcodecGLWidget::drawSubtitle()
 {
-    if (m_subtitleCues.isEmpty())
+    if (m_subtitleCues.isEmpty() && m_subtitleImage.isNull())
         return;
     QPainter painter(this);
     painter.setRenderHint(QPainter::Antialiasing, true);
@@ -388,8 +400,15 @@ void UcodecGLWidget::drawSubtitle()
         return;
     painter.translate(video.topLeft());
     painter.setClipRect(QRectF(QPointF(0.0, 0.0), video.size()));
-    const QSize canvas(qRound(video.width()), qRound(video.height()));
 
+    if (!m_subtitleImage.isNull()) {
+        painter.setRenderHint(QPainter::SmoothPixmapTransform, true);
+        painter.drawImage(QRectF(QPointF(0.0, 0.0), video.size()),
+                          m_subtitleImage);
+        return;
+    }
+
+    const QSize canvas(qRound(video.width()), qRound(video.height()));
     QFont font = m_subtitleFont;
     font.setPixelSize(m_subtitleSize);
     for (const media::SubtitleCue &cue : m_subtitleCues)

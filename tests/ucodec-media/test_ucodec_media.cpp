@@ -5,6 +5,7 @@
 #include "audiomixer.h"
 #include "audiodemuxer.h"
 #include "mediasource.h"
+#include "pgsdecoder.h"
 #include "rawvideodemuxer.h"
 #include "subtitle.h"
 
@@ -34,6 +35,115 @@ void appendLe32(QByteArray &out, quint32 v)
     out.append(char((v >> 8) & 0xff));
     out.append(char((v >> 16) & 0xff));
     out.append(char((v >> 24) & 0xff));
+}
+
+void appendBe16(QByteArray &out, int v)
+{
+    out.append(char((v >> 8) & 0xff));
+    out.append(char(v & 0xff));
+}
+
+QByteArray pgsSegment(int type, const QByteArray &payload)
+{
+    QByteArray out;
+    out.append(char(type));
+    appendBe16(out, payload.size());
+    out.append(payload);
+    return out;
+}
+
+QByteArray pgsSupSegment(int type, const QByteArray &payload, quint32 pts90k = 0)
+{
+    QByteArray out("PG", 2);
+    out.append(char((pts90k >> 24) & 0xff));
+    out.append(char((pts90k >> 16) & 0xff));
+    out.append(char((pts90k >> 8) & 0xff));
+    out.append(char(pts90k & 0xff));
+    out.append(4, '\0'); // DTS
+    out.append(pgsSegment(type, payload));
+    return out;
+}
+
+QByteArray pgsSupFromSegment(const QByteArray &segment, quint32 pts90k)
+{
+    if (segment.size() < 3)
+        return QByteArray();
+    const int length = (quint8(segment.at(1)) << 8) | quint8(segment.at(2));
+    return pgsSupSegment(quint8(segment.at(0)), segment.mid(3, length), pts90k);
+}
+
+struct TestPgsObject {
+    int id = 1;
+    int x = 0;
+    int y = 0;
+    bool cropped = false;
+    int cropX = 0;
+    int cropY = 0;
+    int cropW = 0;
+    int cropH = 0;
+    int flags = 0;
+};
+
+QByteArray pgsPcs(int width, int height, int paletteId, int state,
+                  const QVector<TestPgsObject> &objects)
+{
+    QByteArray payload;
+    appendBe16(payload, width);
+    appendBe16(payload, height);
+    payload.append(char(0x10)); // frame rate
+    appendBe16(payload, 0);     // composition number
+    payload.append(char(state));
+    payload.append(char(0));    // palette update flag
+    payload.append(char(paletteId));
+    payload.append(char(objects.size()));
+    for (const TestPgsObject &object : objects) {
+        appendBe16(payload, object.id);
+        payload.append(char(0)); // window id
+        payload.append(char(object.flags | (object.cropped ? 0x80 : 0)));
+        appendBe16(payload, object.x);
+        appendBe16(payload, object.y);
+        if (object.cropped) {
+            appendBe16(payload, object.cropX);
+            appendBe16(payload, object.cropY);
+            appendBe16(payload, object.cropW);
+            appendBe16(payload, object.cropH);
+        }
+    }
+    return pgsSegment(0x16, payload);
+}
+
+QByteArray pgsPalette(int id, const QVector<QVector<int>> &entries)
+{
+    QByteArray payload;
+    payload.append(char(id));
+    payload.append(char(0)); // version
+    for (const QVector<int> &entry : entries) {
+        for (int value : entry)
+            payload.append(char(value));
+    }
+    return pgsSegment(0x14, payload);
+}
+
+QByteArray pgsObject(int id, int width, int height, const QByteArray &rle)
+{
+    QByteArray body;
+    appendBe16(body, width);
+    appendBe16(body, height);
+    body.append(rle);
+    QByteArray payload;
+    appendBe16(payload, id);
+    payload.append(char(0));    // version
+    payload.append(char(0xc0)); // first and last fragment
+    payload.append(char((body.size() >> 16) & 0xff));
+    payload.append(char((body.size() >> 8) & 0xff));
+    payload.append(char(body.size() & 0xff));
+    payload.append(body);
+    return pgsSegment(0x15, payload);
+}
+
+QByteArray pgsEnd()
+{
+    return pgsSegment(0x80, QByteArray());
 }
 
 QString writeWav(const QTemporaryDir &dir, int seconds = 2, int rate = 48000,
@@ -134,6 +244,7 @@ private slots:
     void subtitleOverlaps();
     void subtitleDrawings();
     void subtitleStyles();
+    void pgsDecoder();
 };
 
 void TestUcodecMedia::mixerBypassKeepsFrameCount()
@@ -987,6 +1098,102 @@ void TestUcodecMedia::subtitleStyles()
     QCOMPARE(cues[5].runs.size(), 2);
     QCOMPARE(cues[5].runs.at(0).borderWidth, 5.0);
     QCOMPARE(cues[5].runs.at(1).borderWidth, 9.0);
+}
+
+void TestUcodecMedia::pgsDecoder()
+{
+    const QByteArray palette = pgsPalette(
+            0, {{1, 235, 128, 128, 255}, {2, 235, 128, 128, 128},
+                {3, 16, 128, 128, 255}});
+    // 2x2 object, two white pixels per line.
+    const QByteArray objectRle("\x01\x01\x00\x00\x01\x01\x00\x00", 8);
+    TestPgsObject ref;
+    ref.id = 1;
+    ref.x = 2;
+    ref.y = 3;
+
+    QByteArray packet;
+    packet += pgsPcs(8, 8, 0, 0xc0, {ref});
+    packet += palette;
+    packet += pgsObject(1, 2, 2, objectRle);
+    packet += pgsEnd();
+
+    PgsDecoder decoder;
+    QVector<PgsFrame> frames = decoder.feed(packet, 1000000);
+    QCOMPARE(frames.size(), 1);
+    QCOMPARE(frames[0].ptsUs, qint64(1000000));
+    QCOMPARE(frames[0].canvasWidth, 8);
+    QCOMPARE(frames[0].canvasHeight, 8);
+    QVERIFY(!frames[0].image.isNull());
+    QCOMPARE(frames[0].image.size(), QSize(8, 8));
+    const QColor white = frames[0].image.pixelColor(2, 3);
+    QCOMPARE(white.alpha(), 255);
+    QVERIFY(white.red() > 240 && white.green() > 240 && white.blue() > 240);
+    QCOMPARE(frames[0].image.pixelColor(4, 4).alpha(), 0);
+    QCOMPARE(frames[0].image.pixelColor(1, 3).alpha(), 0);
+
+    // The ".sup"/M2TS 13-byte headers and segments split across feeds work.
+    QByteArray sup;
+    sup += pgsSupFromSegment(pgsPcs(8, 8, 0, 0xc0, {ref}), 90000);
+    sup += pgsSupFromSegment(palette, 90000);
+    sup += pgsSupFromSegment(pgsObject(1, 2, 2, objectRle), 90000);
+    sup += pgsSupFromSegment(pgsEnd(), 90000);
+
+    PgsDecoder supDecoder;
+    QVERIFY(supDecoder.feed(sup.left(5), 2000000).isEmpty());
+    QVERIFY(supDecoder.feed(sup.mid(5, 10), 2000000).isEmpty());
+    frames = supDecoder.feed(sup.mid(15), 2000000);
+    QCOMPARE(frames.size(), 1);
+    QCOMPARE(frames[0].ptsUs, qint64(2000000));
+    QCOMPARE(frames[0].image.pixelColor(2, 3).alpha(), 255);
+
+    // A composition with no objects clears the display.
+    PgsDecoder blankDecoder;
+    frames = blankDecoder.feed(
+            pgsPcs(8, 8, 0, 0xc0, {}) + pgsEnd(), 3000000);
+    QCOMPARE(frames.size(), 1);
+    QCOMPARE(frames[0].canvasWidth, 8);
+    QCOMPARE(frames[0].canvasHeight, 8);
+    QVERIFY(frames[0].image.isNull());
+
+    // Cropped composition objects are placed at the composition position.
+    const QByteArray fullObjectRle("\x00\xc0\x04\x01\x00\x00", 6);
+    QByteArray croppedRle;
+    for (int i = 0; i < 4; ++i)
+        croppedRle += fullObjectRle;
+    TestPgsObject cropped;
+    cropped.id = 2;
+    cropped.x = 1;
+    cropped.y = 2;
+    cropped.cropped = true;
+    cropped.cropX = 1;
+    cropped.cropY = 1;
+    cropped.cropW = 2;
+    cropped.cropH = 2;
+    PgsDecoder croppedDecoder;
+    frames = croppedDecoder.feed(
+            pgsPcs(8, 8, 0, 0xc0, {cropped}) + palette +
+                    pgsObject(2, 4, 4, croppedRle) + pgsEnd(),
+            4000000);
+    QCOMPARE(frames.size(), 1);
+    QCOMPARE(frames[0].image.pixelColor(1, 2).alpha(), 255);
+    QCOMPARE(frames[0].image.pixelColor(2, 3).alpha(), 255);
+    QCOMPARE(frames[0].image.pixelColor(0, 2).alpha(), 0);
+    QCOMPARE(frames[0].image.pixelColor(3, 4).alpha(), 0);
+
+    // A palette update reuses cached objects.
+    PgsDecoder updateDecoder;
+    frames = updateDecoder.feed(packet, 5000000);
+    QCOMPARE(frames.size(), 1);
+    QByteArray update;
+    update += pgsPcs(8, 8, 1, 0, {ref});
+    update += pgsPalette(1, {{1, 16, 128, 128, 255}});
+    update += pgsEnd();
+    frames = updateDecoder.feed(update, 6000000);
+    QCOMPARE(frames.size(), 1);
+    const QColor black = frames[0].image.pixelColor(2, 3);
+    QCOMPARE(black.alpha(), 255);
+    QVERIFY(black.red() < 16 && black.green() < 16 && black.blue() < 16);
 }
 
 QTEST_GUILESS_MAIN(TestUcodecMedia)

@@ -50,6 +50,8 @@ public:
     // Cues are already evaluated for the current position (layer order,
     // opacity and movement) and get painted in that order.
     void setSubtitleCues(const QVector<media::SubtitleCue> &cues);
+    // Bitmap subtitle overlay (PGS). A null image clears it.
+    void setSubtitleImage(const QImage &image);
     void setSubtitleStyle(const QString &fontFamily, int pixelSize, const QColor &color);
 
     // Shared by the on-screen renderer and screenshot export.
@@ -90,6 +92,8 @@ private:
     bool m_rounded = false;
     bool m_playing = false;
     QVector<media::SubtitleCue> m_subtitleCues;
+    QImage m_subtitleImage;
+    qint64 m_subtitleImageKey = -1;
     QFont m_subtitleFont;
     int m_subtitleSize = 28;
     QColor m_subtitleColor = Qt::white;
