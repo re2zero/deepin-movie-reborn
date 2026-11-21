@@ -79,8 +79,9 @@ struct SubtitleMove {
     }
 };
 
-// ASS rectangular \clip / \iclip in script pixels. Vector clip paths are not
-// represented; they leave enabled == false.
+// ASS \clip / \iclip in script pixels. Rectangular clips use x1..y2; vector
+// clips keep the drawing commands in path (pathScale is the optional \pN
+// multiplier from \clip(scale,...)).
 struct SubtitleClip {
     bool enabled = false;
     bool inverse = false;
@@ -88,12 +89,15 @@ struct SubtitleClip {
     double y1 = 0.0;
     double x2 = 0.0;
     double y2 = 0.0;
+    QString path;
+    int pathScale = 1;
 
     bool operator==(const SubtitleClip &other) const
     {
         return enabled == other.enabled && inverse == other.inverse &&
                x1 == other.x1 && y1 == other.y1 && x2 == other.x2 &&
-               y2 == other.y2;
+               y2 == other.y2 && path == other.path &&
+               pathScale == other.pathScale;
     }
 };
 

@@ -417,10 +417,10 @@ void UcodecGLWidget::drawSubtitle()
 
 namespace {
 
-QPainterPath assDrawingPath(const media::SubtitleDrawing &drawing)
+QPainterPath assDrawingPath(const QString &commands, int scale)
 {
     QPainterPath path;
-    const double scale = drawing.scale > 0 ? drawing.scale : 1.0;
+    const double scaleValue = scale > 0 ? scale : 1.0;
     enum Command { NoCommand, MoveCommand, LineCommand, BezierCommand };
     Command command = NoCommand;
     QVector<double> values;
@@ -448,7 +448,6 @@ QPainterPath assDrawingPath(const media::SubtitleDrawing &drawing)
         values.clear();
     };
 
-    const QString &commands = drawing.commands;
     int i = 0;
     while (i < commands.size()) {
         const QChar c = commands.at(i);
@@ -481,7 +480,7 @@ QPainterPath assDrawingPath(const media::SubtitleDrawing &drawing)
             bool ok = false;
             const double value = commands.mid(start, i - start).toDouble(&ok);
             if (ok)
-                values.append(value * scale);
+                values.append(value * scaleValue);
         } else {
             ++i;
         }
@@ -490,12 +489,31 @@ QPainterPath assDrawingPath(const media::SubtitleDrawing &drawing)
     return path;
 }
 
+QPainterPath assDrawingPath(const media::SubtitleDrawing &drawing)
+{
+    return assDrawingPath(drawing.commands, drawing.scale);
+}
+
 void applySubtitleClip(QPainter &painter, const QSize &canvas,
                        const media::SubtitleLayout &layout,
                        double scaleX, double scaleY)
 {
     if (!layout.clip.enabled || scaleX <= 0.0 || scaleY <= 0.0)
         return;
+    if (!layout.clip.path.isEmpty()) {
+        QPainterPath path = assDrawingPath(layout.clip.path, layout.clip.pathScale);
+        if (path.isEmpty())
+            return;
+        path = QTransform::fromScale(scaleX, scaleY).map(path);
+        if (layout.clip.inverse) {
+            QPainterPath full;
+            full.addRect(QRectF(0, 0, canvas.width(), canvas.height()));
+            painter.setClipPath(full.subtracted(path), Qt::IntersectClip);
+        } else {
+            painter.setClipPath(path, Qt::IntersectClip);
+        }
+        return;
+    }
     const QRectF clipRect(layout.clip.x1 * scaleX,
                           layout.clip.y1 * scaleY,
                           (layout.clip.x2 - layout.clip.x1) * scaleX,

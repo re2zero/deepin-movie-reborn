@@ -424,8 +424,9 @@ QString stripAssTags(const QString &text, int *alignment,
                 }
             }
 
-            // \clip(x1,y1,x2,y2) and \iclip(...) rectangular clipping.
-            // Vector clip paths (drawing commands) are not supported.
+            // \clip(...) and \iclip(...): either a rectangle
+            // (x1,y1,x2,y2) or a vector path, optionally with a scale as the
+            // first argument.
             if (layout) {
                 int clipAt = lowerTag.indexOf(QLatin1String("\\iclip("));
                 const bool inverse = clipAt >= 0;
@@ -438,24 +439,41 @@ QString stripAssTags(const QString &text, int *alignment,
                         const QStringList args =
                                 tag.mid(open + 1, close - open - 1)
                                         .split(QLatin1Char(','));
-                        if (args.size() == 4) {
+                        bool rectangle = (args.size() == 4);
+                        double x1 = 0.0, y1 = 0.0, x2 = 0.0, y2 = 0.0;
+                        if (rectangle) {
                             bool okX1 = false, okY1 = false;
                             bool okX2 = false, okY2 = false;
-                            const double x1 = args.at(0).trimmed().toDouble(&okX1);
-                            const double y1 = args.at(1).trimmed().toDouble(&okY1);
-                            const double x2 = args.at(2).trimmed().toDouble(&okX2);
-                            const double y2 = args.at(3).trimmed().toDouble(&okY2);
-                            if (okX1 && okY1 && okX2 && okY2) {
-                                SubtitleClip clip;
-                                clip.enabled = true;
-                                clip.inverse = inverse;
-                                clip.x1 = qMin(x1, x2);
-                                clip.y1 = qMin(y1, y2);
-                                clip.x2 = qMax(x1, x2);
-                                clip.y2 = qMax(y1, y2);
-                                layout->clip = clip;
-                            }
+                            x1 = args.at(0).trimmed().toDouble(&okX1);
+                            y1 = args.at(1).trimmed().toDouble(&okY1);
+                            x2 = args.at(2).trimmed().toDouble(&okX2);
+                            y2 = args.at(3).trimmed().toDouble(&okY2);
+                            rectangle = okX1 && okY1 && okX2 && okY2;
                         }
+                        SubtitleClip clip;
+                        if (rectangle) {
+                            clip.enabled = true;
+                            clip.inverse = inverse;
+                            clip.x1 = qMin(x1, x2);
+                            clip.y1 = qMin(y1, y2);
+                            clip.x2 = qMax(x1, x2);
+                            clip.y2 = qMax(y1, y2);
+                        } else {
+                            int pathArg = 0;
+                            if (args.size() >= 2) {
+                                bool ok = false;
+                                const int scale = args.at(0).trimmed().toInt(&ok);
+                                if (ok && scale > 0) {
+                                    clip.pathScale = qBound(1, scale, 100);
+                                    pathArg = 1;
+                                }
+                            }
+                            clip.path = args.mid(pathArg).join(QLatin1Char(',')).trimmed();
+                            clip.enabled = !clip.path.isEmpty();
+                            clip.inverse = inverse;
+                        }
+                        if (clip.enabled)
+                            layout->clip = clip;
                     }
                 }
             }

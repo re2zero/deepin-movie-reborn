@@ -1154,11 +1154,13 @@ void TestUcodecMedia::subtitleClips()
             "Dialogue: 0,0:00:20.00,0:00:30.00,Default,,0,0,0,,"
             "{\\clip(m 0 0 l 100 0 100 100)}Vector\n"
             "Dialogue: 0,0:00:30.00,0:00:40.00,Default,,0,0,0,,"
+            "{\\iclip(2,m 0 0 l 50 0 50 50 0 50)}VectorInverse\n"
+            "Dialogue: 0,0:00:40.00,0:00:50.00,Default,,0,0,0,,"
             "{\\clip(0,0,640,360)\\move(0,0,100,100,0,1000)}Combo\n";
 
     QVector<SubtitleCue> cues;
     QVERIFY(SubtitleParser::parseAss(ass, &cues));
-    QCOMPARE(cues.size(), 4);
+    QCOMPARE(cues.size(), 5);
 
     QVERIFY(cues[0].layout.clip.enabled);
     QVERIFY(!cues[0].layout.clip.inverse);
@@ -1175,11 +1177,22 @@ void TestUcodecMedia::subtitleClips()
     QCOMPARE(cues[1].layout.clip.x2, 300.0);
     QCOMPARE(cues[1].layout.clip.y2, 400.0);
 
-    // Vector clip paths are ignored instead of misparsed as rectangles.
-    QVERIFY(!cues[2].layout.clip.enabled);
+    // Vector clip paths keep their drawing commands; the optional leading
+    // scale is stored separately.
+    QVERIFY(cues[2].layout.clip.enabled);
+    QVERIFY(!cues[2].layout.clip.inverse);
+    QCOMPARE(cues[2].layout.clip.path,
+             QStringLiteral("m 0 0 l 100 0 100 100"));
+    QCOMPARE(cues[2].layout.clip.pathScale, 1);
+
+    QVERIFY(cues[3].layout.clip.enabled);
+    QVERIFY(cues[3].layout.clip.inverse);
+    QCOMPARE(cues[3].layout.clip.path,
+             QStringLiteral("m 0 0 l 50 0 50 50 0 50"));
+    QCOMPARE(cues[3].layout.clip.pathScale, 2);
 
     // Clipping survives layout evaluation together with movement.
-    const SubtitleLayout layout = cues[3].layoutAt(30500000);
+    const SubtitleLayout layout = cues[4].layoutAt(40500000);
     QVERIFY(layout.clip.enabled);
     QCOMPARE(layout.clip.x2, 640.0);
     QCOMPARE(layout.posX, 50.0);
