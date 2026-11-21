@@ -1580,6 +1580,25 @@ void TestUcodecMedia::dvbSubDecoder()
         QCOMPARE(frames[0].image.pixelColor(7, 5).alpha(), 255);
         QCOMPARE(frames[0].image.pixelColor(6, 5).alpha(), 0);
     }
+
+    // reset() clears stream state but keeps the video-sized fallback canvas,
+    // so a page without a display definition still renders at video geometry.
+    QByteArray noDefinition;
+    noDefinition += dvbPage(0, 0, 2, {{0, QPoint(4, 5)}});
+    noDefinition += dvbClut(0, 4, {{1, 235, 128, 128, 0}});
+    noDefinition += dvbRegion(0, 2, 2, 4, 0, true, 0, {{1, 0, 0, 0}});
+    noDefinition += dvbObject(1, QByteArray("\x11\x11\x00", 3),
+                              QByteArray("\x11\x11\x00", 3));
+    noDefinition += dvbEnd();
+    {
+        DvbSubDecoder reset;
+        reset.setFallbackCanvasSize(QSize(8, 8));
+        reset.reset();
+        frames = reset.feed(noDefinition, 7000000);
+        QCOMPARE(frames.size(), 1);
+        QCOMPARE(frames[0].image.size(), QSize(8, 8));
+        QCOMPARE(frames[0].image.pixelColor(4, 5).alpha(), 255);
+    }
 }
 
 void TestUcodecMedia::tsDvbPesCompletes()

@@ -168,6 +168,8 @@ private:
     QVector<media::SubtitleCue> activeSubtitles(qint64 positionUs) const;
     QImage activeBitmapFrame(qint64 positionUs);
     void resetBitmapSubtitles();
+    void trimBitmapSubtitles(qint64 targetUs);
+    void seedBitmapSubtitles(qint64 targetUs);
     QImage screenshotImage(bool withSubtitles);
 
     void applyAudioSettings();
@@ -191,6 +193,8 @@ private:
     std::atomic<bool> m_hasAudio{false};
 
     ucodec_decoder *m_decoder = nullptr;
+    QByteArray m_videoHeaders; // VPS/SPS/PPS (Annex-B) from container extradata
+    std::atomic<bool> m_needVideoHeaders{false};
     media::AudioDecoder *m_audioDecoder = nullptr;
     media::AudioMixer m_mixer;
     media::AudioOutput m_audioOutput;

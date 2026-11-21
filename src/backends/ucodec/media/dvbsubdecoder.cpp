@@ -110,7 +110,8 @@ inline void writeRun(uchar *row, int width, int x, int run, int value)
 void DvbSubDecoder::reset()
 {
     m_buffer.clear();
-    m_fallbackCanvas = QSize();
+    // m_fallbackCanvas is a configuration, not stream state; keep it across
+    // seeks so pages without a display definition keep the video geometry.
     m_displayDefinition = DisplayDefinition();
     m_cluts.clear();
     m_regions.clear();

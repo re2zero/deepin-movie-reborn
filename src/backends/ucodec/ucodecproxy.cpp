@@ -5,6 +5,8 @@
 #include "ucodecproxy.h"
 #include "ucodecglwidget.h"
 
+#include "media/h26x.h"
+
 #include "ddlog.h"
 #include "movie_configuration.h"
 
@@ -778,6 +780,92 @@ void UcodecProxy::resetBitmapSubtitles()
     m_bitmapFrames.clear();
 }
 
+void UcodecProxy::trimBitmapSubtitles(qint64 targetUs)
+{
+    QMutexLocker lock(&m_bitmapMutex);
+    if (m_pgsDecoder)
+        m_pgsDecoder->reset();
+    if (m_dvbDecoder)
+        m_dvbDecoder->reset();
+    // A display set issued before the seek target stays on screen until the
+    // next one, so keep it instead of clearing the overlay on every seek.
+    for (int i = m_bitmapFrames.size() - 1; i >= 0; --i) {
+        if (m_bitmapFrames.at(i).ptsUs > targetUs)
+            m_bitmapFrames.remove(i);
+    }
+}
+
+void UcodecProxy::seedBitmapSubtitles(qint64 targetUs)
+{
+    if (targetUs <= 0 || !_file.isLocalFile() || !m_subVisible ||
+        m_activeExternal >= 0 || m_subtitleStreamIndex < 0 ||
+        !isBitmapSubtitleFormat(m_subInfo.subtitle.format)) {
+        return;
+    }
+
+    // Display sets are sparse: a PCS issued before the seek point remains on
+    // screen until the next one. Re-read a window of subtitle packets from a
+    // second demuxer so the newly started playback has that state.
+    const qint64 lookbackUs = 60 * 1000000LL;
+    const qint64 scanFromUs = qMax<qint64>(0, targetUs - lookbackUs);
+
+    auto runScan = [&](qint64 fromUs, bool rebuild) -> int {
+        QString error;
+        std::unique_ptr<media::MediaSource> scanner(
+                media::createMediaSource(_file.toLocalFile(), &error));
+        if (!scanner) {
+            qCDebug(dmrUcodec) << "Bitmap subtitle seek scan unavailable:" << error;
+            return -1;
+        }
+        scanner->selectStreams(-1, -1, m_subtitleStreamIndex);
+        // A demuxer seek picks a video keyframe. At the start of the file that
+        // can be after a subtitle packet, so only seek when scanning a later
+        // window.
+        if (fromUs > 0 && !scanner->seek(fromUs))
+            return -1;
+        if (rebuild) {
+            QMutexLocker lock(&m_bitmapMutex);
+            if (m_pgsDecoder)
+                m_pgsDecoder->reset();
+            if (m_dvbDecoder)
+                m_dvbDecoder->reset();
+            m_bitmapFrames.clear();
+        }
+
+        QElapsedTimer timer;
+        timer.start();
+        int subtitlePackets = 0;
+        int scannedPackets = 0;
+        while (timer.elapsed() < 2000 && scannedPackets++ < 200000) {
+            media::Packet packet;
+            if (!scanner->readPacket(packet))
+                break;
+            if (packet.stream != m_subtitleStreamIndex)
+                continue;
+            if (packet.pts > targetUs)
+                break;
+            ++subtitlePackets;
+            handleSubtitlePacket(packet);
+
+            // Only the most recent display sets can still be active at the
+            // target; keep decoder memory bounded while scanning.
+            QMutexLocker lock(&m_bitmapMutex);
+            while (m_bitmapFrames.size() > 8)
+                m_bitmapFrames.removeFirst();
+        }
+        return subtitlePackets;
+    };
+
+    int scanned = runScan(scanFromUs, false);
+    if (scanned == 0 && scanFromUs > 0) {
+        // No display set in the lookback window. PGS pages can stay up much
+        // longer than that, so rebuild the state from the start of the file.
+        scanned = runScan(0, true);
+    }
+    qCDebug(dmrUcodec) << "Seeded bitmap subtitles for" << targetUs / 1000000.0
+                       << "s:" << scanned << "packets," << m_bitmapFrames.size() << "frames";
+}
+
 void UcodecProxy::updateSubtitleWidget(qint64 positionUs)
 {
     if (!m_gl)
@@ -1413,6 +1501,15 @@ void UcodecProxy::openMedia()
     m_durationUs = m_source->durationUs();
     m_videoWidth = m_videoInfo.video.width;
     m_videoHeight = m_videoInfo.video.height;
+    m_videoHeaders.clear();
+    if (m_hasVideo && !m_videoInfo.video.extradata.isEmpty()) {
+        media::H26xParamSets params;
+        if (m_videoInfo.video.codec == media::Codec::H264)
+            media::parseAvcC(m_videoInfo.video.extradata, &params);
+        else if (m_videoInfo.video.codec == media::Codec::HEVC)
+            media::parseHvcC(m_videoInfo.video.extradata, &params);
+        m_videoHeaders = params.annexB;
+    }
     m_containerRotation = ((m_videoInfo.video.rotation % 360) + 360) % 360;
     m_userRotation = 0;
     m_bursting = false;
@@ -1481,6 +1578,7 @@ void UcodecProxy::openMedia()
         qCWarning(dmrUcodec) << "Initial seek failed, starting at 0";
         startUs = 0;
     }
+    seedBitmapSubtitles(startUs);
 
     {
         QMutexLocker lock(&m_clockMutex);
@@ -1672,6 +1770,9 @@ bool UcodecProxy::createVideoDecoder()
         return false;
     }
     ucodec_decoder_set_ram_cb(m_decoder, &UcodecProxy::ramFrameCallback, this);
+    // A seek can land after the in-band SPS/PPS, so feed the container's
+    // parameter sets with the first packet of the new decoder session.
+    m_needVideoHeaders = !m_videoHeaders.isEmpty();
     qCInfo(dmrUcodec) << "Video decoder:" << config.codec
                       << "path:" << int(ucodec_decoder_get_path(m_decoder))
                       << ucodec_decoder_get_path_reason(m_decoder);
@@ -1783,9 +1884,12 @@ void UcodecProxy::videoLoop()
         if (m_source && m_source->isRaw() && m_rawDisplayPtsUs < 0)
             m_rawDisplayPtsUs = packet.pts;
 
+        QByteArray payload = packet.data;
+        if (m_needVideoHeaders.exchange(false))
+            payload = m_videoHeaders + payload;
         ucodec_status status = ucodec_decoder_decode(m_decoder,
-                                                     reinterpret_cast<const uint8_t *>(packet.data.constData()),
-                                                     packet.data.size(), packet.pts);
+                                                     reinterpret_cast<const uint8_t *>(payload.constData()),
+                                                     payload.size(), packet.pts);
         if (status != UCODEC_OK) {
             const int errors = ++m_consecutiveDecodeErrors;
             if (errors == 1 || errors % 16 == 0)
@@ -1938,7 +2042,7 @@ void UcodecProxy::seekInternal(qint64 targetUs, bool keepPaused)
 
     m_seeking = true;
     stopThreads();
-    resetBitmapSubtitles();
+    trimBitmapSubtitles(targetUs);
 
     // A flushed ucodec decoder does not reliably resume on a new keyframe
     // (the software path reports UCODEC_ERR_SW_FAILED afterwards), so always
@@ -1952,6 +2056,7 @@ void UcodecProxy::seekInternal(qint64 targetUs, bool keepPaused)
 
     if (!m_source->seek(targetUs))
         qCWarning(dmrUcodec) << "Seek failed to" << targetUs / 1000000.0 << "s";
+    seedBitmapSubtitles(targetUs);
 
     recreateAudioDecoder();
     {
