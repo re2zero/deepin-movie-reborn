@@ -131,6 +131,7 @@ private slots:
     void subtitleFades();
     void subtitleMoves();
     void subtitleClips();
+    void subtitleOverlaps();
 };
 
 void TestUcodecMedia::mixerBypassKeepsFrameCount()
@@ -809,6 +810,56 @@ void TestUcodecMedia::subtitleClips()
     QCOMPARE(layout.clip.x2, 640.0);
     QCOMPARE(layout.posX, 50.0);
     QCOMPARE(layout.posY, 50.0);
+}
+
+void TestUcodecMedia::subtitleOverlaps()
+{
+    const QString ass =
+            "[Script Info]\n"
+            "PlayResX: 1280\n"
+            "PlayResY: 720\n"
+            "[Events]\n"
+            "Format: Layer, Start, End, Style, Name, MarginL, MarginR, "
+            "MarginV, Effect, Text\n"
+            "Dialogue: 0,0:00:00.00,0:00:10.00,Default,,0,0,0,,Base\n"
+            "Dialogue: 2,0:00:02.00,0:00:08.00,Default,,0,0,0,,Sign\n"
+            "Dialogue: 0,0:00:05.00,0:00:15.00,Default,,0,0,0,,Second\n"
+            "Dialogue: 1,0:00:20.00,0:00:25.00,Default,,0,0,0,,Future\n";
+
+    QVector<SubtitleCue> cues;
+    QVERIFY(SubtitleParser::parseAss(ass, &cues));
+    QCOMPARE(cues.size(), 4);
+    QCOMPARE(cues[0].layer, 0);
+    QCOMPARE(cues[1].layer, 2);
+    QCOMPARE(cues[2].layer, 0);
+    QCOMPARE(cues[3].layer, 1);
+
+    // All overlapping cues are returned; higher layers come last.
+    QVector<SubtitleCue> active = SubtitleParser::activeCues(cues, 6000000);
+    QCOMPARE(active.size(), 3);
+    QCOMPARE(active[0].text, QStringLiteral("Base"));
+    QCOMPARE(active[1].text, QStringLiteral("Second"));
+    QCOMPARE(active[2].text, QStringLiteral("Sign"));
+
+    // Cues are active on [start, end), and long overlaps are not dropped.
+    active = SubtitleParser::activeCues(cues, 0);
+    QCOMPARE(active.size(), 1);
+    QCOMPARE(active[0].text, QStringLiteral("Base"));
+    active = SubtitleParser::activeCues(cues, 10000000);
+    QCOMPARE(active.size(), 1);
+    QCOMPARE(active[0].text, QStringLiteral("Second"));
+    active = SubtitleParser::activeCues(cues, 15000000);
+    QVERIFY(active.isEmpty());
+    active = SubtitleParser::activeCues(cues, 24000000);
+    QCOMPARE(active.size(), 1);
+    QCOMPARE(active[0].layer, 1);
+
+    // Matroska ASS packets carry the layer in field 1.
+    SubtitleCue packet = SubtitleParser::makePacketCue(
+            QByteArrayLiteral("0,3,Default,,0,0,0,,{\\pos(640,360)}Packet"),
+            QStringLiteral("ass"), 0, 1000000);
+    QCOMPARE(packet.layer, 3);
+    QCOMPARE(packet.text, QStringLiteral("Packet"));
 }
 
 QTEST_GUILESS_MAIN(TestUcodecMedia)

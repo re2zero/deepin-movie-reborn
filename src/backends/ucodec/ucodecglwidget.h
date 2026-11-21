@@ -47,9 +47,9 @@ public:
     void setPlaying(bool playing) { m_playing = playing; }
     bool playing() const { return m_playing; }
 
-    void setSubtitleText(const QString &text, int alignment = 2,
-                         const QVector<media::SubtitleStyleRun> &runs = {},
-                         const media::SubtitleLayout &layout = {});
+    // Cues are already evaluated for the current position (layer order,
+    // opacity and movement) and get painted in that order.
+    void setSubtitleCues(const QVector<media::SubtitleCue> &cues);
     void setSubtitleStyle(const QString &fontFamily, int pixelSize, const QColor &color);
 
     // Shared by the on-screen renderer and screenshot export.
@@ -85,10 +85,7 @@ private:
     int m_rotation = 0;
     bool m_rounded = false;
     bool m_playing = false;
-    QString m_subtitleText;
-    QVector<media::SubtitleStyleRun> m_subtitleRuns;
-    media::SubtitleLayout m_subtitleLayout;
-    int m_subtitleAlignment = 2;
+    QVector<media::SubtitleCue> m_subtitleCues;
     QFont m_subtitleFont;
     int m_subtitleSize = 28;
     QColor m_subtitleColor = Qt::white;

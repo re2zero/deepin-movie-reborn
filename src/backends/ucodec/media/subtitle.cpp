@@ -633,6 +633,7 @@ void parseAssHeader(const QString &text, AssContext *ctx)
 struct AssDialogueFormat {
     int start = -1;
     int end = -1;
+    int layer = -1;
     int text = -1;
     int style = -1;
     int marginL = -1;
@@ -646,6 +647,7 @@ AssDialogueFormat assDialogueFormat(const QString &line)
     const QMap<QString, int> fields = assFormatFields(line);
     fmt.start = fields.value(QStringLiteral("start"), -1);
     fmt.end = fields.value(QStringLiteral("end"), -1);
+    fmt.layer = fields.value(QStringLiteral("layer"), -1);
     fmt.text = fields.value(QStringLiteral("text"), -1);
     fmt.style = fields.value(QStringLiteral("style"), -1);
     fmt.marginL = fields.value(QStringLiteral("marginl"), -1);
@@ -667,6 +669,12 @@ bool parseAssDialogueLine(const QString &body, const AssDialogueFormat &fmt,
             return false;
         cue->startUs = parseAssTime(fields.at(fmt.start));
         cue->endUs = parseAssTime(fields.at(fmt.end));
+    }
+    if (fmt.layer >= 0 && fmt.layer < fields.size()) {
+        bool ok = false;
+        const int layer = fields.at(fmt.layer).trimmed().toInt(&ok);
+        if (ok)
+            cue->layer = layer;
     }
 
     AssStyleInfo style;
@@ -1062,6 +1070,7 @@ SubtitleCue SubtitleParser::makePacketCue(const QByteArray &payload, const QStri
         AssContext ctx;
         parseAssHeader(assHeader.isEmpty() ? QString() : decodeBytes(assHeader), &ctx);
         AssDialogueFormat fields;
+        fields.layer = 1;
         fields.style = 2;
         fields.marginL = 4;
         fields.marginR = 5;
@@ -1151,6 +1160,23 @@ void SubtitleParser::sortCues(QVector<SubtitleCue> *cues)
                      [](const SubtitleCue &a, const SubtitleCue &b) {
                          return a.startUs < b.startUs;
                      });
+}
+
+QVector<SubtitleCue> SubtitleParser::activeCues(const QVector<SubtitleCue> &cues,
+                                                qint64 positionUs)
+{
+    QVector<SubtitleCue> active;
+    for (const SubtitleCue &cue : cues) {
+        if (cue.startUs > positionUs)
+            break;
+        if (cue.endUs > positionUs && !cue.text.isEmpty())
+            active.append(cue);
+    }
+    std::stable_sort(active.begin(), active.end(),
+                     [](const SubtitleCue &a, const SubtitleCue &b) {
+                         return a.layer < b.layer;
+                     });
+    return active;
 }
 
 bool SubtitleParser::loadFile(const QString &path, QVector<SubtitleCue> *cues,

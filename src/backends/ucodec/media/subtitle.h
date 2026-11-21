@@ -121,6 +121,7 @@ struct SubtitleLayout {
 struct SubtitleCue {
     qint64 startUs = 0;
     qint64 endUs = 0;
+    int layer = 0;     // ASS layer; higher values draw on top
     QString text;
     int alignment = 2; // ASS numpad alignment (2 = bottom center)
     SubtitleLayout layout;
@@ -130,6 +131,14 @@ struct SubtitleCue {
     int opacityAt(qint64 positionUs) const;
     // Layout with fade opacity and \move position applied for that position.
     SubtitleLayout layoutAt(qint64 positionUs) const;
+
+    bool operator==(const SubtitleCue &other) const
+    {
+        return startUs == other.startUs && endUs == other.endUs &&
+               layer == other.layer && text == other.text &&
+               alignment == other.alignment && layout == other.layout &&
+               runs == other.runs;
+    }
 };
 
 class SubtitleParser
@@ -154,6 +163,10 @@ public:
 
     static QString decodeBytes(const QByteArray &raw, const QString &codepage = QStringLiteral("auto"));
     static void sortCues(QVector<SubtitleCue> *cues);
+    // All cues active at positionUs, ordered by layer. cues must be sorted by
+    // start time (sortCues does that).
+    static QVector<SubtitleCue> activeCues(const QVector<SubtitleCue> &cues,
+                                           qint64 positionUs);
 };
 
 } // namespace media

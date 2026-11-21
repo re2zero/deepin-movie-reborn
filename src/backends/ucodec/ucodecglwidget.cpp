@@ -141,17 +141,11 @@ void UcodecGLWidget::setRoundedClip(bool rounded)
     update();
 }
 
-void UcodecGLWidget::setSubtitleText(const QString &text, int alignment,
-                                     const QVector<media::SubtitleStyleRun> &runs,
-                                     const media::SubtitleLayout &layout)
+void UcodecGLWidget::setSubtitleCues(const QVector<media::SubtitleCue> &cues)
 {
-    if (m_subtitleText == text && m_subtitleAlignment == alignment &&
-        m_subtitleRuns == runs && m_subtitleLayout == layout)
+    if (m_subtitleCues == cues)
         return;
-    m_subtitleText = text;
-    m_subtitleRuns = runs;
-    m_subtitleAlignment = alignment;
-    m_subtitleLayout = layout;
+    m_subtitleCues = cues;
     update();
 }
 
@@ -381,7 +375,7 @@ void UcodecGLWidget::drawVideo()
 
 void UcodecGLWidget::drawSubtitle()
 {
-    if (m_subtitleText.isEmpty())
+    if (m_subtitleCues.isEmpty())
         return;
     QPainter painter(this);
     painter.setRenderHint(QPainter::Antialiasing, true);
@@ -389,8 +383,12 @@ void UcodecGLWidget::drawSubtitle()
 
     QFont font = m_subtitleFont;
     font.setPixelSize(m_subtitleSize);
-    paintSubtitle(painter, m_subtitleText, m_subtitleRuns, size(), font,
-                  m_subtitleAlignment, m_subtitleColor, m_subtitleLayout);
+    for (const media::SubtitleCue &cue : m_subtitleCues) {
+        if (cue.text.isEmpty())
+            continue;
+        paintSubtitle(painter, cue.text, cue.runs, size(), font,
+                      cue.alignment, m_subtitleColor, cue.layout);
+    }
 }
 
 void UcodecGLWidget::paintSubtitle(QPainter &painter, const QString &text,

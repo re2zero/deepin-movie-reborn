@@ -667,44 +667,18 @@ void UcodecProxy::handleSubtitlePacket(const media::Packet &packet)
     m_embeddedCues.insert(it, cue);
 }
 
-bool UcodecProxy::subtitleAt(qint64 positionUs, media::SubtitleCue *cue) const
+QVector<media::SubtitleCue> UcodecProxy::activeSubtitles(qint64 positionUs) const
 {
-    if (!m_subVisible || !cue)
-        return false;
+    if (!m_subVisible)
+        return {};
 
     if (m_activeExternal >= 0 && m_activeExternal < m_externalSubs.size()) {
-        const QVector<media::SubtitleCue> &cues = m_externalSubs[m_activeExternal].cues;
-        auto it = std::upper_bound(cues.begin(), cues.end(), positionUs,
-                                   [](qint64 value, const media::SubtitleCue &item) {
-                                       return value < item.startUs;
-                                   });
-        while (it != cues.begin()) {
-            --it;
-            if (it->endUs > positionUs) {
-                *cue = *it;
-                return true;
-            }
-            if (positionUs - it->startUs > 10000000)
-                break;
-        }
-        return false;
+        return media::SubtitleParser::activeCues(
+                m_externalSubs[m_activeExternal].cues, positionUs);
     }
 
     QMutexLocker lock(&m_cueMutex);
-    auto it = std::upper_bound(m_embeddedCues.begin(), m_embeddedCues.end(), positionUs,
-                               [](qint64 value, const media::SubtitleCue &item) {
-                                   return value < item.startUs;
-                               });
-    while (it != m_embeddedCues.begin()) {
-        --it;
-        if (it->endUs > positionUs) {
-            *cue = *it;
-            return true;
-        }
-        if (positionUs - it->startUs > 10000000)
-            break;
-    }
-    return false;
+    return media::SubtitleParser::activeCues(m_embeddedCues, positionUs);
 }
 
 void UcodecProxy::updateSubtitleWidget(qint64 positionUs)
@@ -712,13 +686,10 @@ void UcodecProxy::updateSubtitleWidget(qint64 positionUs)
     if (!m_gl)
         return;
     const qint64 delayed = qMax<qint64>(0, positionUs + qint64(m_subDelaySecs * 1000000.0));
-    media::SubtitleCue cue;
-    if (subtitleAt(delayed, &cue)) {
-        const media::SubtitleLayout layout = cue.layoutAt(delayed);
-        m_gl->setSubtitleText(cue.text, cue.alignment, cue.runs, layout);
-    } else {
-        m_gl->setSubtitleText(QString(), 2);
-    }
+    QVector<media::SubtitleCue> cues = activeSubtitles(delayed);
+    for (media::SubtitleCue &cue : cues)
+        cue.layout = cue.layoutAt(delayed);
+    m_gl->setSubtitleCues(cues);
 }
 
 // ---------------------------------------------------------------------------
@@ -1123,11 +1094,10 @@ QImage UcodecProxy::screenshotImage(bool withSubtitles)
     if (!withSubtitles || !m_subVisible || image.isNull())
         return image;
 
-    media::SubtitleCue cue;
     const qint64 pos = currentPositionUs() + qint64(m_subDelaySecs * 1000000.0);
-    if (!subtitleAt(pos, &cue) || cue.text.isEmpty())
+    QVector<media::SubtitleCue> cues = activeSubtitles(pos);
+    if (cues.isEmpty())
         return image;
-    const media::SubtitleLayout layout = cue.layoutAt(pos);
 
     QPainter painter(&image);
     painter.setRenderHint(QPainter::Antialiasing, true);
@@ -1137,8 +1107,13 @@ QImage UcodecProxy::screenshotImage(bool withSubtitles)
     const int pixelSize = qMax(10, int(double(m_subFontSize) * image.height() / widgetHeight));
     font.setPixelSize(pixelSize);
     font.setBold(true);
-    UcodecGLWidget::paintSubtitle(painter, cue.text, cue.runs, image.size(), font,
-                                  cue.alignment, Qt::white, layout);
+    for (media::SubtitleCue &cue : cues) {
+        if (cue.text.isEmpty())
+            continue;
+        cue.layout = cue.layoutAt(pos);
+        UcodecGLWidget::paintSubtitle(painter, cue.text, cue.runs, image.size(), font,
+                                      cue.alignment, Qt::white, cue.layout);
+    }
     return image;
 }
 
@@ -1352,7 +1327,7 @@ void UcodecProxy::openMedia()
         m_gl->setVideoSize(displaySize);
         m_gl->setRotation(rotation);
         m_gl->setAspectRatio(m_aspect);
-        m_gl->setSubtitleText(QString());
+        m_gl->setSubtitleCues({});
     }
 
     if (m_hasVideo && !createVideoDecoder()) {
@@ -1473,7 +1448,7 @@ void UcodecProxy::closeMedia()
     m_burstTargetsUs.clear();
     if (m_gl) {
         m_gl->clearFrame();
-        m_gl->setSubtitleText(QString());
+        m_gl->setSubtitleCues({});
     }
 
     m_durationUs = 0;
