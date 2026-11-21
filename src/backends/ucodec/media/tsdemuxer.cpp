@@ -15,6 +15,8 @@ namespace media {
 namespace {
 
 const int kChunkSize = 1 << 20;
+const int kTsPacketLen = 188;
+const qint64 kPtsModulus = (qint64(1) << 33) * 100 / 9; // 33-bit 90 kHz clock in us
 
 qint64 decodePts(const uchar *p)
 {
@@ -62,6 +64,62 @@ QString codecNameForType(int type)
     case 0x10: return QStringLiteral("MPEG-4 video");
     case 0x90: return QStringLiteral("PGS");
     default: return QStringLiteral("0x%1").arg(type, 2, 16, QLatin1Char('0'));
+    }
+}
+
+bool parseAdtsHeader(const uchar *p, int size, int *rate, int *channels)
+{
+    if (!p || size < 7 || p[0] != 0xff || (p[1] & 0xf6) != 0xf0)
+        return false;
+    static const int rates[] = {96000, 88200, 64000, 48000, 44100, 32000, 24000,
+                                22050, 16000, 12000, 11025, 8000, 7350};
+    static const int chans[] = {0, 1, 2, 3, 4, 5, 6, 8};
+    const int rateIndex = (p[2] >> 2) & 0x0f;
+    const int channelConfig = ((p[2] & 0x01) << 2) | ((p[3] >> 6) & 0x03);
+    if (rateIndex < 13)
+        *rate = rates[rateIndex];
+    if (channelConfig > 0 && channelConfig < 8)
+        *channels = chans[channelConfig];
+    return true;
+}
+
+// Private PES streams (stream_type 0x06) are common for AAC/AC-3/DTS in
+// Blu-ray and broadcast captures. Identify them from the first PES payload
+// when the PMT does not carry a registration descriptor.
+void probeAudioHeader(StreamInfo *info, const uchar *p, int size)
+{
+    if (!info || info->type != StreamInfo::Audio)
+        return;
+    int rate = 0;
+    int channels = 0;
+    if (parseAdtsHeader(p, size, &rate, &channels)) {
+        info->audio.codec = Codec::AAC;
+        info->audio.codecName = QStringLiteral("AAC");
+        if (info->audio.sampleRate <= 0)
+            info->audio.sampleRate = rate;
+        if (info->audio.channels <= 0)
+            info->audio.channels = channels;
+        return;
+    }
+    if (info->audio.codec != Codec::Unknown)
+        return;
+    if (size >= 2 && p[0] == 0x0b && p[1] == 0x77) {
+        const int bsid = size >= 6 ? ((p[5] >> 3) & 0x1f) : 8;
+        info->audio.codec = bsid > 10 ? Codec::EAC3 : Codec::AC3;
+        info->audio.codecName = bsid > 10 ? QStringLiteral("E-AC-3")
+                                          : QStringLiteral("AC-3");
+        info->audio.sampleRate = 48000;
+        info->audio.channels = 2;
+    } else if (size >= 4 && p[0] == 0x7f && p[1] == 0xfe &&
+               p[2] == 0x80 && p[3] == 0x01) {
+        info->audio.codec = Codec::DTS;
+        info->audio.codecName = QStringLiteral("DTS");
+        info->audio.sampleRate = 48000;
+        info->audio.channels = 2;
+    } else if (size >= 4 && p[0] == 0xff && (p[1] & 0xe0) == 0xe0 &&
+               ((p[1] >> 1) & 0x03) != 0) {
+        info->audio.codec = Codec::MP3;
+        info->audio.codecName = QStringLiteral("MPEG audio");
     }
 }
 
@@ -115,6 +173,7 @@ bool TsDemuxer::open(const QString &path, QString *error)
     m_eof = false;
     m_scanDone = false;
     m_pmtPid = -1;
+    m_psiBuffers.clear();
     m_error.clear();
 
     if (!m_file.open(path)) {
@@ -137,14 +196,60 @@ bool TsDemuxer::open(const QString &path, QString *error)
             *error = m_error;
         return false;
     }
-    if (!scanIndex(0, m_fileSize)) {
-        if (error)
-            *error = m_error;
-        return false;
+
+    // Index the head of the file eagerly (enough for fast startup and short
+    // seeks) and a tail window for the duration. The rest is indexed lazily
+    // when a seek lands beyond the scanned region, so opening a multi-gigabyte
+    // capture does not read the whole file.
+    m_scanPtsState.clear();
+    m_indexScanPos = 0;
+    m_indexScannedUs = -1;
+    m_indexComplete = false;
+    m_startPts = -1;
+    m_maxPts = -1;
+
+    const qint64 headBytes = qMin<qint64>(m_fileSize, 4 << 20);
+    QVector<IndexEntry> headIndex;
+    qint64 headMax = -1;
+    qint64 headNext = 0;
+    bool reachedEnd = false;
+    scanIndexRange(0, headBytes, -1, &headIndex, true, &headMax, &headNext, &reachedEnd);
+    m_indexScanPos = headNext;
+    m_indexComplete = reachedEnd || headBytes >= m_fileSize;
+
+    if (!m_indexComplete) {
+        const qint64 tailBytes = qMin<qint64>(m_fileSize, 4 << 20);
+        qint64 tailStart = m_fileSize - tailBytes;
+        tailStart -= tailStart % m_packetSize;
+        QMap<int, qint64> savedState = m_scanPtsState;
+        m_scanPtsState.clear();
+        QVector<IndexEntry> tailIndex;
+        qint64 tailMax = -1;
+        qint64 tailNext = 0;
+        bool tailEnd = false;
+        scanIndexRange(tailStart, m_fileSize, -1, &tailIndex, false,
+                       &tailMax, &tailNext, &tailEnd);
+        m_scanPtsState = savedState;
     }
+
+    if (m_startPts < 0)
+        m_startPts = 0;
+    for (IndexEntry &e : headIndex)
+        e.pts -= m_startPts;
+    m_index = headIndex;
+    std::sort(m_index.begin(), m_index.end(), [](const IndexEntry &a, const IndexEntry &b) {
+        return a.pts < b.pts;
+    });
+    m_indexScannedUs = headMax >= 0 ? qMax<qint64>(0, headMax - m_startPts) : 0;
+    if (m_maxPts > m_startPts)
+        m_durationUs = m_maxPts - m_startPts;
+    else if (!m_index.isEmpty())
+        m_durationUs = m_index.last().pts;
+
     m_scanDone = true;
+    m_lastRawPts.clear();
     selectDefaultStreams();
-    return !m_streams.isEmpty();
+    return !m_streams.isEmpty() && !m_index.isEmpty();
 }
 
 QList<StreamInfo> TsDemuxer::streams() const
@@ -161,6 +266,9 @@ bool TsDemuxer::scanForPrograms(qint64 from, qint64 to)
     qint64 pos = from - (from % m_packetSize);
     while (pos < to && m_streams.isEmpty()) {
         qint64 want = qMin<qint64>(kChunkSize, to - pos);
+        want -= want % m_packetSize;
+        if (want <= 0)
+            break;
         chunk = m_file.readAt(pos, want);
         if (chunk.isEmpty())
             break;
@@ -171,21 +279,21 @@ bool TsDemuxer::scanForPrograms(qint64 from, qint64 to)
                 continue;
             bool pusi = (pkt[1] & 0x40) != 0;
             int pid = ((pkt[1] & 0x1f) << 8) | pkt[2];
-            if (!pusi)
+            if (pid != 0 && pid != m_pmtPid)
                 continue;
-            int offset = m_syncOffset + 4;
+            const int tsEnd = kTsPacketLen;
+            int offset = 4;
             if (pkt[3] & 0x20) {
+                if (offset >= tsEnd)
+                    continue;
                 int afl = pkt[offset];
                 offset += 1 + afl;
             }
-            if (offset >= m_packetSize)
+            if (offset >= tsEnd)
                 continue;
             const uchar *payload = pkt + offset;
-            int payloadSize = m_packetSize - offset;
-            if (pid == 0)
-                parsePat(payload, payloadSize);
-            else if (pid == m_pmtPid)
-                parsePmt(payload, payloadSize);
+            int payloadSize = tsEnd - offset;
+            handlePsiPacket(pid, pusi, payload, payloadSize);
             if (!m_streams.isEmpty())
                 break;
         }
@@ -194,21 +302,64 @@ bool TsDemuxer::scanForPrograms(qint64 from, qint64 to)
     return !m_streams.isEmpty() && m_pmtPid >= 0;
 }
 
-void TsDemuxer::parsePat(const uchar *payload, int size)
+void TsDemuxer::handlePsiPacket(int pid, bool pusi, const uchar *payload, int size)
 {
-    if (size < 1)
+    if (pid < 0 || (pid != 0 && pid != m_pmtPid) || size <= 0)
         return;
-    int pointer = payload[0];
-    if (1 + pointer + 8 > size)
+
+    QByteArray &buffer = m_psiBuffers[pid];
+    if (pusi) {
+        const int pointer = payload[0];
+        if (pointer + 1 > size) {
+            buffer.clear();
+            return;
+        }
+        // Bytes before the pointer field finish a section that started in an
+        // earlier packet; the new section starts right after it.
+        if (!buffer.isEmpty()) {
+            buffer.append(reinterpret_cast<const char *>(payload) + 1, pointer);
+            consumePsiSections(pid, &buffer, true);
+        }
+        buffer = QByteArray(reinterpret_cast<const char *>(payload) + 1 + pointer,
+                            size - 1 - pointer);
+    } else {
+        if (buffer.isEmpty())
+            return;
+        buffer.append(reinterpret_cast<const char *>(payload), size);
+    }
+    consumePsiSections(pid, &buffer, false);
+}
+
+void TsDemuxer::consumePsiSections(int pid, QByteArray *buffer, bool discardPartial)
+{
+    while (buffer->size() >= 3) {
+        const uchar *s = reinterpret_cast<const uchar *>(buffer->constData());
+        const int sectionLength = ((s[1] & 0x0f) << 8) | s[2];
+        const int total = 3 + sectionLength;
+        if (sectionLength < 4 || total > 4096) {
+            buffer->clear();
+            return;
+        }
+        if (buffer->size() < total) {
+            if (discardPartial)
+                buffer->clear();
+            return;
+        }
+        if (pid == 0)
+            parsePatSection(s, total);
+        else
+            parsePmtSection(s, total);
+        buffer->remove(0, total);
+    }
+    if (buffer->size() > 8192)
+        buffer->clear();
+}
+
+void TsDemuxer::parsePatSection(const uchar *s, int size)
+{
+    if (size < 8 || s[0] != 0x00)
         return;
-    const uchar *s = payload + 1 + pointer;
-    int remaining = size - 1 - pointer;
-    if (s[0] != 0x00)
-        return;
-    int sectionLength = ((s[1] & 0x0f) << 8) | s[2];
-    if (sectionLength + 3 > remaining)
-        return;
-    int end = 3 + sectionLength - 4;
+    const int end = size - 4; // strip CRC
     for (int i = 8; i + 4 <= end; i += 4) {
         int program = (s[i] << 8) | s[i + 1];
         int pid = ((s[i + 2] & 0x1f) << 8) | s[i + 3];
@@ -219,23 +370,13 @@ void TsDemuxer::parsePat(const uchar *payload, int size)
     }
 }
 
-void TsDemuxer::parsePmt(const uchar *payload, int size)
+void TsDemuxer::parsePmtSection(const uchar *s, int size)
 {
-    if (size < 1)
+    if (size < 12 || s[0] != 0x02)
         return;
-    int pointer = payload[0];
-    if (1 + pointer + 12 > size)
-        return;
-    const uchar *s = payload + 1 + pointer;
-    int remaining = size - 1 - pointer;
-    if (s[0] != 0x02)
-        return;
-    int sectionLength = ((s[1] & 0x0f) << 8) | s[2];
-    if (sectionLength + 3 > remaining)
-        return;
-    int programInfoLength = ((s[10] & 0x0f) << 8) | s[11];
+    const int programInfoLength = ((s[10] & 0x0f) << 8) | s[11];
     int pos = 12 + programInfoLength;
-    int end = 3 + sectionLength - 4;
+    const int end = size - 4; // strip CRC
     while (pos + 5 <= end) {
         int streamType = s[pos];
         int pid = ((s[pos + 1] & 0x1f) << 8) | s[pos + 2];
@@ -244,7 +385,7 @@ void TsDemuxer::parsePmt(const uchar *payload, int size)
         int descEnd = qMin(end, descPos + esInfoLength);
         QString language;
         bool dvbSubtitle = false;
-        bool pgs = false;
+        int privateType = -1;
         while (descPos + 2 <= descEnd) {
             int tag = s[descPos];
             int len = s[descPos + 1];
@@ -256,8 +397,41 @@ void TsDemuxer::parsePmt(const uchar *payload, int size)
                 language = QString(chars, 3);
             } else if (tag == 0x59) {
                 dvbSubtitle = true;
+            } else if (tag == 0x6a) {
+                privateType = 0x81; // AC-3 descriptor
+            } else if (tag == 0x7a) {
+                privateType = 0x87; // E-AC-3 descriptor
+            } else if (tag == 0x7b) {
+                privateType = 0x82; // DTS descriptor
+            } else if (tag == 0x05 && len >= 4) {
+                const QByteArray format(reinterpret_cast<const char *>(d), 4);
+                if (format == "AC-3")
+                    privateType = 0x81;
+                else if (format == "EAC3")
+                    privateType = 0x87;
+                else if (format == "DTS1" || format == "DTS2" || format == "DTS3" ||
+                         format == "dtsc" || format == "dtse")
+                    privateType = 0x82;
             }
             descPos += 2 + len;
+        }
+
+        if (streamType == 0x06 && !dvbSubtitle) {
+            if (privateType >= 0) {
+                streamType = privateType;
+            } else {
+                // Keep it as an audio candidate; the first PES payload is
+                // probed for ADTS/AC-3/DTS sync in scanIndexRange().
+                StreamInfo priv;
+                priv.index = pid;
+                priv.language = language;
+                priv.type = StreamInfo::Audio;
+                priv.audio.codec = Codec::Unknown;
+                priv.audio.codecName = QStringLiteral("private");
+                m_streams.insert(pid, priv);
+                pos += 5 + esInfoLength;
+                continue;
+            }
         }
 
         StreamInfo info;
@@ -321,58 +495,75 @@ void TsDemuxer::parsePesHeader(const QByteArray &data, int pid, qint64 *pts, qin
 
 qint64 TsDemuxer::unwrapPts(qint64 raw, int pid)
 {
-    if (raw < 0)
-        return raw;
-    auto it = m_lastRawPts.find(pid);
-    qint64 offset = 0;
-    if (it != m_lastRawPts.end()) {
-        qint64 last = it.value();
-        // PTS is a 33-bit field; detect wrap.
-        if (raw < last - (qint64(1) << 32))
-            offset = (last / (qint64(1) << 33) + 1) * (qint64(1) << 33);
-        else
-            offset = (last / (qint64(1) << 33)) * (qint64(1) << 33);
-    }
-    m_lastRawPts[pid] = offset + raw;
-    return offset + raw;
+    return unwrapPts(raw, pid, &m_lastRawPts);
 }
 
-bool TsDemuxer::scanIndex(qint64 from, qint64 to)
+qint64 TsDemuxer::unwrapPts(qint64 raw, int pid, QMap<int, qint64> *state)
 {
-    m_index.clear();
-    m_lastRawPts.clear();
-    qint64 minPts = -1;
-    qint64 maxPts = -1;
+    if (raw < 0)
+        return raw;
+    auto it = state->find(pid);
+    qint64 unwrapped = raw;
+    if (it != state->end()) {
+        const qint64 last = it.value();
+        unwrapped = last - (last % kPtsModulus) + raw;
+        if (unwrapped - last > kPtsModulus / 2)
+            unwrapped -= kPtsModulus;
+        else if (last - unwrapped > kPtsModulus / 2)
+            unwrapped += kPtsModulus;
+    }
+    (*state)[pid] = unwrapped;
+    return unwrapped;
+}
+
+bool TsDemuxer::scanIndexRange(qint64 from, qint64 to, qint64 stopUs,
+                               QVector<IndexEntry> *entries, bool firstSegment,
+                               qint64 *scannedMaxPts, qint64 *nextPos,
+                               bool *reachedEnd)
+{
+    if (scannedMaxPts)
+        *scannedMaxPts = -1;
+    if (reachedEnd)
+        *reachedEnd = false;
+    if (!entries)
+        return false;
+
     QMap<int, qint64> lastAudioIndex;
     QMap<int, qint64> lastVideoIndex;
     QMap<int, bool> sawSps;
 
-    auto processPayload = [&](int pid, const uchar *payload, int payloadSize) {
+    auto processPayload = [&](int pid, const uchar *payload, int payloadSize) -> qint64 {
         if (payloadSize < 9)
-            return;
+            return -1;
         auto sit = m_streams.find(pid);
         if (sit == m_streams.end())
-            return;
+            return -1;
         StreamInfo &info = sit.value();
 
         // PES header.
         if (payload[0] != 0 || payload[1] != 0 || payload[2] != 1)
-            return;
+            return -1;
         int flags = payload[7];
         int headerLen = payload[8];
         int dataOff = 9 + headerLen;
         if (dataOff > payloadSize)
-            return;
+            return -1;
         qint64 pts = -1;
         if (flags & 0x80 && payloadSize >= 14)
             pts = decodePts(payload + 9);
         if (pts < 0)
-            return;
-        qint64 u = unwrapPts(pts, pid);
-        if (minPts < 0 || u < minPts)
-            minPts = u;
-        if (u > maxPts)
-            maxPts = u;
+            return -1;
+        if (info.type == StreamInfo::Audio &&
+            (info.audio.codec == Codec::Unknown ||
+             (info.audio.codec == Codec::AAC &&
+              (info.audio.sampleRate <= 0 || info.audio.channels <= 0)))) {
+            probeAudioHeader(&info, payload + dataOff, payloadSize - dataOff);
+        }
+        const qint64 u = unwrapPts(pts, pid, &m_scanPtsState);
+        if (firstSegment && (m_startPts < 0 || u < m_startPts))
+            m_startPts = u;
+        if (u > m_maxPts)
+            m_maxPts = u;
 
         if (info.type == StreamInfo::Video) {
             QByteArray payloadData(reinterpret_cast<const char *>(payload + dataOff),
@@ -384,19 +575,33 @@ bool TsDemuxer::scanIndex(qint64 from, qint64 to)
                     if (info.video.codec == Codec::H264 && h264NalType(nal) == 7) {
                         H26xParamSets ps;
                         if (parseH264Sps(nal, &ps)) {
-                            info.video.width = ps.width;
+                            info.video.width = h26xDisplayWidth(ps.width, ps);
                             info.video.height = ps.height;
                             if (ps.fps > 0)
                                 info.video.fps = ps.fps;
-                            info.video.color = ps.color;
-                            info.video.fullRange = ps.fullRange;
+                            if (ps.hasColorInfo) {
+                                info.video.color = ps.color;
+                                info.video.fullRange = ps.fullRange;
+                            } else {
+                                info.video.color = defaultColorSpace(info.video.width,
+                                                                     info.video.height);
+                            }
                         }
                         sawSps[pid] = true;
                     } else if (info.video.codec == Codec::HEVC && hevcNalType(nal) == 33) {
                         H26xParamSets ps;
                         if (parseHevcSps(nal, &ps)) {
-                            info.video.width = ps.width;
+                            info.video.width = h26xDisplayWidth(ps.width, ps);
                             info.video.height = ps.height;
+                            if (ps.fps > 0)
+                                info.video.fps = ps.fps;
+                            if (ps.hasColorInfo) {
+                                info.video.color = ps.color;
+                                info.video.fullRange = ps.fullRange;
+                            } else {
+                                info.video.color = defaultColorSpace(info.video.width,
+                                                                     info.video.height);
+                            }
                         }
                         sawSps[pid] = true;
                     }
@@ -421,7 +626,7 @@ bool TsDemuxer::scanIndex(qint64 from, qint64 to)
                 e.pts = u;
                 e.key = key;
                 e.pid = pid;
-                m_index.append(e);
+                entries->append(e);
                 lastVideoIndex[pid] = u;
             }
         } else if (info.type == StreamInfo::Audio) {
@@ -431,18 +636,27 @@ bool TsDemuxer::scanIndex(qint64 from, qint64 to)
                 e.pts = u;
                 e.key = true;
                 e.pid = pid;
-                m_index.append(e);
+                entries->append(e);
                 lastAudioIndex[pid] = u;
             }
         }
+        return u;
     };
 
+    // Chunks must be packet aligned, otherwise every chunk after the first one
+    // starts in the middle of a TS packet and all sync checks fail.
     qint64 pos = from - (from % m_packetSize);
+    qint64 coveredMax = -1;
+    bool stopped = false;
     while (pos < to) {
         qint64 want = qMin<qint64>(kChunkSize, to - pos);
+        want -= want % m_packetSize;
+        if (want <= 0)
+            break;
         QByteArray chunk = m_file.readAt(pos, want);
         if (chunk.isEmpty())
             break;
+        qint64 chunkMax = -1;
         for (int i = 0; i + m_packetSize <= chunk.size(); i += m_packetSize) {
             const uchar *pkt = reinterpret_cast<const uchar *>(chunk.constData()) + i + m_syncOffset;
             if (pkt[0] != 0x47)
@@ -453,42 +667,70 @@ bool TsDemuxer::scanIndex(qint64 from, qint64 to)
                 continue;
             if (!m_streams.contains(pid))
                 continue;
-            int offset = m_syncOffset + 4;
+            const int tsEnd = kTsPacketLen;
+            int offset = 4;
             if (pkt[3] & 0x20) {
+                if (offset >= tsEnd)
+                    continue;
                 int afl = pkt[offset];
                 offset += 1 + afl;
             }
-            if (offset >= m_packetSize)
+            if (offset >= tsEnd)
                 continue;
             const uchar *payload = pkt + offset;
-            int payloadSize = m_packetSize - offset;
+            int payloadSize = tsEnd - offset;
             // Record the file offset of this TS packet for seeking.
-            int before = m_index.size();
-            processPayload(pid, payload, payloadSize);
-            if (m_index.size() > before) {
-                for (int k = before; k < m_index.size(); ++k)
-                    m_index[k].offset = pos + i;
+            int before = entries->size();
+            const qint64 u = processPayload(pid, payload, payloadSize);
+            if (u > chunkMax)
+                chunkMax = u;
+            if (entries->size() > before) {
+                for (int k = before; k < entries->size(); ++k)
+                    (*entries)[k].offset = pos + i;
             }
         }
         pos += chunk.size();
+        if (chunkMax > coveredMax)
+            coveredMax = chunkMax;
+        if (stopUs >= 0 && chunkMax > stopUs) {
+            stopped = true;
+            break;
+        }
     }
 
-    if (minPts >= 0)
-        m_startPts = minPts;
-    else
-        m_startPts = 0;
-    if (maxPts >= m_startPts)
-        m_durationUs = maxPts - m_startPts;
-    for (IndexEntry &e : m_index)
-        e.pts -= m_startPts;
-    std::sort(m_index.begin(), m_index.end(), [](const IndexEntry &a, const IndexEntry &b) {
-        return a.pts < b.pts;
-    });
-    if (m_durationUs <= 0 && !m_index.isEmpty())
-        m_durationUs = m_index.last().pts;
-
-    // Store the discovered width/height back into the stream map.
+    if (scannedMaxPts)
+        *scannedMaxPts = coveredMax;
+    if (nextPos)
+        *nextPos = pos;
+    if (reachedEnd)
+        *reachedEnd = !stopped && pos >= m_fileSize;
     return true;
+}
+
+void TsDemuxer::ensureSeekIndex(qint64 targetUs)
+{
+    if (m_indexComplete || m_indexScannedUs >= targetUs)
+        return;
+
+    QVector<IndexEntry> more;
+    qint64 scannedMax = -1;
+    qint64 nextPos = m_indexScanPos;
+    bool reachedEnd = false;
+    scanIndexRange(m_indexScanPos, m_fileSize, targetUs + m_startPts,
+                   &more, false, &scannedMax, &nextPos, &reachedEnd);
+    m_indexScanPos = nextPos;
+    if (reachedEnd)
+        m_indexComplete = true;
+    for (IndexEntry &e : more)
+        e.pts -= m_startPts;
+    if (scannedMax >= 0)
+        m_indexScannedUs = qMax(m_indexScannedUs, scannedMax - m_startPts);
+    if (!more.isEmpty()) {
+        m_index.append(more);
+        std::sort(m_index.begin(), m_index.end(), [](const IndexEntry &a, const IndexEntry &b) {
+            return a.pts < b.pts;
+        });
+    }
 }
 
 void TsDemuxer::selectDefaultStreams()
@@ -547,15 +789,18 @@ bool TsDemuxer::readPacket(Packet &packet)
         if (pid != m_videoStream && pid != m_audioStream && pid != m_subtitleStream)
             continue;
 
-        int offset = m_syncOffset + 4;
+        int offset = 4;
+        const int tsEnd = kTsPacketLen;
         if (pkt[3] & 0x20) {
+            if (offset >= tsEnd)
+                continue;
             int afl = pkt[offset];
             offset += 1 + afl;
         }
-        if (offset >= m_packetSize)
+        if (offset >= tsEnd)
             continue;
         QByteArray payload(reinterpret_cast<const char *>(pkt + offset),
-                           m_packetSize - offset);
+                           tsEnd - offset);
 
         PesBuffer &buf = m_pes[pid];
         if (pusi) {
@@ -572,9 +817,11 @@ bool TsDemuxer::readPacket(Packet &packet)
                 int dataOff = 0;
                 parsePesHeader(previous, pid, &pts, &dts, &dataOff);
                 if (pts >= 0 && dataOff < previous.size()) {
+                    const qint64 uPts = unwrapPts(pts, pid);
+                    const qint64 uDts = dts >= 0 ? uPts + (dts - pts) : uPts;
                     packet.stream = pid;
-                    packet.pts = normalizePts(pts);
-                    packet.dts = dts >= 0 ? normalizePts(dts) : packet.pts;
+                    packet.pts = normalizePts(uPts);
+                    packet.dts = normalizePts(uDts);
                     packet.key = true;
                     packet.data = previous.mid(dataOff);
                     return true;
@@ -598,9 +845,11 @@ bool TsDemuxer::readPacket(Packet &packet)
         buf.data.clear();
         if (pts < 0 || data.isEmpty())
             continue;
+        const qint64 uPts = unwrapPts(pts, it.key());
+        const qint64 uDts = dts >= 0 ? uPts + (dts - pts) : uPts;
         packet.stream = it.key();
-        packet.pts = normalizePts(pts);
-        packet.dts = dts >= 0 ? normalizePts(dts) : packet.pts;
+        packet.pts = normalizePts(uPts);
+        packet.dts = normalizePts(uDts);
         packet.key = true;
         packet.data = data;
         return true;
@@ -610,33 +859,53 @@ bool TsDemuxer::readPacket(Packet &packet)
 
 bool TsDemuxer::seek(qint64 targetUs)
 {
-    if (targetUs < 0)
-        targetUs = 0;
+    targetUs = qMax<qint64>(0, targetUs);
+    ensureSeekIndex(targetUs);
     if (m_index.isEmpty())
         return false;
-    int chosen = 0;
-    int lo = 0, hi = m_index.size() - 1;
-    while (lo <= hi) {
-        int mid = (lo + hi) / 2;
-        if (m_index[mid].pts <= targetUs && m_index[mid].offset > 0) {
-            chosen = mid;
-            lo = mid + 1;
-        } else {
-            hi = mid - 1;
+
+    // Pick the closest video keyframe at or before the target. Audio entries
+    // are dense and must not win here, otherwise video starts mid-GOP.
+    int chosen = -1;
+    if (m_videoStream >= 0) {
+        for (int i = 0; i < m_index.size(); ++i) {
+            const IndexEntry &e = m_index[i];
+            if (e.pts > targetUs)
+                break;
+            if (e.offset > 0 && e.key && e.pid == m_videoStream)
+                chosen = i;
         }
     }
-    // Prefer the closest keyframe entry at or before the target.
-    for (int i = chosen; i >= 0; --i) {
-        if (m_index[i].offset > 0 && m_index[i].key) {
-            chosen = i;
-            break;
+    if (chosen < 0) {
+        for (int i = 0; i < m_index.size(); ++i) {
+            const IndexEntry &e = m_index[i];
+            if (e.pts > targetUs)
+                break;
+            if (e.offset > 0)
+                chosen = i;
         }
     }
+    if (chosen < 0)
+        chosen = 0;
+    if (m_index[chosen].offset <= 0)
+        return false;
+
     m_readPos = m_index[chosen].offset;
     m_chunk.clear();
     m_chunkPos = 0;
     m_pes.clear();
     m_eof = false;
+
+    // Re-seed the PTS unwrap state so a seek across the 33-bit wrap keeps the
+    // global timeline instead of jumping backwards.
+    m_lastRawPts.clear();
+    const qint64 expected = m_index[chosen].pts + m_startPts;
+    if (m_videoStream >= 0)
+        m_lastRawPts[m_videoStream] = expected;
+    if (m_audioStream >= 0)
+        m_lastRawPts[m_audioStream] = expected;
+    if (m_subtitleStream >= 0)
+        m_lastRawPts[m_subtitleStream] = expected;
     return true;
 }
 

@@ -47,10 +47,20 @@ private:
         qint64 timescale = 0;
         bool needParams = true;
         quint32 trackId = 0;
+        int tkhdWidth = 0;
+        int tkhdHeight = 0;
+        qint64 fragmentDecodeUs = 0;
+        qint64 fragmentDecodeRaw = 0;
         QByteArray paramSets;
+    };
+    struct TrexDefaults {
+        qint64 duration = 0;
+        quint32 size = 0;
+        quint32 flags = 0;
     };
 
     bool parseMoov(const QByteArray &moov, QString *error);
+    bool parseMoof(const QByteArray &moof, qint64 fileOffset);
     bool parseTrak(const QByteArray &moov, qint64 begin, qint64 end, QString *error);
     bool parseStbl(Track &track, const QByteArray &data, qint64 begin, qint64 end,
                    QString *error);
@@ -69,6 +79,10 @@ private:
 
     FileReader m_file;
     QList<Track> m_tracks;
+    QMap<quint32, TrexDefaults> m_trex;
+    QMap<quint32, int> m_trackIndexById;
+    qint64 m_movieTimescale = 1000;
+    bool m_fragmented = false;
     qint64 m_durationUs = 0;
     QString m_formatName = QStringLiteral("MPEG-4");
     QString m_error;

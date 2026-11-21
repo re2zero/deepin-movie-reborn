@@ -5,6 +5,7 @@
 #ifndef DMR_UCODEC_GL_WIDGET_H
 #define DMR_UCODEC_GL_WIDGET_H
 
+#include "media/subtitle.h"
 #include "media/videoframe.h"
 
 #include <QColor>
@@ -14,6 +15,7 @@
 #include <QOpenGLWidget>
 
 class QOpenGLShaderProgram;
+class QPainter;
 
 namespace dmr {
 
@@ -45,8 +47,15 @@ public:
     void setPlaying(bool playing) { m_playing = playing; }
     bool playing() const { return m_playing; }
 
-    void setSubtitleText(const QString &text, int alignment = 2);
+    void setSubtitleText(const QString &text, int alignment = 2,
+                         const QVector<media::SubtitleStyleRun> &runs = {});
     void setSubtitleStyle(const QString &fontFamily, int pixelSize, const QColor &color);
+
+    // Shared by the on-screen renderer and screenshot export.
+    static void paintSubtitle(QPainter &painter, const QString &text,
+                              const QVector<media::SubtitleStyleRun> &runs,
+                              const QSize &canvas, const QFont &font,
+                              int alignment, const QColor &defaultColor);
 
 protected:
     void initializeGL() override;
@@ -63,6 +72,11 @@ private:
     QOpenGLShaderProgram *m_program = nullptr;
     QOpenGLBuffer m_vbo;
     media::VideoFrame m_frame;
+    int m_texWidth = 0;
+    int m_texHeight = 0;
+    int m_texChromaWidth = 0;
+    int m_texChromaHeight = 0;
+    bool m_texBgra = false;
     bool m_dirty = false;
     QSize m_videoSize;
     double m_aspect = 0.0;
@@ -70,6 +84,7 @@ private:
     bool m_rounded = false;
     bool m_playing = false;
     QString m_subtitleText;
+    QVector<media::SubtitleStyleRun> m_subtitleRuns;
     int m_subtitleAlignment = 2;
     QFont m_subtitleFont;
     int m_subtitleSize = 28;

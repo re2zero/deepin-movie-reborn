@@ -145,6 +145,11 @@ bool FlvDemuxer::open(const QString &path, QString *error)
     m_audioExtra.clear();
     m_hasVideo = m_hasAudio = false;
     m_durationUs = 0;
+    m_indexScanPos = 0;
+    m_indexScannedUs = -1;
+    m_lastAudioIndexPts = -10000000;
+    m_indexComplete = false;
+    m_metadataIndex = false;
     m_eof = false;
 
     if (!m_file.open(path)) {
@@ -172,6 +177,7 @@ bool FlvDemuxer::open(const QString &path, QString *error)
     }
     m_dataStart = dataOffset + 4; // skip PreviousTagSize0
     m_pos = m_dataStart;
+    m_indexScanPos = m_dataStart;
 
     // Scan the head for metadata and codec configuration records.
     qint64 scanLimit = qMin<qint64>(m_file.size(), m_dataStart + (4 << 20));
@@ -235,18 +241,23 @@ QList<StreamInfo> FlvDemuxer::streams() const
 
 bool FlvDemuxer::readTagHeader(TagHeader &tag)
 {
-    if (m_pos + 11 > m_file.size())
+    return readTagHeaderAt(m_pos, tag);
+}
+
+bool FlvDemuxer::readTagHeaderAt(qint64 pos, TagHeader &tag)
+{
+    if (pos + 11 > m_file.size())
         return false;
-    QByteArray h = m_file.readAt(m_pos, 11);
+    QByteArray h = m_file.readAt(pos, 11);
     if (h.size() < 11)
         return false;
     tag.type = quint8(h.at(0));
     tag.dataSize = (quint8(h.at(1)) << 16) | (quint8(h.at(2)) << 8) | quint8(h.at(3));
     tag.timestampMs = quint32((quint8(h.at(7)) << 24) | (quint8(h.at(4)) << 16) |
                               (quint8(h.at(5)) << 8) | quint8(h.at(6)));
-    tag.dataOffset = m_pos + 11;
+    tag.dataOffset = pos + 11;
     tag.nextOffset = tag.dataOffset + tag.dataSize + 4;
-    if (tag.dataSize < 0 || tag.dataOffset + tag.dataSize > m_file.size())
+    if (tag.dataSize < 0 || tag.nextOffset > m_file.size())
         return false;
     return true;
 }
@@ -317,8 +328,10 @@ bool FlvDemuxer::parseScriptTag(const TagHeader &tag)
                 for (int i = 0; i < n; ++i) {
                     qint64 pts = qint64(numberFrom(times.array[i]) * 1000000.0);
                     qint64 pos = qint64(numberFrom(positions.array[i]));
-                    if (pos > 0)
+                    if (pos > 0) {
                         addSeekPoint(pts, pos, true);
+                        m_metadataIndex = true;
+                    }
                 }
             }
         }
@@ -345,11 +358,18 @@ bool FlvDemuxer::parseVideoConfig(const QByteArray &data)
         parseAvcC(config, &ps);
         m_videoParams = ps.annexB;
         if (ps.width > 0) {
-            m_video.video.width = ps.width;
+            m_video.video.width = h26xDisplayWidth(ps.width, ps);
             m_video.video.height = ps.height;
         }
         if (ps.fps > 0)
             m_video.video.fps = ps.fps;
+        if (ps.hasColorInfo) {
+            m_video.video.color = ps.color;
+            m_video.video.fullRange = ps.fullRange;
+        } else {
+            m_video.video.color = defaultColorSpace(m_video.video.width,
+                                                     m_video.video.height);
+        }
         m_hasVideo = true;
         return true;
     }
@@ -366,6 +386,8 @@ bool FlvDemuxer::parseVideoConfig(const QByteArray &data)
             m_video.video.width = ps.width;
             m_video.video.height = ps.height;
         }
+        m_video.video.color = defaultColorSpace(m_video.video.width,
+                                                 m_video.video.height);
         m_hasVideo = true;
         return true;
     }
@@ -433,14 +455,53 @@ void FlvDemuxer::selectDefaultStreams()
     }
 }
 
+void FlvDemuxer::ensureSeekIndex(qint64 targetUs)
+{
+    if (m_indexComplete || m_metadataIndex || m_indexScannedUs >= targetUs)
+        return;
+
+    qint64 pos = m_indexScanPos > 0 ? m_indexScanPos : m_dataStart;
+    while (pos + 11 <= m_file.size()) {
+        TagHeader tag;
+        if (!readTagHeaderAt(pos, tag)) {
+            m_indexComplete = true;
+            break;
+        }
+        const qint64 pts = qint64(tag.timestampMs) * 1000;
+        if (tag.type == 9) {
+            const QByteArray head = m_file.readAt(tag.dataOffset, qMin(tag.dataSize, 5));
+            if (head.size() >= 2) {
+                const int frameType = (quint8(head.at(0)) >> 4) & 0x0f;
+                const int packetType = quint8(head.at(1));
+                if (frameType == 1 && packetType != 0)
+                    addSeekPoint(pts, pos, true);
+            }
+        } else if (tag.type == 8 && !m_hasVideo) {
+            if (pts - m_lastAudioIndexPts >= 1000000) {
+                addSeekPoint(pts, pos, false);
+                m_lastAudioIndexPts = pts;
+            }
+        }
+        pos = tag.nextOffset;
+        m_indexScanPos = pos;
+        m_indexScannedUs = pts;
+        if (pts > targetUs)
+            break;
+    }
+    if (m_indexScanPos + 11 > m_file.size())
+        m_indexComplete = true;
+}
+
 qint64 FlvDemuxer::findSeekPos(qint64 targetUs) const
 {
     qint64 best = m_dataStart;
     for (const SeekPoint &p : m_seekPoints) {
-        if (p.pts <= targetUs)
-            best = p.pos;
-        else
+        if (p.pts > targetUs)
             break;
+        if (m_hasVideo && !p.key)
+            continue;
+        if (p.pos >= m_dataStart && p.pos < m_file.size())
+            best = p.pos;
     }
     return best;
 }
@@ -490,8 +551,6 @@ bool FlvDemuxer::readPacket(Packet &packet)
                                                      m_videoParams, packet.key);
             }
             m_durationUs = qMax(m_durationUs, packet.pts);
-            if (packet.key)
-                addSeekPoint(packet.pts, tag.dataOffset - 11, true);
             if (packet.stream == m_videoStream || packet.stream == m_audioStream)
                 return true;
             continue;
@@ -516,10 +575,6 @@ bool FlvDemuxer::readPacket(Packet &packet)
             packet.key = true;
             packet.data = payload;
             m_durationUs = qMax(m_durationUs, packet.pts);
-            if (packet.pts - m_lastAudioSeekPts > 1000000) {
-                addSeekPoint(packet.pts, tag.dataOffset - 11, false);
-                m_lastAudioSeekPts = packet.pts;
-            }
             if (packet.stream == m_videoStream || packet.stream == m_audioStream)
                 return true;
             continue;
@@ -530,9 +585,10 @@ bool FlvDemuxer::readPacket(Packet &packet)
 
 bool FlvDemuxer::seek(qint64 targetUs)
 {
-    m_pos = findSeekPos(qMax<qint64>(0, targetUs));
+    targetUs = qMax<qint64>(0, targetUs);
+    ensureSeekIndex(targetUs);
+    m_pos = findSeekPos(targetUs);
     m_eof = false;
-    // If the seek lands on a keyframe entry, keep the tag header position.
     return true;
 }
 

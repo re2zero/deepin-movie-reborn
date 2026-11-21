@@ -63,6 +63,15 @@ enum class ColorSpace {
     BT2020,
 };
 
+// Conventional matrix for content without explicit colour signalling: SD
+// sources use BT.601, HD and above use BT.709.
+inline ColorSpace defaultColorSpace(int width, int height)
+{
+    if (width > 0 && height > 0 && width <= 1024 && height <= 576)
+        return ColorSpace::BT601;
+    return ColorSpace::BT709;
+}
+
 struct VideoInfo {
     Codec codec = Codec::Unknown;
     int width = 0;
@@ -87,6 +96,63 @@ struct AudioInfo {
     qint64 bitrate = 0;
     QString codecName;
 };
+
+// Parses an MPEG-4 AudioSpecificConfig. Handles explicit SBR/PS signalling
+// (AOT 5/29) so HE-AAC reports the output sample rate rather than the core rate.
+inline bool parseAudioSpecificConfig(const QByteArray &asc, AudioInfo *info,
+                                     int *objectType = nullptr)
+{
+    if (!info || asc.isEmpty())
+        return false;
+    const uchar *d = reinterpret_cast<const uchar *>(asc.constData());
+    const int totalBits = asc.size() * 8;
+    int bitPos = 0;
+    auto bits = [&](int count) -> quint32 {
+        quint32 value = 0;
+        while (count-- > 0) {
+            if (bitPos >= totalBits)
+                return value;
+            value = (value << 1) | ((d[bitPos >> 3] >> (7 - (bitPos & 7))) & 1);
+            ++bitPos;
+        }
+        return value;
+    };
+    auto readRate = [&]() -> int {
+        static const int rates[] = {96000, 88200, 64000, 48000, 44100, 32000, 24000,
+                                    22050, 16000, 12000, 11025, 8000, 7350};
+        const int index = int(bits(4));
+        if (index == 15)
+            return int(bits(24));
+        return index >= 0 && index < 13 ? rates[index] : 0;
+    };
+
+    int aot = int(bits(5));
+    if (aot == 31)
+        aot = 32 + int(bits(6));
+    if (objectType)
+        *objectType = aot;
+    int rate = readRate();
+    const int channelConfig = int(bits(4));
+
+    if (aot == 5 || aot == 29) {
+        const int extensionAot = int(bits(5));
+        const int extensionRate = readRate();
+        if ((extensionAot == 5 || extensionAot == 22) && extensionRate > 0)
+            rate = extensionRate;
+        aot = int(bits(5)); // core object type
+        if (aot == 22)
+            bits(4);        // extensionChannelConfiguration
+    }
+
+    static const int chans[] = {0, 1, 2, 3, 4, 5, 6, 8};
+    if (rate > 0)
+        info->sampleRate = rate;
+    if (channelConfig > 0 && channelConfig < 8)
+        info->channels = chans[channelConfig];
+    if (aot == 29 && info->channels == 1)
+        info->channels = 2; // parametric stereo
+    return true;
+}
 
 struct SubtitleInfo {
     Codec codec = Codec::Unknown;  // Unknown: text (SRT/ASS), no bitmap support

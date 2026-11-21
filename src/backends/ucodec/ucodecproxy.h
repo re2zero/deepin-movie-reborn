@@ -163,7 +163,8 @@ private:
     void displayFrame(const media::VideoFrame &frame);
     void presentPausedFrames();
     void updateSubtitleWidget(qint64 positionUs);
-    bool subtitleAt(qint64 positionUs, QString *text, int *alignment) const;
+    bool subtitleAt(qint64 positionUs, QString *text, int *alignment,
+                    QVector<media::SubtitleStyleRun> *runs = nullptr) const;
     QImage screenshotImage(bool withSubtitles);
 
     void applyAudioSettings();
@@ -183,8 +184,8 @@ private:
     int m_videoStreamIndex = -1;
     int m_audioStreamIndex = -1;
     int m_subtitleStreamIndex = -1;
-    bool m_hasVideo = false;
-    bool m_hasAudio = false;
+    std::atomic<bool> m_hasVideo{false};
+    std::atomic<bool> m_hasAudio{false};
 
     ucodec_decoder *m_decoder = nullptr;
     media::AudioDecoder *m_audioDecoder = nullptr;
@@ -223,6 +224,10 @@ private:
     std::atomic<qint64> m_lastPresentedPts{-1};
     std::atomic<qint64> m_lastElapsedUs{0};
     std::atomic<int> m_consecutiveDecodeErrors{0};
+    // Raw elementary streams have no display timestamps. Frames get a
+    // monotonic cadence in decoder output (display) order instead of the
+    // demuxer's decode-order packet timestamps. Video thread only.
+    qint64 m_rawDisplayPtsUs = -1;
 
     // Playback clock. Wall clock before audio starts and when the file has no
     // audio; audio device clock otherwise.

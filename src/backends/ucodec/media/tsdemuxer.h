@@ -43,15 +43,20 @@ private:
 
     bool detectPacketSize();
     bool scanForPrograms(qint64 from, qint64 to);
-    void parsePat(const uchar *payload, int size);
-    void parsePmt(const uchar *payload, int size);
-    void parsePsiSection(const uchar *data, int size);
-    bool scanIndex(qint64 from, qint64 to);
+    void handlePsiPacket(int pid, bool pusi, const uchar *payload, int size);
+    void consumePsiSections(int pid, QByteArray *buffer, bool discardPartial);
+    void parsePatSection(const uchar *s, int size);
+    void parsePmtSection(const uchar *s, int size);
+    bool scanIndexRange(qint64 from, qint64 to, qint64 stopUs,
+                        QVector<IndexEntry> *entries, bool firstSegment,
+                        qint64 *scannedMaxPts, qint64 *nextPos, bool *reachedEnd);
+    void ensureSeekIndex(qint64 targetUs);
     void parsePesHeader(const QByteArray &data, int pid, qint64 *pts, qint64 *dts,
                         int *payloadOffset);
     bool readTsPacket(QByteArray &packet);
     void selectDefaultStreams();
     qint64 unwrapPts(qint64 raw, int pid);
+    qint64 unwrapPts(qint64 raw, int pid, QMap<int, qint64> *state);
     qint64 normalizePts(qint64 raw) const { return raw - m_startPts; }
 
     FileReader m_file;
@@ -59,6 +64,7 @@ private:
     int m_packetSize = 188;
     int m_syncOffset = 0;
     int m_pmtPid = -1;
+    QMap<int, QByteArray> m_psiBuffers; // partial PAT/PMT sections by PID
     QMap<int, StreamInfo> m_streams; // by PID
     QVector<IndexEntry> m_index;
     qint64 m_startPts = -1;
@@ -74,7 +80,11 @@ private:
     qint64 m_chunkStart = 0;
     QMap<int, PesBuffer> m_pes;
     QMap<int, qint64> m_lastRawPts;
+    QMap<int, qint64> m_scanPtsState;
+    qint64 m_indexScanPos = 0;
+    qint64 m_indexScannedUs = -1;
     int m_indexCursor = 0;
+    bool m_indexComplete = false;
     bool m_eof = false;
     bool m_scanDone = false;
 };

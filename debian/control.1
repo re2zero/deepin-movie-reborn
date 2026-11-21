@@ -1,33 +1,35 @@
+# Qt5/V20 build variant. CI replaces debian/control with this file before
+# building against Qt5; keep the dependencies in sync with debian/control.
 Source: deepin-movie-reborn
 Section: libdevel
 Priority: extra
 Maintainer: Deepin Packages Builder <packages@deepin.com>
-Build-Depends: debhelper, cmake, pkg-config, qttools5-dev-tools,
+Build-Depends: debhelper, cmake, pkg-config, qtbase5-dev, qtbase5-dev-tools,
+                qttools5-dev-tools,
                 libqt5svg5-dev, qtmultimedia5-dev, qttools5-dev,
                 libqt5x11extras5-dev, libdtkcore5-bin, libdtkwidget-dev,
                 libqt5sql5-sqlite,
-                libmpv-dev, libxcb1-dev, libxcb-util0-dev,
-                libffmpegthumbnailer-dev,
+                libucodec-dev, libsamplerate0-dev,
+                libxcb1-dev, libxcb-util0-dev,
                 libxcb-shape0-dev,libxcb-ewmh-dev, xcb-proto,
                 x11proto-record-dev, libxtst-dev,
-                libavcodec-dev, libavformat-dev,libavutil-dev,
                 libpulse-dev, libdvdnav-dev, libgsettings-qt-dev,
                 libmpris-qt5-dev, libdbusextended-qt5-dev, libva-dev,
-                libgstreamer-plugins-base1.0-dev, libgstreamer1.0-dev,
                 libdrm-dev, libqt5opengl5-dev
 Standards-Version: 3.9.8
 Homepage: https://www.deepin.org/
 
 Package: deepin-movie
 Architecture: any
-Depends: ${shlibs:Depends}, ${misc:Depends}, va-driver-all, libavcodec58(>= 7:4.0) | libavcodec60(>= 7:6.0), libavformat58(>= 7:4.1) | libavformat60(>= 7:6.0), libavutil56(>= 7:4.0) | libavutil58(>= 7:6.0), libffmpegthumbnailer4v5, libmpv1(>= 0.29) | libmpv2(>= 0.36), libpulse0(>= 0.99.1), libgstreamer-plugins-base1.0-0 (>= 1.0.0), libgstreamer1.0-0 (>= 1.4.0)
-Recommends: libgpuinfo, uos-reporter, deepin-event-log
+Depends: ${shlibs:Depends}, ${misc:Depends}, va-driver-all, libucodec0, libpulse0(>= 0.99.1), libsamplerate0, libfaad2
+Recommends: libgpuinfo, uos-reporter, deepin-event-log, libmpg123-0, libopus0, libvorbis0a, libvorbisfile3, libflac12 | libflac8, liba52-0.7.4
 Description: movie player
  Movie is a full-featured video player, supporting playing local and streaming media in multiple video formats.
 
 Package: libdmr
 Architecture: any
-Depends: ${shlibs:Depends}, ${misc:Depends}, libavcodec58(>= 7:4.0) | libavcodec60(>= 7:6.0), libavformat58(>= 7:4.1) | libavformat60(>= 7:6.0), libavutil56(>= 7:4.0) | libavutil58(>= 7:6.0), libffmpegthumbnailer4v5, libmpv1(>= 0.29) | libmpv2(>= 0.36), libpulse0(>= 0.99.1), libgstreamer-plugins-base1.0-0 (>= 1.0.0), libgstreamer1.0-0 (>= 1.4.0)
+Depends: ${shlibs:Depends}, ${misc:Depends}, libucodec0, libpulse0(>= 0.99.1), libsamplerate0, libfaad2
+Recommends: libmpg123-0, libopus0, libvorbis0a, libvorbisfile3, libflac12 | libflac8, liba52-0.7.4
 Multi-Arch: same
 Description: movie player widget library 
  deepin movie player widget library

@@ -141,11 +141,14 @@ void UcodecGLWidget::setRoundedClip(bool rounded)
     update();
 }
 
-void UcodecGLWidget::setSubtitleText(const QString &text, int alignment)
+void UcodecGLWidget::setSubtitleText(const QString &text, int alignment,
+                                     const QVector<media::SubtitleStyleRun> &runs)
 {
-    if (m_subtitleText == text && m_subtitleAlignment == alignment)
+    if (m_subtitleText == text && m_subtitleAlignment == alignment &&
+        m_subtitleRuns == runs)
         return;
     m_subtitleText = text;
+    m_subtitleRuns = runs;
     m_subtitleAlignment = alignment;
     update();
 }
@@ -166,6 +169,9 @@ void UcodecGLWidget::initializeGL()
     initializeOpenGLFunctions();
     glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
     glGenTextures(3, m_textures);
+    m_texWidth = m_texHeight = 0;
+    m_texChromaWidth = m_texChromaHeight = 0;
+    m_texBgra = false;
     for (GLuint tex : m_textures) {
         glBindTexture(GL_TEXTURE_2D, tex);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
@@ -204,23 +210,59 @@ void UcodecGLWidget::uploadFrame()
     if (!m_frame.isValid())
         return;
     glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
-    if (m_frame.format == UCODEC_FMT_BGRA) {
+
+    const bool bgra = m_frame.format == UCODEC_FMT_BGRA;
+    const bool sizeChanged = bgra != m_texBgra ||
+                             m_texWidth != m_frame.width ||
+                             m_texHeight != m_frame.height ||
+                             (!bgra && (m_texChromaWidth != m_frame.chromaWidth ||
+                                        m_texChromaHeight != m_frame.chromaHeight));
+
+    if (bgra) {
         glBindTexture(GL_TEXTURE_2D, m_textures[0]);
-        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, m_frame.width, m_frame.height, 0,
-                     GL_BGRA, GL_UNSIGNED_BYTE, m_frame.y.constData());
+        if (sizeChanged) {
+            glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, m_frame.width, m_frame.height, 0,
+                         GL_BGRA, GL_UNSIGNED_BYTE, m_frame.y.constData());
+        } else {
+            glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, m_frame.width, m_frame.height,
+                            GL_BGRA, GL_UNSIGNED_BYTE, m_frame.y.constData());
+        }
     } else {
         glBindTexture(GL_TEXTURE_2D, m_textures[0]);
-        glTexImage2D(GL_TEXTURE_2D, 0, GL_LUMINANCE, m_frame.width, m_frame.height, 0,
-                     GL_LUMINANCE, GL_UNSIGNED_BYTE, m_frame.y.constData());
+        if (sizeChanged) {
+            glTexImage2D(GL_TEXTURE_2D, 0, GL_LUMINANCE, m_frame.width, m_frame.height, 0,
+                         GL_LUMINANCE, GL_UNSIGNED_BYTE, m_frame.y.constData());
+        } else {
+            glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, m_frame.width, m_frame.height,
+                            GL_LUMINANCE, GL_UNSIGNED_BYTE, m_frame.y.constData());
+        }
         glBindTexture(GL_TEXTURE_2D, m_textures[1]);
-        glTexImage2D(GL_TEXTURE_2D, 0, GL_LUMINANCE, m_frame.chromaWidth,
-                     m_frame.chromaHeight, 0, GL_LUMINANCE, GL_UNSIGNED_BYTE,
-                     m_frame.u.constData());
+        if (sizeChanged) {
+            glTexImage2D(GL_TEXTURE_2D, 0, GL_LUMINANCE, m_frame.chromaWidth,
+                         m_frame.chromaHeight, 0, GL_LUMINANCE, GL_UNSIGNED_BYTE,
+                         m_frame.u.constData());
+        } else {
+            glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, m_frame.chromaWidth,
+                            m_frame.chromaHeight, GL_LUMINANCE, GL_UNSIGNED_BYTE,
+                            m_frame.u.constData());
+        }
         glBindTexture(GL_TEXTURE_2D, m_textures[2]);
-        glTexImage2D(GL_TEXTURE_2D, 0, GL_LUMINANCE, m_frame.chromaWidth,
-                     m_frame.chromaHeight, 0, GL_LUMINANCE, GL_UNSIGNED_BYTE,
-                     m_frame.v.constData());
+        if (sizeChanged) {
+            glTexImage2D(GL_TEXTURE_2D, 0, GL_LUMINANCE, m_frame.chromaWidth,
+                         m_frame.chromaHeight, 0, GL_LUMINANCE, GL_UNSIGNED_BYTE,
+                         m_frame.v.constData());
+        } else {
+            glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, m_frame.chromaWidth,
+                            m_frame.chromaHeight, GL_LUMINANCE, GL_UNSIGNED_BYTE,
+                            m_frame.v.constData());
+        }
     }
+
+    m_texBgra = bgra;
+    m_texWidth = m_frame.width;
+    m_texHeight = m_frame.height;
+    m_texChromaWidth = bgra ? 0 : m_frame.chromaWidth;
+    m_texChromaHeight = bgra ? 0 : m_frame.chromaHeight;
     m_dirty = false;
 }
 
@@ -345,62 +387,160 @@ void UcodecGLWidget::drawSubtitle()
 
     QFont font = m_subtitleFont;
     font.setPixelSize(m_subtitleSize);
-    const QFontMetrics fm(font);
-    const int maxWidth = int(width() * 0.9);
-    QStringList lines;
-    const QStringList paragraphs = m_subtitleText.split(QLatin1Char('\n'));
-    for (const QString &paragraph : paragraphs) {
-        QString current;
-        const QStringList words = paragraph.split(QLatin1Char(' '), Qt::SkipEmptyParts);
-        if (words.isEmpty()) {
-            lines.append(QString());
-            continue;
+    paintSubtitle(painter, m_subtitleText, m_subtitleRuns, size(), font,
+                  m_subtitleAlignment, m_subtitleColor);
+}
+
+void UcodecGLWidget::paintSubtitle(QPainter &painter, const QString &text,
+                                   const QVector<media::SubtitleStyleRun> &runs,
+                                   const QSize &canvas, const QFont &font,
+                                   int alignment, const QColor &defaultColor)
+{
+    if (text.isEmpty() || !canvas.isValid())
+        return;
+    const QFontMetrics baseMetrics(font);
+    const int maxWidth = int(canvas.width() * 0.9);
+
+    auto styledFont = [&](const media::SubtitleStyleRun *run) {
+        QFont styled = font;
+        if (run) {
+            styled.setBold(run->bold);
+            styled.setItalic(run->italic);
         }
-        for (const QString &word : words) {
-            QString candidate = current.isEmpty() ? word : current + QLatin1Char(' ') + word;
-            if (fm.horizontalAdvance(candidate) > maxWidth && !current.isEmpty()) {
-                lines.append(current);
-                current = word;
-            } else {
-                current = candidate;
+        return styled;
+    };
+    auto rangeWidth = [&](int start, int end) {
+        if (start >= end)
+            return 0;
+        int total = 0;
+        int cursor = start;
+        for (const media::SubtitleStyleRun &run : runs) {
+            const int runEnd = run.start + run.length;
+            const int from = qMax(start, run.start);
+            const int to = qMin(end, runEnd);
+            if (to <= from)
+                continue;
+            if (from > cursor)
+                total += QFontMetrics(styledFont(nullptr))
+                                 .horizontalAdvance(text.mid(cursor, from - cursor));
+            total += QFontMetrics(styledFont(&run))
+                             .horizontalAdvance(text.mid(from, to - from));
+            cursor = to;
+        }
+        if (cursor < end)
+            total += QFontMetrics(styledFont(nullptr))
+                             .horizontalAdvance(text.mid(cursor, end - cursor));
+        return total;
+    };
+
+    // Wrap by character so CJK text and styled runs are preserved; Latin text
+    // prefers the last space on the line.
+    struct Line {
+        int start;
+        int end;
+    };
+    QVector<Line> lines;
+    int paragraphStart = 0;
+    while (paragraphStart <= text.size()) {
+        int paragraphEnd = text.indexOf(QLatin1Char('\n'), paragraphStart);
+        if (paragraphEnd < 0)
+            paragraphEnd = text.size();
+        if (paragraphEnd == paragraphStart) {
+            lines.append({paragraphStart, paragraphStart});
+        } else {
+            int lineStart = paragraphStart;
+            int lastSpace = -1;
+            int pos = paragraphStart;
+            while (pos < paragraphEnd) {
+                if (rangeWidth(lineStart, pos + 1) > maxWidth && pos > lineStart) {
+                    if (lastSpace > lineStart) {
+                        lines.append({lineStart, lastSpace});
+                        lineStart = lastSpace + 1;
+                        while (lineStart < paragraphEnd &&
+                               text.at(lineStart) == QLatin1Char(' '))
+                            ++lineStart;
+                        lastSpace = -1;
+                        pos = lineStart;
+                        continue;
+                    }
+                    lines.append({lineStart, pos});
+                    lineStart = pos;
+                    lastSpace = -1;
+                    continue;
+                }
+                if (text.at(pos) == QLatin1Char(' '))
+                    lastSpace = pos;
+                ++pos;
             }
+            int lineEnd = paragraphEnd;
+            while (lineEnd > lineStart &&
+                   text.at(lineEnd - 1) == QLatin1Char(' '))
+                --lineEnd;
+            lines.append({lineStart, lineEnd});
         }
-        if (!current.isEmpty())
-            lines.append(current);
+        if (paragraphEnd >= text.size())
+            break;
+        paragraphStart = paragraphEnd + 1;
     }
     if (lines.isEmpty())
         return;
 
-    const int lineHeight = fm.lineSpacing();
+    const int lineHeight = baseMetrics.lineSpacing();
     const int totalHeight = lineHeight * lines.size();
-    const int margin = qMax(12, int(height() * 0.04));
+    const int margin = qMax(12, int(canvas.height() * 0.04));
     int baselineY = 0;
-    const int alignV = (m_subtitleAlignment - 1) / 3; // 0 bottom, 1 middle, 2 top
+    const int alignV = (alignment - 1) / 3; // 0 bottom, 1 middle, 2 top
     if (alignV == 0)
-        baselineY = height() - margin - totalHeight + fm.ascent();
+        baselineY = canvas.height() - margin - totalHeight + baseMetrics.ascent();
     else if (alignV == 1)
-        baselineY = (height() - totalHeight) / 2 + fm.ascent();
+        baselineY = (canvas.height() - totalHeight) / 2 + baseMetrics.ascent();
     else
-        baselineY = margin + fm.ascent();
+        baselineY = margin + baseMetrics.ascent();
 
-    const int alignH = (m_subtitleAlignment - 1) % 3; // 0 left, 1 center, 2 right
+    const int alignH = (alignment - 1) % 3; // 0 left, 1 center, 2 right
     QPen outline(QColor(0, 0, 0, 220));
-    outline.setWidthF(qMax(2.0, m_subtitleSize / 12.0));
+    outline.setWidthF(qMax(2.0, font.pixelSize() / 12.0));
+
     for (int i = 0; i < lines.size(); ++i) {
-        const QString &line = lines[i];
+        const Line &line = lines[i];
+        if (line.end <= line.start)
+            continue;
         int x = 0;
-        const int lineWidth = fm.horizontalAdvance(line);
+        const int lineWidth = rangeWidth(line.start, line.end);
         if (alignH == 0)
             x = margin;
         else if (alignH == 2)
-            x = width() - margin - lineWidth;
+            x = canvas.width() - margin - lineWidth;
         else
-            x = (width() - lineWidth) / 2;
+            x = (canvas.width() - lineWidth) / 2;
         const int y = baselineY + i * lineHeight;
-        QPainterPath path;
-        path.addText(QPointF(x, y), font, line);
-        painter.strokePath(path, outline);
-        painter.fillPath(path, QBrush(m_subtitleColor));
+
+        int cursor = line.start;
+        auto drawRange = [&](int from, int to, const QFont &drawFont, const QColor &color) {
+            if (to <= from)
+                return;
+            QPainterPath path;
+            path.addText(QPointF(x, y), drawFont, text.mid(from, to - from));
+            painter.strokePath(path, outline);
+            painter.fillPath(path, QBrush(color));
+            x += QFontMetrics(drawFont).horizontalAdvance(text.mid(from, to - from));
+        };
+
+        for (const media::SubtitleStyleRun &run : runs) {
+            const int runEnd = run.start + run.length;
+            const int from = qMax(line.start, run.start);
+            const int to = qMin(line.end, runEnd);
+            if (to <= from)
+                continue;
+            if (from > cursor)
+                drawRange(cursor, from, styledFont(nullptr), defaultColor);
+            drawRange(from, to, styledFont(&run),
+                      run.hasColor ? QColor::fromRgb(QRgb(run.color | 0xFF000000u))
+                                   : defaultColor);
+            cursor = to;
+        }
+        if (cursor < line.end)
+            drawRange(cursor, line.end, styledFont(nullptr), defaultColor);
     }
 }
 

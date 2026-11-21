@@ -1,0 +1,568 @@
+// SPDX-FileCopyrightText: 2026 UnionTech Software Technology Co., Ltd.
+//
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+#include "audiomixer.h"
+#include "audiodemuxer.h"
+#include "mediasource.h"
+#include "rawvideodemuxer.h"
+#include "subtitle.h"
+
+#include <QDir>
+#include <QFile>
+#include <QTemporaryDir>
+#include <QtEndian>
+#include <QtTest>
+
+#include <cmath>
+#include <cstring>
+#include <memory>
+
+using namespace dmr::media;
+
+namespace {
+
+void appendLe16(QByteArray &out, quint16 v)
+{
+    out.append(char(v & 0xff));
+    out.append(char((v >> 8) & 0xff));
+}
+
+void appendLe32(QByteArray &out, quint32 v)
+{
+    out.append(char(v & 0xff));
+    out.append(char((v >> 8) & 0xff));
+    out.append(char((v >> 16) & 0xff));
+    out.append(char((v >> 24) & 0xff));
+}
+
+QString writeWav(const QTemporaryDir &dir, int seconds = 2, int rate = 48000,
+                 int channels = 2)
+{
+    const int frames = seconds * rate;
+    const int blockAlign = channels * 2;
+    QByteArray samples(frames * blockAlign, '\0');
+
+    QByteArray file;
+    file.append("RIFF");
+    appendLe32(file, quint32(36 + samples.size()));
+    file.append("WAVE");
+    file.append("fmt ");
+    appendLe32(file, 16);
+    appendLe16(file, 1); // PCM
+    appendLe16(file, quint16(channels));
+    appendLe32(file, quint32(rate));
+    appendLe32(file, quint32(rate * blockAlign));
+    appendLe16(file, quint16(blockAlign));
+    appendLe16(file, 16);
+    file.append("data");
+    appendLe32(file, quint32(samples.size()));
+    file.append(samples);
+
+    const QString path = dir.filePath(QStringLiteral("test.wav"));
+    QFile out(path);
+    if (!out.open(QIODevice::WriteOnly))
+        return QString();
+    out.write(file);
+    out.close();
+    return path;
+}
+
+QByteArray makeFloatPcm(int frames, int channels, int channel, float value)
+{
+    QByteArray pcm(frames * channels * int(sizeof(float)), '\0');
+    float *samples = reinterpret_cast<float *>(pcm.data());
+    for (int i = 0; i < frames; ++i)
+        samples[i * channels + channel] = value;
+    return pcm;
+}
+
+QByteArray withStartCode(const QByteArray &nal)
+{
+    static const char startCode[4] = {0, 0, 0, 1};
+    QByteArray out(startCode, 4);
+    out.append(nal);
+    return out;
+}
+
+QString writeFile(const QTemporaryDir &dir, const QString &name, const QByteArray &data)
+{
+    const QString path = dir.filePath(name);
+    QFile file(path);
+    if (!file.open(QIODevice::WriteOnly))
+        return QString();
+    file.write(data);
+    file.close();
+    return path;
+}
+
+int outputFrames(AudioMixer &mixer, const QByteArray &input, int rate, int channels)
+{    QByteArray out;
+    if (!mixer.process(input, rate, channels, out))
+        return -1;
+    return out.size() / (2 * int(sizeof(qint16)));
+}
+
+qint16 sampleAt(const QByteArray &out, int frame, int channel)
+{
+    const char *p = out.constData() + (frame * 2 + channel) * int(sizeof(qint16));
+    return qFromLittleEndian<qint16>(reinterpret_cast<const uchar *>(p));
+}
+
+} // namespace
+
+class TestUcodecMedia : public QObject
+{
+    Q_OBJECT
+
+private slots:
+    void mixerBypassKeepsFrameCount();
+    void mixerSpeedChangesFrameCount();
+    void mixerFourChannelDownmix();
+    void mixerChannelOrder();
+    void wavDemuxerReadsAndSeeks();
+    void factoryRecognizesWav();
+    void factoryRejectsAdtsAac();
+    void factoryDetects204ByteTs();
+    void elementaryAudioDemuxers();
+    void rawVideoDemuxers();
+    void subtitleFormats();
+};
+
+void TestUcodecMedia::mixerBypassKeepsFrameCount()
+{
+    AudioMixer mixer;
+    mixer.setSpeed(1.0);
+    mixer.setVolume(100);
+    const QByteArray input = makeFloatPcm(4800, 2, 0, 0.25f);
+    QCOMPARE(outputFrames(mixer, input, 48000, 2), 4800);
+}
+
+void TestUcodecMedia::mixerSpeedChangesFrameCount()
+{
+    AudioMixer mixer;
+    const QByteArray input = makeFloatPcm(4800, 2, 0, 0.25f);
+
+    mixer.reset();
+    mixer.setSpeed(2.0);
+    const int fast = outputFrames(mixer, input, 48000, 2);
+    QVERIFY(fast > 2300 && fast < 2500);
+
+    mixer.reset();
+    mixer.setSpeed(0.5);
+    const int slow = outputFrames(mixer, input, 48000, 2);
+    QVERIFY(slow > 9300 && slow < 9800);
+}
+
+void TestUcodecMedia::mixerFourChannelDownmix()
+{
+    AudioMixer mixer;
+    mixer.setSpeed(1.0);
+    const QByteArray input = makeFloatPcm(1, 4, 2, 1.0f); // back-left only
+    QByteArray out;
+    QVERIFY(mixer.process(input, 48000, 4, out));
+    QCOMPARE(out.size(), 4);
+    const int left = sampleAt(out, 0, 0);
+    const int right = sampleAt(out, 0, 1);
+    QVERIFY(qAbs(left - 23170) < 200);
+    QCOMPARE(right, 0);
+}
+
+void TestUcodecMedia::mixerChannelOrder()
+{
+    // Native order is AAC's C,FL,FR,BL,BR,LFE. The order array maps WAV
+    // channels to native indices, so native FL (index 1) must become left.
+    const int order[6] = {1, 2, 0, 5, 3, 4};
+    AudioMixer mixer;
+    mixer.setSpeed(1.0);
+    QByteArray out;
+    QVERIFY(mixer.process(makeFloatPcm(1, 6, 1, 1.0f), 48000, 6, out, order));
+    QVERIFY(qAbs(sampleAt(out, 0, 0) - 32767) < 200);
+    QVERIFY(qAbs(sampleAt(out, 0, 1)) < 200);
+
+    out.clear();
+    QVERIFY(mixer.process(makeFloatPcm(1, 6, 0, 1.0f), 48000, 6, out, order));
+    QVERIFY(qAbs(sampleAt(out, 0, 0) - 23170) < 200);
+    QVERIFY(qAbs(sampleAt(out, 0, 1) - 23170) < 200);
+}
+
+void TestUcodecMedia::wavDemuxerReadsAndSeeks()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString path = writeWav(dir);
+    QVERIFY(!path.isEmpty());
+
+    WavDemuxer demuxer;
+    QString error;
+    QVERIFY2(demuxer.open(path, &error), qPrintable(error));
+    QCOMPARE(demuxer.formatName(), QStringLiteral("WAV"));
+    QCOMPARE(demuxer.durationUs(), qint64(2000000));
+
+    const QList<StreamInfo> streams = demuxer.streams();
+    QCOMPARE(streams.size(), 1);
+    QCOMPARE(streams.first().type, StreamInfo::Audio);
+    QCOMPARE(streams.first().audio.sampleRate, 48000);
+    QCOMPARE(streams.first().audio.channels, 2);
+
+    const int index = streams.first().index;
+    demuxer.selectStreams(-1, index, -1);
+    Packet packet;
+    QVERIFY(demuxer.readPacket(packet));
+    QCOMPARE(packet.stream, index);
+    QCOMPARE(packet.pts, qint64(0));
+    QCOMPARE(packet.data.size(), 4800 * 2 * 2); // 100 ms stereo S16
+    QVERIFY(packet.key);
+
+    int count = 1;
+    while (demuxer.readPacket(packet))
+        ++count;
+    QCOMPARE(count, 20);
+
+    QVERIFY(demuxer.seek(1500000));
+    QVERIFY(demuxer.readPacket(packet));
+    QCOMPARE(packet.pts, qint64(1500000));
+}
+
+void TestUcodecMedia::factoryRecognizesWav()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString path = writeWav(dir, 1);
+    QVERIFY(!path.isEmpty());
+    QCOMPARE(sniffFormatName(path), QStringLiteral("WAV"));
+
+    QString error;
+    std::unique_ptr<MediaSource> source(createMediaSource(path, &error));
+    QVERIFY2(source != nullptr, qPrintable(error));
+    QCOMPARE(source->formatName(), QStringLiteral("WAV"));
+    QCOMPARE(source->durationUs(), qint64(1000000));
+}
+
+void TestUcodecMedia::factoryRejectsAdtsAac()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString path = dir.filePath(QStringLiteral("raw.aac"));
+    QByteArray data(512, '\0');
+    data[0] = char(0xff);
+    data[1] = char(0xf1); // ADTS, MPEG-4, layer 0
+    QFile file(path);
+    QVERIFY(file.open(QIODevice::WriteOnly));
+    file.write(data);
+    file.close();
+    QVERIFY(sniffFormatName(path) != QStringLiteral("MPEG audio"));
+}
+
+void TestUcodecMedia::factoryDetects204ByteTs()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+
+    // 204-byte TS variant: 0x47 sync followed by a 188-byte packet plus 16
+    // bytes of fill. Embed an Annex-B SPS so the raw video probe would
+    // otherwise claim the file.
+    QByteArray data(204 * 4, '\0');
+    for (int i = 0; i < 4; ++i)
+        data[i * 204] = char(0x47);
+    const QByteArray sps =
+            QByteArray::fromHex("6742c00ada109b0110000003001000000303c0f1226a00");
+    const QByteArray payload = withStartCode(sps);
+    data.replace(4, payload.size(), payload);
+
+    const QString path = writeFile(dir, QStringLiteral("sample.ts"), data);
+    QVERIFY(!path.isEmpty());
+    QCOMPARE(sniffFormatName(path), QStringLiteral("MPEG-TS"));
+}
+
+void TestUcodecMedia::elementaryAudioDemuxers()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+
+    // Two stereo 48 kHz AAC-LC ADTS frames (1024 samples each).
+    QByteArray adtsFrame(107, '\0');
+    adtsFrame[0] = char(0xFF);
+    adtsFrame[1] = char(0xF1); // MPEG-4, layer 0, no CRC
+    adtsFrame[2] = char(0x4C); // AAC-LC, 48 kHz, channel config high bit
+    adtsFrame[3] = char(0x80); // channel config 2 low bits
+    adtsFrame[4] = char(0x0D); // frame length 107
+    adtsFrame[5] = char(0x60);
+    adtsFrame[6] = char(0x00);
+    const QString aacPath = dir.filePath(QStringLiteral("raw.aac"));
+    QFile aacFile(aacPath);
+    QVERIFY(aacFile.open(QIODevice::WriteOnly));
+    aacFile.write(adtsFrame);
+    aacFile.write(adtsFrame);
+    aacFile.close();
+    QCOMPARE(sniffFormatName(aacPath), QStringLiteral("AAC (ADTS)"));
+
+    QString error;
+    std::unique_ptr<MediaSource> aac(createMediaSource(aacPath, &error));
+    QVERIFY2(aac != nullptr, qPrintable(error));
+    QCOMPARE(aac->formatName(), QStringLiteral("AAC (ADTS)"));
+    QCOMPARE(aac->durationUs(), qint64(42666));
+    const QList<StreamInfo> aacStreams = aac->streams();
+    QCOMPARE(aacStreams.size(), 1);
+    QCOMPARE(aacStreams.first().audio.codec, Codec::AAC);
+    QCOMPARE(aacStreams.first().audio.sampleRate, 48000);
+    QCOMPARE(aacStreams.first().audio.channels, 2);
+    aac->selectStreams(-1, aacStreams.first().index, -1);
+    Packet packet;
+    QVERIFY(aac->readPacket(packet));
+    QCOMPARE(packet.data.size(), 107);
+    QCOMPARE(packet.pts, qint64(0));
+    QCOMPARE(packet.duration, qint64(21333));
+    QVERIFY(aac->readPacket(packet));
+    QCOMPARE(packet.pts, qint64(21333));
+    QVERIFY(aac->seek(21333));
+    QVERIFY(aac->readPacket(packet));
+    QCOMPARE(packet.pts, qint64(21333));
+
+    // Two 48 kHz AC-3 syncframes (1536 samples each).
+    QByteArray ac3Frame(128, '\0');
+    ac3Frame[0] = char(0x0B);
+    ac3Frame[1] = char(0x77);
+    ac3Frame[4] = char(0x00); // fscod 48 kHz, frmsizecod 0
+    ac3Frame[5] = char(0x40); // bsid 8
+    ac3Frame[6] = char(0x40); // acmod 2 (stereo), no LFE
+    const QString ac3Path = dir.filePath(QStringLiteral("raw.ac3"));
+    QFile ac3File(ac3Path);
+    QVERIFY(ac3File.open(QIODevice::WriteOnly));
+    ac3File.write(ac3Frame);
+    ac3File.write(ac3Frame);
+    ac3File.close();
+    QCOMPARE(sniffFormatName(ac3Path), QStringLiteral("AC-3"));
+
+    std::unique_ptr<MediaSource> ac3(createMediaSource(ac3Path, &error));
+    QVERIFY2(ac3 != nullptr, qPrintable(error));
+    QCOMPARE(ac3->formatName(), QStringLiteral("AC-3"));
+    QCOMPARE(ac3->durationUs(), qint64(64000));
+    const QList<StreamInfo> ac3Streams = ac3->streams();
+    QCOMPARE(ac3Streams.size(), 1);
+    QCOMPARE(ac3Streams.first().audio.codec, Codec::AC3);
+    QCOMPARE(ac3Streams.first().audio.sampleRate, 48000);
+    QCOMPARE(ac3Streams.first().audio.channels, 2);
+    ac3->selectStreams(-1, ac3Streams.first().index, -1);
+    QVERIFY(ac3->readPacket(packet));
+    QCOMPARE(packet.data.size(), 128);
+    QCOMPARE(packet.duration, qint64(32000));
+    QVERIFY(ac3->seek(32000));
+    QVERIFY(ac3->readPacket(packet));
+    QCOMPARE(packet.pts, qint64(32000));
+}
+
+void TestUcodecMedia::rawVideoDemuxers()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+
+    // 64x64 30 fps parameter sets taken from x264/x265 streams, plus fake
+    // slices: the demuxer only reads NAL headers, not slice payloads.
+    const QByteArray h264Sps =
+            QByteArray::fromHex("6742c00ada109b0110000003001000000303c0f1226a00");
+    const QByteArray h264Pps = QByteArray::fromHex("68ce0fc8");
+    const QByteArray h264Idr = QByteArray::fromHex("658884");
+    const QByteArray h264Slice = QByteArray::fromHex("419a20");
+
+    QByteArray h264;
+    for (const QByteArray &nal : {h264Sps, h264Pps, h264Idr, h264Slice,
+                                  h264Idr, h264Slice})
+        h264 += withStartCode(nal);
+    const QString h264Path = writeFile(dir, QStringLiteral("clip.264"), h264);
+    QVERIFY(!h264Path.isEmpty());
+
+    QCOMPARE(detectRawVideoCodec(h264.left(64)), Codec::H264);
+    QCOMPARE(sniffFormatName(h264Path), QStringLiteral("raw H.264"));
+
+    QString error;
+    std::unique_ptr<MediaSource> source(createMediaSource(h264Path, &error));
+    QVERIFY2(source != nullptr, qPrintable(error));
+    QCOMPARE(source->formatName(), QStringLiteral("raw H.264"));
+    QVERIFY(source->isRaw());
+    QCOMPARE(source->durationUs(), qint64(133333));
+    const QList<StreamInfo> streams = source->streams();
+    QCOMPARE(streams.size(), 1);
+    QCOMPARE(streams.first().type, StreamInfo::Video);
+    QCOMPARE(streams.first().video.codec, Codec::H264);
+    QCOMPARE(streams.first().video.width, 64);
+    QCOMPARE(streams.first().video.height, 64);
+    QCOMPARE(streams.first().video.fps, 30.0);
+
+    source->selectStreams(streams.first().index, -1, -1);
+    Packet packet;
+    QVERIFY(source->readPacket(packet));
+    QVERIFY(packet.key);
+    QCOMPARE(packet.pts, qint64(0));
+    QCOMPARE(packet.duration, qint64(33333));
+    QVERIFY(packet.data.contains(h264Sps));
+    QVERIFY(packet.data.contains(h264Pps));
+    QVERIFY(packet.data.contains(h264Idr));
+
+    QVERIFY(source->readPacket(packet));
+    QVERIFY(!packet.key);
+    QCOMPARE(packet.pts, qint64(33333));
+
+    // 0.09 s falls between the keyframes at 0.0667 s and 0.1 s.
+    QVERIFY(source->seek(90000));
+    QVERIFY(source->readPacket(packet));
+    QVERIFY(packet.key);
+    QCOMPARE(packet.pts, qint64(66667));
+    QVERIFY(packet.data.contains(h264Sps));
+    QVERIFY(packet.data.contains(h264Pps));
+
+    const QByteArray hevcVps =
+            QByteArray::fromHex("40010c01ffff01600000030090000003000003001eba024000");
+    const QByteArray hevcSps =
+            QByteArray::fromHex("42010101600000030090000003000003001ea020810596e92930bc05"
+                                "a020000003002000000303c100");
+    const QByteArray hevcPps = QByteArray::fromHex("4401c073c089");
+    const QByteArray hevcIdr = QByteArray::fromHex("260180");
+    const QByteArray hevcSlice = QByteArray::fromHex("02019a");
+
+    QByteArray hevc;
+    for (const QByteArray &nal : {hevcVps, hevcSps, hevcPps, hevcIdr, hevcSlice,
+                                  hevcIdr, hevcSlice})
+        hevc += withStartCode(nal);
+    const QString hevcPath = writeFile(dir, QStringLiteral("clip.265"), hevc);
+    QVERIFY(!hevcPath.isEmpty());
+
+    QCOMPARE(detectRawVideoCodec(hevc.left(96)), Codec::HEVC);
+    QCOMPARE(sniffFormatName(hevcPath), QStringLiteral("raw HEVC"));
+
+    std::unique_ptr<MediaSource> hevcSource(createMediaSource(hevcPath, &error));
+    QVERIFY2(hevcSource != nullptr, qPrintable(error));
+    QCOMPARE(hevcSource->formatName(), QStringLiteral("raw HEVC"));
+    QCOMPARE(hevcSource->durationUs(), qint64(133333));
+    const QList<StreamInfo> hevcStreams = hevcSource->streams();
+    QCOMPARE(hevcStreams.first().video.codec, Codec::HEVC);
+    QCOMPARE(hevcStreams.first().video.width, 64);
+    QCOMPARE(hevcStreams.first().video.height, 64);
+    QCOMPARE(hevcStreams.first().video.fps, 30.0);
+
+    hevcSource->selectStreams(hevcStreams.first().index, -1, -1);
+    QVERIFY(hevcSource->readPacket(packet));
+    QVERIFY(packet.key);
+    QCOMPARE(packet.pts, qint64(0));
+    QVERIFY(packet.data.contains(hevcVps));
+    QVERIFY(packet.data.contains(hevcSps));
+    QVERIFY(packet.data.contains(hevcPps));
+    QVERIFY(hevcSource->seek(90000));
+    QVERIFY(hevcSource->readPacket(packet));
+    QVERIFY(packet.key);
+    QCOMPARE(packet.pts, qint64(66667));
+
+    // Content signatures must win over a misleading extension.
+    const QString mislabeled =
+            writeFile(dir, QStringLiteral("actually-hevc.h264"), hevc);
+    std::unique_ptr<MediaSource> mislabeledSource(
+            createMediaSource(mislabeled, &error));
+    QVERIFY2(mislabeledSource != nullptr, qPrintable(error));
+    QCOMPARE(mislabeledSource->formatName(), QStringLiteral("raw HEVC"));
+}
+
+void TestUcodecMedia::subtitleFormats()
+{
+    QVector<SubtitleCue> cues;
+
+    QVERIFY(SubtitleParser::parseWebVtt(QStringLiteral(
+            "WEBVTT\n\n"
+            "NOTE generated\n\n"
+            "00:01.000 --> 00:03.000 align:start\n"
+            "<v Roger>Hello &amp; welcome<v>\n\n"
+            "00:00:04.000 --> 00:00:05.000\n"
+            "Second\n"), &cues));
+    QCOMPARE(cues.size(), 2);
+    QCOMPARE(cues[0].startUs, qint64(1000000));
+    QCOMPARE(cues[0].endUs, qint64(3000000));
+    QCOMPARE(cues[0].text, QStringLiteral("Hello & welcome"));
+    QCOMPARE(cues[1].startUs, qint64(4000000));
+    QCOMPARE(cues[1].text, QStringLiteral("Second"));
+
+    cues.clear();
+    QVERIFY(SubtitleParser::parseMicroDvd(QStringLiteral(
+            "{1}{1}25.000\n"
+            "{25}{50}Hello|World\n"), &cues));
+    QCOMPARE(cues.size(), 1);
+    QCOMPARE(cues[0].startUs, qint64(1000000));
+    QCOMPARE(cues[0].endUs, qint64(2000000));
+    QCOMPARE(cues[0].text, QStringLiteral("Hello\nWorld"));
+
+    cues.clear();
+    QVERIFY(SubtitleParser::parseSami(QStringLiteral(
+            "<SAMI><BODY>\n"
+            "<SYNC Start=1000><P Class=ENCC>Hello &amp; hi\n"
+            "<SYNC Start=3000><P Class=ENCC>&nbsp;\n"
+            "<SYNC Start=4000><P Class=ENCC>Bye\n"
+            "</BODY></SAMI>\n"), &cues));
+    QCOMPARE(cues.size(), 2);
+    QCOMPARE(cues[0].startUs, qint64(1000000));
+    QCOMPARE(cues[0].endUs, qint64(3000000));
+    QCOMPARE(cues[0].text, QStringLiteral("Hello & hi"));
+    QCOMPARE(cues[1].startUs, qint64(4000000));
+    QCOMPARE(cues[1].endUs, qint64(7000000));
+    QCOMPARE(cues[1].text, QStringLiteral("Bye"));
+
+    cues.clear();
+    QVERIFY(SubtitleParser::parseSubViewer(QStringLiteral(
+            "[INFORMATION]\n"
+            "[SUBTITLE]\n"
+            "00:00:01.00,00:00:03.50\n"
+            "Hello[br]World\n"), &cues));
+    QCOMPARE(cues.size(), 1);
+    QCOMPARE(cues[0].startUs, qint64(1000000));
+    QCOMPARE(cues[0].endUs, qint64(3500000));
+    QCOMPARE(cues[0].text, QStringLiteral("Hello\nWorld"));
+
+    cues.clear();
+    QVERIFY(SubtitleParser::parseAss(QStringLiteral(
+            "[Events]\n"
+            "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n"
+            "Dialogue: 0,0:00:01.00,0:00:03.00,Default,,0,0,0,,{\\an8}Title\n"
+            "Dialogue: 0,0:00:04.00,0:00:06.00,Default,,0,0,0,,"
+            "{\\p1}m 0 0 l 100 0 100 100 0 100{\\p0}{\\a6}Bottom\n"
+            "Dialogue: 0,0:00:07.00,0:00:09.00,Default,,0,0,0,,"
+            "{\\i1}Italic{\\i0} {\\b1}Bold{\\b0} {\\c&H0000FF&}Red\n"), &cues));
+    QCOMPARE(cues.size(), 3);
+    QCOMPARE(cues[0].alignment, 8);
+    QCOMPARE(cues[0].text, QStringLiteral("Title"));
+    QCOMPARE(cues[1].alignment, 6);
+    QCOMPARE(cues[1].text, QStringLiteral("Bottom"));
+    QCOMPARE(cues[2].text, QStringLiteral("Italic Bold Red"));
+    bool italic = false, bold = false, red = false;
+    for (const SubtitleStyleRun &run : cues[2].runs) {
+        const QString part = cues[2].text.mid(run.start, run.length);
+        if (run.italic && part.contains(QLatin1String("Italic")))
+            italic = true;
+        if (run.bold && part.contains(QLatin1String("Bold")))
+            bold = true;
+        if (run.hasColor && run.color == 0xFF0000 &&
+            part.contains(QLatin1String("Red")))
+            red = true;
+    }
+    QVERIFY(italic);
+    QVERIFY(bold);
+    QVERIFY(red);
+
+    QCOMPARE(defaultColorSpace(640, 360), ColorSpace::BT601);
+    QCOMPARE(defaultColorSpace(720, 576), ColorSpace::BT601);
+    QCOMPARE(defaultColorSpace(1920, 1080), ColorSpace::BT709);
+
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString path = dir.filePath(QStringLiteral("movie.vtt"));
+    QFile file(path);
+    QVERIFY(file.open(QIODevice::WriteOnly));
+    file.write("WEBVTT\n\n00:00:02.000 --> 00:00:04.000\nSubtitle\n");
+    file.close();
+    cues.clear();
+    QString format;
+    QVERIFY(SubtitleParser::loadFile(path, &cues, &format));
+    QCOMPARE(format, QStringLiteral("vtt"));
+    QCOMPARE(cues.size(), 1);
+    QCOMPARE(cues.first().startUs, qint64(2000000));
+}
+
+QTEST_GUILESS_MAIN(TestUcodecMedia)
+
+#include "test_ucodec_media.moc"

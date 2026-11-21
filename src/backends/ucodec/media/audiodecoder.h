@@ -37,6 +37,12 @@ public:
     virtual int sampleRate() const = 0;
     virtual int channels() const = 0;
 
+    // Optional channel permutation. order[wavChannel] is the index of that
+    // channel in the interleaved decoder output. nullptr means the output is
+    // already in WAV order (FL, FR, FC, LFE, BL, BR, ...). The returned array
+    // has at least channels() entries and stays valid until the next decode().
+    virtual const int *channelOrder() const { return nullptr; }
+
     static AudioDecoder *create(Codec codec);
     static bool isSupported(Codec codec);
 };

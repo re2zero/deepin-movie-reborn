@@ -36,6 +36,9 @@ private:
         qint64 frameDurationUs = 0;
         QByteArray codecPrivate;
         QByteArray paramSets;
+        int displayWidth = 0;
+        int displayHeight = 0;
+        int displayUnit = 0;
         bool needParams = true;
     };
     struct Cluster {

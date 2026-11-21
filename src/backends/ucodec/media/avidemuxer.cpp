@@ -41,18 +41,25 @@ bool annexBHasKey(const QByteArray &d, Codec codec)
 
 bool lengthPrefixedHasKey(const QByteArray &d, int lengthSize, Codec codec)
 {
-    if (d.size() < lengthSize + 1)
-        return false;
-    quint32 len = 0;
-    for (int i = 0; i < lengthSize; ++i)
-        len = (len << 8) | quint8(d.at(i));
-    if (len == 0 || int(len) > d.size() - lengthSize)
-        return false;
-    QByteArray nal = d.mid(lengthSize, int(len));
-    if (codec == Codec::H264)
-        return h264NalType(nal) == 5;
-    int t = hevcNalType(nal);
-    return t >= 16 && t <= 23;
+    int pos = 0;
+    while (pos + lengthSize <= d.size()) {
+        quint32 len = 0;
+        for (int i = 0; i < lengthSize; ++i)
+            len = (len << 8) | quint8(d.at(pos + i));
+        pos += lengthSize;
+        if (len == 0 || int(len) > d.size() - pos)
+            break;
+        const QByteArray nal = d.mid(pos, int(len));
+        pos += int(len);
+        if (codec == Codec::H264 && h264NalType(nal) == 5)
+            return true;
+        if (codec == Codec::HEVC) {
+            const int t = hevcNalType(nal);
+            if (t >= 16 && t <= 23)
+                return true;
+        }
+    }
+    return false;
 }
 
 Codec videoCodecFromFourcc(const QByteArray &four)
@@ -80,7 +87,6 @@ bool AviDemuxer::open(const QString &path, QString *error)
     m_error.clear();
     m_metadata.clear();
     m_eof = false;
-    m_moviListPos = m_moviDataPos = -1;
 
     if (!m_file.open(path)) {
         m_error = m_file.errorString();
@@ -96,55 +102,75 @@ bool AviDemuxer::open(const QString &path, QString *error)
         return false;
     }
     const qint64 fileSize = m_file.size();
-    const quint32 riffSize = quint32(quint8(riff.at(4))) |
-                             (quint32(quint8(riff.at(5))) << 8) |
-                             (quint32(quint8(riff.at(6))) << 16) |
-                             (quint32(quint8(riff.at(7))) << 24);
-    qint64 riffEnd = qMin<qint64>(fileSize, qint64(riffSize) + 8);
-    if (riffEnd <= 12)
-        riffEnd = fileSize;
+    bool haveMovi = false;
+    bool parsedHdrl = false;
 
-    qint64 moviEnd = -1;
-    QByteArray idx1;
-    qint64 pos = 12;
-    while (pos + 8 <= riffEnd) {
-        QByteArray h = m_file.readAt(pos, 8);
-        if (h.size() < 8)
+    // Walk every top-level RIFF chunk: OpenDML files store the movie as a
+    // sequence of RIFF/AVIX segments, each with its own LIST movi and idx1.
+    qint64 pos = 0;
+    while (pos + 12 <= fileSize) {
+        QByteArray rh = m_file.readAt(pos, 12);
+        if (rh.size() < 12 || rh.left(4) != "RIFF")
             break;
-        QByteArray id = h.left(4);
-        quint32 size = quint32(quint8(h.at(4))) | (quint32(quint8(h.at(5))) << 8) |
-                       (quint32(quint8(h.at(6))) << 16) | (quint32(quint8(h.at(7))) << 24);
-        const qint64 payload = pos + 8;
-        if (payload + size > fileSize)
+        const quint32 riffSize = quint32(quint8(rh.at(4))) |
+                                 (quint32(quint8(rh.at(5))) << 8) |
+                                 (quint32(quint8(rh.at(6))) << 16) |
+                                 (quint32(quint8(rh.at(7))) << 24);
+        qint64 riffEnd = pos + 8 + qint64(riffSize);
+        if (riffEnd > fileSize)
+            riffEnd = fileSize;
+        if (riffEnd <= pos + 12)
             break;
-        if (id == "LIST" && size >= 4) {
-            QByteArray type = m_file.readAt(payload, 4);
-            if (type == "hdrl") {
-                int streamsBefore = m_streams.size();
-                parseHdrl(m_file.readAt(payload + 4, size - 4));
-                Q_UNUSED(streamsBefore);
-            } else if (type == "movi") {
-                m_moviListPos = pos;
-                m_moviDataPos = payload + 4;
-                moviEnd = payload + size;
+        const QByteArray form = rh.mid(8, 4);
+
+        qint64 moviListPos = -1;
+        qint64 moviDataPos = -1;
+        qint64 moviEnd = -1;
+        QByteArray idx1;
+
+        qint64 chunkPos = pos + 12;
+        while (chunkPos + 8 <= riffEnd) {
+            QByteArray h = m_file.readAt(chunkPos, 8);
+            if (h.size() < 8)
+                break;
+            QByteArray id = h.left(4);
+            quint32 size = quint32(quint8(h.at(4))) | (quint32(quint8(h.at(5))) << 8) |
+                           (quint32(quint8(h.at(6))) << 16) | (quint32(quint8(h.at(7))) << 24);
+            const qint64 payload = chunkPos + 8;
+            if (payload + size > riffEnd)
+                break;
+            if (id == "LIST" && size >= 4) {
+                QByteArray type = m_file.readAt(payload, 4);
+                if (type == "hdrl" && !parsedHdrl && form == "AVI ") {
+                    parseHdrl(m_file.readAt(payload + 4, size - 4));
+                    parsedHdrl = true;
+                } else if (type == "movi") {
+                    moviListPos = chunkPos;
+                    moviDataPos = payload + 4;
+                    moviEnd = payload + size;
+                }
+            } else if (id == "idx1") {
+                idx1 = m_file.readAt(payload, size);
             }
-        } else if (id == "idx1") {
-            idx1 = m_file.readAt(payload, size);
+            chunkPos = payload + size + (size & 1);
         }
-        pos = payload + size + (size & 1);
+
+        if (moviDataPos >= 0) {
+            haveMovi = true;
+            if (!idx1.isEmpty())
+                parseIdx1(idx1, moviListPos, moviDataPos);
+            else if (moviEnd > moviDataPos)
+                scanMovi(moviDataPos, moviEnd);
+        }
+        pos = riffEnd + (riffSize & 1);
     }
 
-    if (m_moviDataPos < 0) {
+    if (!haveMovi) {
         m_error = QStringLiteral("no movi list");
         if (error)
             *error = m_error;
         return false;
     }
-
-    if (!idx1.isEmpty())
-        parseIdx1(idx1);
-    if (m_index.isEmpty() && moviEnd > m_moviDataPos)
-        scanMovi(m_moviDataPos, moviEnd);
 
     std::sort(m_index.begin(), m_index.end(), [](const Entry &a, const Entry &b) {
         return a.offset < b.offset;
@@ -155,7 +181,7 @@ bool AviDemuxer::open(const QString &path, QString *error)
     if (m_durationUs <= 0) {
         for (const Stream &s : m_streams) {
             if (s.info.type == StreamInfo::Video && s.frameDurationUs > 0)
-                m_durationUs = qMax(m_durationUs, s.frameCount * s.frameDurationUs);
+                m_durationUs = qMax(m_durationUs, s.length * s.frameDurationUs);
             else if (s.info.type == StreamInfo::Audio && s.avgBytesPerSec > 0)
                 m_durationUs = qMax(m_durationUs, s.bytesSoFar * 1000000 / s.avgBytesPerSec);
         }
@@ -165,6 +191,7 @@ bool AviDemuxer::open(const QString &path, QString *error)
 
 bool AviDemuxer::parseHdrl(const QByteArray &data)
 {
+    quint32 usecPerFrame = 0;
     qint64 pos = 0;
     while (pos + 8 <= data.size()) {
         QByteArray id = data.mid(int(pos), 4);
@@ -181,9 +208,16 @@ bool AviDemuxer::parseHdrl(const QByteArray &data)
                         reinterpret_cast<const uchar *>(data.constData() + payload));
                 quint32 totalFrames = qFromLittleEndian<quint32>(
                         reinterpret_cast<const uchar *>(data.constData() + payload + 16));
+                usecPerFrame = usec;
                 if (usec > 0 && totalFrames > 0)
                     m_durationUs = qint64(usec) * totalFrames;
             }
+        } else if (id == "dmlh" && size >= 4) {
+            // OpenDML total frame count spans all RIFF segments.
+            const quint32 totalFrames = qFromLittleEndian<quint32>(
+                    reinterpret_cast<const uchar *>(data.constData() + payload));
+            if (usecPerFrame > 0 && totalFrames > 0)
+                m_durationUs = qint64(usecPerFrame) * totalFrames;
         } else if (id == "LIST" && size >= 4) {
             QByteArray type = data.mid(int(payload), 4);
             if (type == "strl")
@@ -241,6 +275,9 @@ bool AviDemuxer::parseStrl(const QByteArray &data, qint64 begin, qint64 end)
                     reinterpret_cast<const uchar *>(strf.constData() + 8));
             stream.info.video.width = qAbs(w);
             stream.info.video.height = qAbs(h);
+            stream.info.video.color = defaultColorSpace(stream.info.video.width,
+                                                         stream.info.video.height);
+            bool explicitColor = false;
             QByteArray four = strf.mid(16, 4);
             stream.info.video.codec = videoCodecFromFourcc(four);
             stream.info.video.codecName = QString::fromLatin1(four);
@@ -259,8 +296,18 @@ bool AviDemuxer::parseStrl(const QByteArray &data, qint64 begin, qint64 end)
                         parseAvcC(stream.extradata, &ps);
                         stream.paramSets = ps.annexB;
                         stream.nalLengthSize = avcCNalLengthSize(stream.extradata);
+                        if (ps.width > 0 && ps.height > 0) {
+                            stream.info.video.width = h26xDisplayWidth(ps.width, ps);
+                            stream.info.video.height = ps.height;
+                        }
+                        if (ps.hasColorInfo) {
+                            stream.info.video.color = ps.color;
+                            stream.info.video.fullRange = ps.fullRange;
+                            explicitColor = true;
+                        }
                     } else if (isAnnexB(stream.extradata)) {
                         stream.annexB = true;
+                        stream.paramSets = stream.extradata;
                     }
                 } else if (stream.info.video.codec == Codec::HEVC) {
                     if (stream.extradata.size() >= 23) {
@@ -270,12 +317,18 @@ bool AviDemuxer::parseStrl(const QByteArray &data, qint64 begin, qint64 end)
                         stream.nalLengthSize = hvcCNalLengthSize(stream.extradata);
                     } else if (isAnnexB(stream.extradata)) {
                         stream.annexB = true;
+                        stream.paramSets = stream.extradata;
                     }
                 }
             }
+            if (!explicitColor)
+                stream.info.video.color = defaultColorSpace(stream.info.video.width,
+                                                             stream.info.video.height);
         }
-        if (stream.scale > 0 && stream.rate > 0)
+        if (stream.scale > 0 && stream.rate > 0) {
             stream.frameDurationUs = qint64(stream.scale) * 1000000 / stream.rate;
+            stream.info.video.fps = double(stream.rate) / double(stream.scale);
+        }
     } else if (stream.type == 0x73647561 /*auds*/) {
         stream.info.type = StreamInfo::Audio;
         if (strf.size() >= 16) {
@@ -329,6 +382,8 @@ bool AviDemuxer::parseStrl(const QByteArray &data, qint64 begin, qint64 end)
                 stream.info.audio.codec = Codec::AAC;
                 stream.info.audio.codecName = QStringLiteral("AAC");
                 stream.info.audio.extradata = stream.extradata;
+                if (!stream.extradata.isEmpty())
+                    parseAudioSpecificConfig(stream.extradata, &stream.info.audio);
                 break;
             case 0x2000:
                 stream.info.audio.codec = Codec::AC3;
@@ -358,6 +413,19 @@ bool AviDemuxer::parseStrl(const QByteArray &data, qint64 begin, qint64 end)
     return true;
 }
 
+bool AviDemuxer::chunkHasKey(qint64 dataOffset, quint32 size, const Stream &stream)
+{
+    if (stream.info.type != StreamInfo::Video || size == 0)
+        return false;
+    const Codec codec = stream.info.video.codec;
+    if (codec != Codec::H264 && codec != Codec::HEVC)
+        return false;
+    const QByteArray prefix = m_file.readAt(dataOffset, int(qMin<quint32>(size, 256)));
+    if (isAnnexB(prefix))
+        return annexBHasKey(prefix, codec);
+    return lengthPrefixedHasKey(prefix, stream.nalLengthSize, codec);
+}
+
 void AviDemuxer::scanMovi(qint64 start, qint64 end)
 {
     qint64 pos = start;
@@ -377,13 +445,19 @@ void AviDemuxer::scanMovi(qint64 start, qint64 end)
                 scanMovi(payload + 4, payload + size);
         } else if (id.size() == 4 && id.at(0) >= '0' && id.at(0) <= '9' &&
                    id.at(1) >= '0' && id.at(1) <= '9') {
+            const QByteArray kind = id.mid(2, 2);
+            if (kind != "db" && kind != "dc" && kind != "wb" &&
+                kind != "tx" && kind != "sb") {
+                pos = payload + size + (size & 1);
+                continue;
+            }
             int streamIndex = (id.at(0) - '0') * 10 + (id.at(1) - '0');
             if (streamIndex >= 0 && streamIndex < m_streams.size()) {
                 Entry e;
                 e.offset = pos;
                 e.size = size;
                 e.stream = streamIndex;
-                e.key = false;
+                e.key = chunkHasKey(payload, size, m_streams[streamIndex]);
                 m_index.append(e);
             }
         }
@@ -391,7 +465,7 @@ void AviDemuxer::scanMovi(qint64 start, qint64 end)
     }
 }
 
-bool AviDemuxer::parseIdx1(const QByteArray &data)
+bool AviDemuxer::parseIdx1(const QByteArray &data, qint64 moviListPos, qint64 moviDataPos)
 {
     for (int pos = 0; pos + 16 <= data.size(); pos += 16) {
         QByteArray ckid = data.mid(pos, 4);
@@ -410,13 +484,17 @@ bool AviDemuxer::parseIdx1(const QByteArray &data)
         if (ckid.size() != 4 || ckid.at(0) < '0' || ckid.at(0) > '9' ||
             ckid.at(1) < '0' || ckid.at(1) > '9')
             continue;
+        const QByteArray kind = ckid.mid(2, 2);
+        if (kind != "db" && kind != "dc" && kind != "wb" &&
+            kind != "tx" && kind != "sb")
+            continue;
         int streamIndex = (ckid.at(0) - '0') * 10 + (ckid.at(1) - '0');
         if (streamIndex < 0 || streamIndex >= m_streams.size())
             continue;
         qint64 candidates[4] = {
-            m_moviDataPos + qint64(offset),
-            m_moviListPos + 8 + qint64(offset),
-            m_moviListPos + qint64(offset),
+            moviListPos + 8 + qint64(offset), // offset from the 'movi' fourcc
+            moviDataPos + qint64(offset),
+            moviListPos + qint64(offset),
             qint64(offset),
         };
         qint64 resolved = -1;
@@ -453,6 +531,37 @@ bool AviDemuxer::parseIdx1(const QByteArray &data)
 
 void AviDemuxer::assignTimestamps()
 {
+    m_videoKeys.clear();
+    for (Stream &s : m_streams) {
+        s.bytesSoFar = 0;
+        s.frameCount = 0;
+    }
+
+    // VBR MP3 often leaves nAvgBytesPerSec at zero. Sum the audio payloads
+    // and derive an average from the movie duration so timestamps still
+    // advance instead of all collapsing to zero.
+    for (const Entry &e : m_index) {
+        if (e.stream < 0 || e.stream >= m_streams.size())
+            continue;
+        Stream &s = m_streams[e.stream];
+        if (s.info.type == StreamInfo::Audio)
+            s.bytesSoFar += e.size;
+    }
+    qint64 durationHint = m_durationUs;
+    if (durationHint <= 0) {
+        for (const Stream &s : m_streams) {
+            if (s.info.type == StreamInfo::Video && s.frameDurationUs > 0)
+                durationHint = qMax(durationHint, s.length * s.frameDurationUs);
+        }
+    }
+    for (Stream &s : m_streams) {
+        if (s.info.type == StreamInfo::Audio && s.avgBytesPerSec <= 0 &&
+            s.bytesSoFar > 0 && durationHint > 0) {
+            s.avgBytesPerSec = qMax<qint64>(1, s.bytesSoFar * 1000000 / durationHint);
+        }
+        s.bytesSoFar = 0;
+    }
+
     for (int i = 0; i < m_index.size(); ++i) {
         Entry &e = m_index[i];
         if (e.stream < 0 || e.stream >= m_streams.size())
@@ -471,8 +580,17 @@ void AviDemuxer::assignTimestamps()
             s.bytesSoFar += e.size;
         }
     }
-    // If the index did not mark keyframes, treat all video frames as
-    // candidates and let IDR detection at read time refine seeking.
+    // If the index did not mark keyframes, probe the first NAL of each video
+    // chunk. This matters for OpenDML segments that have no idx1.
+    if (m_videoKeys.isEmpty()) {
+        for (int i = 0; i < m_index.size(); ++i) {
+            const Entry &e = m_index[i];
+            if (e.stream >= 0 && e.stream < m_streams.size() &&
+                chunkHasKey(e.offset + 8, e.size, m_streams[e.stream])) {
+                m_videoKeys.append(i);
+            }
+        }
+    }
     if (m_videoKeys.isEmpty()) {
         for (int i = 0; i < m_index.size(); ++i) {
             const Entry &e = m_index[i];
@@ -522,6 +640,8 @@ bool AviDemuxer::readPacket(Packet &packet)
         const Stream &s = m_streams[e.stream];
         if (e.stream != m_videoStream && e.stream != m_audioStream &&
             e.stream != m_subtitleStream)
+            continue;
+        if (e.size == 0)
             continue;
         QByteArray data = m_file.readAt(e.offset + 8, e.size);
         if (data.size() != int(e.size))

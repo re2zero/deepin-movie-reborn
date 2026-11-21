@@ -939,6 +939,7 @@ void Platform_viewProgBarLoad::loadViewProgBar(QSize size)
     const qreal dpr = qApp->devicePixelRatio();
     const QSize cellPx(qRound(pixWidget * dpr), qRound(pixHeight * dpr));
     const qint64 step = durationMs / num;
+    media::Thumbnailer thumbnailer(file);
 
     for (int i = 0; i < num; ++i) {
         if (isInterruptionRequested()) {
@@ -949,7 +950,7 @@ void Platform_viewProgBarLoad::loadViewProgBar(QSize size)
         // Same positions as before: start one step into the file so the first
         // cells are not blanked by fade-ins.
         const qint64 posUs = qMin<qint64>((i + 1) * step, durationMs - 1) * 1000;
-        const QImage image = media::generateThumbnail(file, posUs, cellPx);
+        const QImage image = thumbnailer.frameAt(posUs, cellPx);
         if (image.isNull()) {
             qCDebug(appMovie) << "ThumbnailPreview no frame at" << posUs;
             continue;

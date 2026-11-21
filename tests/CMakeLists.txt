@@ -13,6 +13,9 @@ set(CMAKE_INCLUDE_CURRENT_DIR ON)
 set(CMAKE_AUTORCC ON)
 set(CMAKE_AUTOUIC ON)
 
+enable_testing()
+
 add_subdirectory(deepin-movie)
 add_subdirectory(ut_dmr-test)
 add_subdirectory(deepin-movie-platform)
+add_subdirectory(ucodec-media)

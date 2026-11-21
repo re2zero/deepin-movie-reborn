@@ -7,6 +7,7 @@
 #include <QLibrary>
 #include <QMutex>
 #include <QMutexLocker>
+#include <QVector>
 #include <QtEndian>
 #include <cstring>
 
@@ -370,8 +371,10 @@ public:
                 continue;
             if (info.samplerate > 0)
                 m_rate = int(info.samplerate);
-            if (info.channels > 0)
+            if (info.channels > 0) {
                 m_channels = int(info.channels);
+                buildOrder(info.channel_position, m_channels);
+            }
             if (info.samples > 0 && m_channels > 0)
                 appendS16(pcm, reinterpret_cast<const qint16 *>(samples), int(info.samples));
         }
@@ -382,8 +385,113 @@ public:
 
     int sampleRate() const override { return m_rate; }
     int channels() const override { return m_channels; }
+    const int *channelOrder() const override { return m_hasOrder ? m_order : nullptr; }
 
 private:
+    // MPEG-4 channel position codes reported by faad2.
+    enum {
+        PosFrontCenter = 1,
+        PosFrontLeft = 2,
+        PosFrontRight = 3,
+        PosFrontLeftOfCenter = 4,  // faad2 uses these for the 7.1 side pair
+        PosFrontRightOfCenter = 5,
+        PosBackLeft = 6,
+        PosBackRight = 7,
+        PosBackCenter = 8,
+        PosLfe = 9,
+        PosSideLeft = 10,
+        PosSideRight = 11,
+    };
+
+    void buildOrder(const unsigned char *positions, int channels)
+    {
+        m_hasOrder = false;
+        if (!positions || channels < 1 || channels > 8)
+            return;
+
+        int fl = -1, fr = -1, fc = -1, lfe = -1;
+        int bl = -1, br = -1, sl = -1, sr = -1, bc = -1;
+        for (int i = 0; i < channels; ++i) {
+            switch (positions[i]) {
+            case PosFrontLeft: fl = i; break;
+            case PosFrontRight: fr = i; break;
+            case PosFrontCenter: fc = i; break;
+            case PosFrontLeftOfCenter: sl = i; break;
+            case PosFrontRightOfCenter: sr = i; break;
+            case PosLfe: lfe = i; break;
+            case PosBackLeft: bl = i; break;
+            case PosBackRight: br = i; break;
+            case PosSideLeft: sl = i; break;
+            case PosSideRight: sr = i; break;
+            case PosBackCenter: bc = i; break;
+            default: break;
+            }
+        }
+        if (fl < 0 && fr < 0 && fc < 0 && lfe < 0 && bl < 0 && br < 0 &&
+                sl < 0 && sr < 0 && bc < 0) {
+            return; // unknown layout: keep the native order
+        }
+
+        int order[8] = {-1, -1, -1, -1, -1, -1, -1, -1};
+        switch (channels) {
+        case 1:
+            order[0] = fc;
+            break;
+        case 2:
+            order[0] = fl;
+            order[1] = fr;
+            break;
+        case 3:
+            order[0] = fl;
+            order[1] = fr;
+            order[2] = fc;
+            break;
+        case 4:
+            order[0] = fl;
+            order[1] = fr;
+            order[2] = bl >= 0 ? bl : bc;
+            order[3] = br >= 0 ? br : bc;
+            break;
+        case 5:
+            order[0] = fl;
+            order[1] = fr;
+            order[2] = fc;
+            order[3] = bl;
+            order[4] = br;
+            break;
+        case 6:
+            order[0] = fl;
+            order[1] = fr;
+            order[2] = fc;
+            order[3] = lfe;
+            order[4] = bl;
+            order[5] = br;
+            break;
+        case 7:
+            order[0] = fl;
+            order[1] = fr;
+            order[2] = fc;
+            order[3] = lfe;
+            order[4] = bc;
+            order[5] = sl;
+            order[6] = sr;
+            break;
+        default:
+            order[0] = fl;
+            order[1] = fr;
+            order[2] = fc;
+            order[3] = lfe;
+            order[4] = bl;
+            order[5] = br;
+            order[6] = sl;
+            order[7] = sr;
+            break;
+        }
+        for (int i = 0; i < channels; ++i)
+            m_order[i] = order[i];
+        m_hasOrder = true;
+    }
+
     SharedLib m_lib;
     NeAACDecHandle m_handle = nullptr;
     NeAACDecHandle (*m_open)() = nullptr;
@@ -398,6 +506,8 @@ private:
     bool m_inited = false;
     int m_rate = 0;
     int m_channels = 0;
+    int m_order[8] = {0, 1, 2, 3, 4, 5, 6, 7};
+    bool m_hasOrder = false;
 };
 
 // ---------------------------------------------------------------- MP3 / MPEG audio
@@ -610,22 +720,35 @@ public:
             m_inputRate = int(quint32(quint8(extra.at(12)) | (quint8(extra.at(13)) << 8) |
                                       (quint8(extra.at(14)) << 16) | (quint8(extra.at(15)) << 24)));
             mappingFamily = quint8(extra.at(18));
-            if (mappingFamily != 0 && extra.size() >= 21 + m_channels && m_msCreate && m_msDecode) {
-                int streams = quint8(extra.at(19));
-                int coupled = quint8(extra.at(20));
-                QByteArray mapping = extra.mid(21, m_channels);
-                int err = 0;
-                m_dec = m_msCreate(48000, m_channels, streams, coupled,
-                                   reinterpret_cast<const unsigned char *>(mapping.constData()),
-                                   &err);
-                m_isMultistream = true;
-                if (!m_dec) {
-                    if (error)
-                        *error = QStringLiteral("opus multistream decoder create failed");
-                    return false;
-                }
-                return true;
+        }
+        // The audio pipeline downmixes at most 7.1. Reject anything larger:
+        // opus_multistream_decode writes 5760 * channels floats into the
+        // output buffer, so an unchecked value from OpusHead is a stack/heap
+        // overflow waiting to happen.
+        if (m_channels < 1 || m_channels > 8) {
+            if (error)
+                *error = QStringLiteral("unsupported Opus channel count: %1").arg(m_channels);
+            return false;
+        }
+        m_buffer.resize(5760 * m_channels);
+        if (mappingFamily == 1)
+            buildOrder(m_channels);
+
+        if (mappingFamily != 0 && extra.size() >= 21 + m_channels && m_msCreate && m_msDecode) {
+            int streams = quint8(extra.at(19));
+            int coupled = quint8(extra.at(20));
+            QByteArray mapping = extra.mid(21, m_channels);
+            int err = 0;
+            m_dec = m_msCreate(48000, m_channels, streams, coupled,
+                               reinterpret_cast<const unsigned char *>(mapping.constData()),
+                               &err);
+            m_isMultistream = true;
+            if (!m_dec) {
+                if (error)
+                    *error = QStringLiteral("opus multistream decoder create failed");
+                return false;
             }
+            return true;
         }
         if (m_channels <= 0)
             m_channels = 2;
@@ -645,7 +768,9 @@ public:
         *channels = m_channels;
         if (!m_dec || packet.isEmpty())
             return true;
-        float buffer[5760 * 8];
+        if (m_buffer.size() < 5760 * m_channels)
+            m_buffer.resize(5760 * m_channels);
+        float *buffer = m_buffer.data();
         int frames = 0;
         if (m_isMultistream)
             frames = m_msDecode(m_dec,
@@ -671,8 +796,35 @@ public:
 
     int sampleRate() const override { return 48000; }
     int channels() const override { return m_channels; }
+    const int *channelOrder() const override { return m_hasOrder ? m_order : nullptr; }
 
 private:
+    void buildOrder(int channels)
+    {
+        static const int o3[] = {0, 2, 1};
+        static const int o5[] = {0, 2, 1, 3, 4};
+        static const int o6[] = {0, 2, 1, 5, 3, 4};
+        static const int o7[] = {0, 2, 1, 6, 5, 3, 4};
+        static const int o8[] = {0, 2, 1, 7, 5, 6, 3, 4};
+
+        const int *order = nullptr;
+        int count = 0;
+        switch (channels) {
+        case 3: order = o3; count = 3; break;
+        case 5: order = o5; count = 5; break;
+        case 6: order = o6; count = 6; break;
+        case 7: order = o7; count = 7; break;
+        case 8: order = o8; count = 8; break;
+        default: break;
+        }
+        m_hasOrder = false;
+        if (!order || count > 8)
+            return;
+        for (int i = 0; i < count; ++i)
+            m_order[i] = order[i];
+        m_hasOrder = true;
+    }
+
     SharedLib m_lib;
     void *m_dec = nullptr;
     void *(*m_create)(int, int, int *) = nullptr;
@@ -685,6 +837,9 @@ private:
     int m_preSkip = 0;
     int m_inputRate = 48000;
     bool m_isMultistream = false;
+    QVector<float> m_buffer;
+    int m_order[8] = {0, 1, 2, 3, 4, 5, 6, 7};
+    bool m_hasOrder = false;
 };
 
 // ---------------------------------------------------------------- AC-3 (liba52)
@@ -761,16 +916,109 @@ public:
             if (m_frame(m_state, const_cast<uint8_t *>(p), &frameFlags, &level, 0.0f) == 0) {
                 static const int channelMap[8] = {2, 1, 2, 3, 3, 4, 4, 5};
                 int acmod = frameFlags & 0x0f;
-                int chans = (acmod >= 0 && acmod < 8) ? channelMap[acmod] : 2;
-                if (frameFlags & A52_LFE)
-                    ++chans;
-                m_channels = chans;
+                if (acmod < 0 || acmod > 7)
+                    acmod = 2;
+                const bool hasLfe = (frameFlags & A52_LFE) != 0;
+                const int nativeChans = channelMap[acmod] + (hasLfe ? 1 : 0);
+
+                // liba52 returns planar blocks in the order
+                //   [LFE,] FL, FC, FR, [BC,] [BL, BR]
+                // Build a WAV-order interleave map. If the source has a
+                // back-center channel, duplicate it into BL/BR so the
+                // stereo downmix keeps it in both speakers.
+                int lfePlane = -1;
+                int fl = -1, fr = -1, fc = -1, bl = -1, br = -1, bc = -1;
+                int plane = 0;
+                if (hasLfe)
+                    lfePlane = plane++;
+                switch (acmod) {
+                case 0: // 1+1: two independent mono channels
+                case 2: // 2/0
+                    fl = plane++;
+                    fr = plane++;
+                    break;
+                case 1: // 1/0
+                    fc = plane++;
+                    break;
+                case 3: // 3/0
+                    fl = plane++;
+                    fc = plane++;
+                    fr = plane++;
+                    break;
+                case 4: // 2/1
+                    fl = plane++;
+                    fr = plane++;
+                    bc = plane++;
+                    break;
+                case 5: // 3/1
+                    fl = plane++;
+                    fc = plane++;
+                    fr = plane++;
+                    bc = plane++;
+                    break;
+                case 6: // 2/2
+                    fl = plane++;
+                    fr = plane++;
+                    bl = plane++;
+                    br = plane++;
+                    break;
+                case 7: // 3/2
+                    fl = plane++;
+                    fc = plane++;
+                    fr = plane++;
+                    bl = plane++;
+                    br = plane++;
+                    break;
+                }
+
+                int order[6] = {-1, -1, -1, -1, -1, -1};
+                int outChans = 0;
+                if (nativeChans >= 4 || hasLfe) {
+                    // Normalize every surround layout to 5.1 WAV order:
+                    // FL, FR, FC, LFE, BL, BR.
+                    outChans = 6;
+                    order[0] = fl;
+                    order[1] = fr;
+                    order[2] = fc;
+                    order[3] = lfePlane;
+                    order[4] = bl >= 0 ? bl : bc;
+                    order[5] = br >= 0 ? br : bc;
+                } else {
+                    outChans = nativeChans;
+                    if (acmod == 1) {
+                        order[0] = fc;
+                    } else if (acmod == 4) {
+                        order[0] = fl;
+                        order[1] = fr;
+                        order[2] = bc;
+                    } else {
+                        order[0] = fl;
+                        order[1] = fr;
+                        if (acmod == 3)
+                            order[2] = fc;
+                    }
+                }
+                m_channels = outChans;
+
                 for (int b = 0; b < 6; ++b) {
                     if (m_block(m_state) != 0)
                         break;
                     sample_t *samples = m_samples(m_state);
-                    if (samples)
-                        appendFloat(pcm, samples, 256 * chans);
+                    if (!samples)
+                        continue;
+                    const int frames = 256;
+                    const int offset = pcm.size();
+                    pcm.resize(offset + frames * outChans * int(sizeof(float)));
+                    float *dst = reinterpret_cast<float *>(pcm.data() + offset);
+                    for (int i = 0; i < frames; ++i) {
+                        for (int c = 0; c < outChans; ++c) {
+                            const int srcPlane = order[c];
+                            dst[i * outChans + c] =
+                                    (srcPlane >= 0 && srcPlane < nativeChans)
+                                    ? float(samples[srcPlane * frames + i])
+                                    : 0.0f;
+                        }
+                    }
                 }
             }
             pos += frameSize;
@@ -885,6 +1133,7 @@ public:
         m_initedDsp = true;
         m_rate = int(m_info.rate);
         m_channels = int(m_info.channels);
+        buildOrder(m_channels);
         return true;
     }
 
@@ -923,8 +1172,42 @@ public:
 
     int sampleRate() const override { return m_rate; }
     int channels() const override { return m_channels; }
+    const int *channelOrder() const override { return m_hasOrder ? m_order : nullptr; }
 
 private:
+    // Vorbis channel order (also used by Opus mapping family 1):
+    //   3: FL FC FR
+    //   4: FL FR BL BR
+    //   5: FL FC FR BL BR
+    //   6: FL FC FR BL BR LFE
+    //   7: FL FC FR SL SR BC LFE
+    //   8: FL FC FR SL SR BL BR LFE
+    void buildOrder(int channels)
+    {
+        static const int o3[] = {0, 2, 1};
+        static const int o5[] = {0, 2, 1, 3, 4};
+        static const int o6[] = {0, 2, 1, 5, 3, 4};
+        static const int o7[] = {0, 2, 1, 6, 5, 3, 4};
+        static const int o8[] = {0, 2, 1, 7, 5, 6, 3, 4};
+
+        const int *order = nullptr;
+        int count = 0;
+        switch (channels) {
+        case 3: order = o3; count = 3; break;
+        case 5: order = o5; count = 5; break;
+        case 6: order = o6; count = 6; break;
+        case 7: order = o7; count = 7; break;
+        case 8: order = o8; count = 8; break;
+        default: break;
+        }
+        m_hasOrder = false;
+        if (!order || count > 8)
+            return;
+        for (int i = 0; i < count; ++i)
+            m_order[i] = order[i];
+        m_hasOrder = true;
+    }
+
     static bool splitXiphHeaders(const QByteArray &cp, QVector<QByteArray> *headers)
     {
         if (cp.size() < 3)
@@ -978,6 +1261,8 @@ private:
     void (*m_dspClear)(vorbis_dsp_state *) = nullptr;
     int m_rate = 0;
     int m_channels = 0;
+    int m_order[8] = {0, 1, 2, 3, 4, 5, 6, 7};
+    bool m_hasOrder = false;
 };
 
 // ---------------------------------------------------------------- FLAC

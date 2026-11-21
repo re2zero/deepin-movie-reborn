@@ -1454,50 +1454,50 @@ unsynchronized audio and video, and player crashes. Please use with caution.</so
 <context>
     <name>dmr::Platform_ToolboxProxy</name>
     <message>
-        <location filename="../src/widgets/platform/platform_toolbox_proxy.cpp" line="1328"/>
+        <location filename="../src/widgets/platform/platform_toolbox_proxy.cpp" line="1329"/>
         <source>Play/Pause</source>
         <translation>खेल/पाउज</translation>
     </message>
     <message>
-        <location filename="../src/widgets/platform/platform_toolbox_proxy.cpp" line="1328"/>
+        <location filename="../src/widgets/platform/platform_toolbox_proxy.cpp" line="1329"/>
         <source>Previous</source>
         <translation>पहिलो</translation>
     </message>
     <message>
-        <location filename="../src/widgets/platform/platform_toolbox_proxy.cpp" line="1328"/>
+        <location filename="../src/widgets/platform/platform_toolbox_proxy.cpp" line="1329"/>
         <source>Next</source>
         <translation type="unfinished">अर्को</translation>
     </message>
     <message>
-        <location filename="../src/widgets/platform/platform_toolbox_proxy.cpp" line="1329"/>
-        <location filename="../src/widgets/platform/platform_toolbox_proxy.cpp" line="2466"/>
-        <location filename="../src/widgets/platform/platform_toolbox_proxy.cpp" line="2970"/>
+        <location filename="../src/widgets/platform/platform_toolbox_proxy.cpp" line="1330"/>
+        <location filename="../src/widgets/platform/platform_toolbox_proxy.cpp" line="2467"/>
+        <location filename="../src/widgets/platform/platform_toolbox_proxy.cpp" line="2971"/>
         <source>Fullscreen</source>
         <translation>पुर्ण विंडो</translation>
     </message>
     <message>
-        <location filename="../src/widgets/platform/platform_toolbox_proxy.cpp" line="1329"/>
-        <location filename="../src/widgets/platform/platform_toolbox_proxy.cpp" line="2987"/>
+        <location filename="../src/widgets/platform/platform_toolbox_proxy.cpp" line="1330"/>
+        <location filename="../src/widgets/platform/platform_toolbox_proxy.cpp" line="2988"/>
         <source>Playlist</source>
         <translation>प्लेलिस्ट</translation>
     </message>
     <message>
-        <location filename="../src/widgets/platform/platform_toolbox_proxy.cpp" line="1329"/>
+        <location filename="../src/widgets/platform/platform_toolbox_proxy.cpp" line="1330"/>
         <source>Miracast</source>
         <translation>मिराकास्ट</translation>
     </message>
     <message>
-        <location filename="../src/widgets/platform/platform_toolbox_proxy.cpp" line="2462"/>
+        <location filename="../src/widgets/platform/platform_toolbox_proxy.cpp" line="2463"/>
         <source>Exit fullscreen</source>
         <translation>फुलस्क्रीन बन्द गर्नु</translation>
     </message>
     <message>
-        <location filename="../src/widgets/platform/platform_toolbox_proxy.cpp" line="2553"/>
+        <location filename="../src/widgets/platform/platform_toolbox_proxy.cpp" line="2554"/>
         <source>Pause</source>
         <translation>पाउज</translation>
     </message>
     <message>
-        <location filename="../src/widgets/platform/platform_toolbox_proxy.cpp" line="2616"/>
+        <location filename="../src/widgets/platform/platform_toolbox_proxy.cpp" line="2617"/>
         <source>Play</source>
         <translation>प्लेकर</translation>
     </message>
@@ -1585,63 +1585,63 @@ unsynchronized audio and video, and player crashes. Please use with caution.</so
 <context>
     <name>dmr::ToolboxProxy</name>
     <message>
-        <location filename="../src/widgets/toolbox_proxy.cpp" line="2871"/>
-        <location filename="../src/widgets/toolbox_proxy.cpp" line="2873"/>
-        <location filename="../src/widgets/toolbox_proxy.cpp" line="3215"/>
+        <location filename="../src/widgets/toolbox_proxy.cpp" line="2872"/>
+        <location filename="../src/widgets/toolbox_proxy.cpp" line="2874"/>
+        <location filename="../src/widgets/toolbox_proxy.cpp" line="3216"/>
         <source>Play</source>
         <translation>खेल</translation>
     </message>
     <message>
-        <location filename="../src/widgets/toolbox_proxy.cpp" line="1426"/>
-        <location filename="../src/widgets/toolbox_proxy.cpp" line="3232"/>
+        <location filename="../src/widgets/toolbox_proxy.cpp" line="1427"/>
+        <location filename="../src/widgets/toolbox_proxy.cpp" line="3233"/>
         <source>Previous</source>
         <translation>पिछलो</translation>
     </message>
     <message>
-        <location filename="../src/widgets/toolbox_proxy.cpp" line="1426"/>
-        <location filename="../src/widgets/toolbox_proxy.cpp" line="3251"/>
+        <location filename="../src/widgets/toolbox_proxy.cpp" line="1427"/>
+        <location filename="../src/widgets/toolbox_proxy.cpp" line="3252"/>
         <source>Next</source>
         <translation>अर्को</translation>
     </message>
     <message>
-        <location filename="../src/widgets/toolbox_proxy.cpp" line="1427"/>
-        <location filename="../src/widgets/toolbox_proxy.cpp" line="3288"/>
+        <location filename="../src/widgets/toolbox_proxy.cpp" line="1428"/>
+        <location filename="../src/widgets/toolbox_proxy.cpp" line="3289"/>
         <source>Playlist</source>
         <translation>प्लेलिस्ट</translation>
     </message>
     <message>
-        <location filename="../src/widgets/toolbox_proxy.cpp" line="1427"/>
-        <location filename="../src/widgets/toolbox_proxy.cpp" line="2700"/>
-        <location filename="../src/widgets/toolbox_proxy.cpp" line="2702"/>
-        <location filename="../src/widgets/toolbox_proxy.cpp" line="3270"/>
+        <location filename="../src/widgets/toolbox_proxy.cpp" line="1428"/>
+        <location filename="../src/widgets/toolbox_proxy.cpp" line="2701"/>
+        <location filename="../src/widgets/toolbox_proxy.cpp" line="2703"/>
+        <location filename="../src/widgets/toolbox_proxy.cpp" line="3271"/>
         <source>Fullscreen</source>
         <translation>फुलस्क्रीन</translation>
     </message>
     <message>
-        <location filename="../src/widgets/toolbox_proxy.cpp" line="3307"/>
+        <location filename="../src/widgets/toolbox_proxy.cpp" line="3308"/>
         <source>Volume</source>
         <translation>भोल्यूम</translation>
     </message>
     <message>
-        <location filename="../src/widgets/toolbox_proxy.cpp" line="1426"/>
+        <location filename="../src/widgets/toolbox_proxy.cpp" line="1427"/>
         <source>Play/Pause</source>
         <translation>खेल/पाउज</translation>
     </message>
     <message>
-        <location filename="../src/widgets/toolbox_proxy.cpp" line="1427"/>
-        <location filename="../src/widgets/toolbox_proxy.cpp" line="3326"/>
+        <location filename="../src/widgets/toolbox_proxy.cpp" line="1428"/>
+        <location filename="../src/widgets/toolbox_proxy.cpp" line="3327"/>
         <source>Miracast</source>
         <translation>मिराकास्ट</translation>
     </message>
     <message>
-        <location filename="../src/widgets/toolbox_proxy.cpp" line="2693"/>
-        <location filename="../src/widgets/toolbox_proxy.cpp" line="2695"/>
+        <location filename="../src/widgets/toolbox_proxy.cpp" line="2694"/>
+        <location filename="../src/widgets/toolbox_proxy.cpp" line="2696"/>
         <source>Exit fullscreen</source>
         <translation>फुलस्क्रीन बन्द गर्नु</translation>
     </message>
     <message>
-        <location filename="../src/widgets/toolbox_proxy.cpp" line="2803"/>
-        <location filename="../src/widgets/toolbox_proxy.cpp" line="2805"/>
+        <location filename="../src/widgets/toolbox_proxy.cpp" line="2804"/>
+        <location filename="../src/widgets/toolbox_proxy.cpp" line="2806"/>
         <source>Pause</source>
         <translation>पाउज</translation>
     </message>

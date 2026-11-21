@@ -318,14 +318,34 @@ void UcodecProxy::setPlaySpeed(double times)
 
 void UcodecProxy::savePlaybackPosition()
 {
-    if (_state == PlayState::Stopped)
+    if (_file.isEmpty())
         return;
+    // Nothing loaded and no completed playback: this is a failed open, do not
+    // clobber a previously saved position.
+    if (!m_source && !m_eofReached.load())
+        return;
+
+    qint64 positionUs = 0;
+    if (_state != PlayState::Stopped)
+        positionUs = currentPositionUs();
+    else
+        positionUs = m_lastElapsedUs.load();
+    if (positionUs < 0)
+        positionUs = 0;
+
+    // A finished (or almost finished) item starts from the beginning next
+    // time. Previously this branch stored elapsed-1, which made the next
+    // open seek straight back to the end.
+    const qint64 durationUs = m_durationUs.load();
+    if (m_eofReached.load() ||
+            (durationUs > 0 && positionUs >= durationUs - 5000000LL)) {
+        positionUs = 0;
+    }
+
 #ifndef _LIBDMR_
     MovieConfiguration::get().updateUrl(_file, ConfigKnownKey::SubId, sid());
-    if (duration() - elapsed() >= 5)
-        MovieConfiguration::get().updateUrl(_file, ConfigKnownKey::StartPos, elapsed());
-    else
-        MovieConfiguration::get().updateUrl(_file, ConfigKnownKey::StartPos, qMax<qint64>(0, elapsed() - 1));
+    MovieConfiguration::get().updateUrl(_file, ConfigKnownKey::StartPos,
+                                        positionUs / 1000000LL);
 #endif
 }
 
@@ -581,8 +601,13 @@ void UcodecProxy::selectSubtitle(int id)
         emit tracksChanged();
         if (reselect && m_source) {
             // Embedded subtitle packets prior to the current position were
-            // not demuxed when another track was selected; restart at the
-            // current position so cues start flowing immediately.
+            // not demuxed for the new track; restart at the current position
+            // so cues start flowing immediately. Drop cues from the previous
+            // track so they cannot leak into the new selection.
+            {
+                QMutexLocker lock(&m_cueMutex);
+                m_embeddedCues.clear();
+            }
             seekInternal(currentPositionUs(), m_pausedFlag.load());
         } else {
             updateSubtitleWidget(currentPositionUs());
@@ -641,10 +666,13 @@ void UcodecProxy::handleSubtitlePacket(const media::Packet &packet)
     m_embeddedCues.insert(it, cue);
 }
 
-bool UcodecProxy::subtitleAt(qint64 positionUs, QString *text, int *alignment) const
+bool UcodecProxy::subtitleAt(qint64 positionUs, QString *text, int *alignment,
+                             QVector<media::SubtitleStyleRun> *runs) const
 {
     if (!m_subVisible || !text || !alignment)
         return false;
+    if (runs)
+        runs->clear();
 
     if (m_activeExternal >= 0 && m_activeExternal < m_externalSubs.size()) {
         const QVector<media::SubtitleCue> &cues = m_externalSubs[m_activeExternal].cues;
@@ -657,6 +685,8 @@ bool UcodecProxy::subtitleAt(qint64 positionUs, QString *text, int *alignment) c
             if (it->endUs > positionUs) {
                 *text = it->text;
                 *alignment = it->alignment;
+                if (runs)
+                    *runs = it->runs;
                 return true;
             }
             if (positionUs - it->startUs > 10000000)
@@ -675,6 +705,8 @@ bool UcodecProxy::subtitleAt(qint64 positionUs, QString *text, int *alignment) c
         if (it->endUs > positionUs) {
             *text = it->text;
             *alignment = it->alignment;
+            if (runs)
+                *runs = it->runs;
             return true;
         }
         if (positionUs - it->startUs > 10000000)
@@ -690,8 +722,9 @@ void UcodecProxy::updateSubtitleWidget(qint64 positionUs)
     const qint64 delayed = qMax<qint64>(0, positionUs + qint64(m_subDelaySecs * 1000000.0));
     QString text;
     int alignment = 2;
-    if (subtitleAt(delayed, &text, &alignment))
-        m_gl->setSubtitleText(text, alignment);
+    QVector<media::SubtitleStyleRun> runs;
+    if (subtitleAt(delayed, &text, &alignment, &runs))
+        m_gl->setSubtitleText(text, alignment, runs);
     else
         m_gl->setSubtitleText(QString(), 2);
 }
@@ -847,6 +880,11 @@ void UcodecProxy::stop()
     if (!wasActive)
         return;
     const bool stateChangedNeeded = (_state != PlayState::Stopped);
+
+    // Preserve the position for user-initiated stops, and write 0 when the
+    // item already reached EOF, before closeMedia() clears the clock.
+    if (m_source)
+        savePlaybackPosition();
 
     // Tear down before announcing Stopped: the playlist may start the next
     // item synchronously from the stateChanged slot.
@@ -1095,8 +1133,9 @@ QImage UcodecProxy::screenshotImage(bool withSubtitles)
 
     QString text;
     int alignment = 2;
+    QVector<media::SubtitleStyleRun> runs;
     const qint64 pos = currentPositionUs() + qint64(m_subDelaySecs * 1000000.0);
-    if (!subtitleAt(pos, &text, &alignment) || text.isEmpty())
+    if (!subtitleAt(pos, &text, &alignment, &runs) || text.isEmpty())
         return image;
 
     QPainter painter(&image);
@@ -1107,37 +1146,8 @@ QImage UcodecProxy::screenshotImage(bool withSubtitles)
     const int pixelSize = qMax(10, int(double(m_subFontSize) * image.height() / widgetHeight));
     font.setPixelSize(pixelSize);
     font.setBold(true);
-    painter.setFont(font);
-
-    const QFontMetrics fm(font);
-    const QStringList lines = text.split(QLatin1Char('\n'));
-    const int lineHeight = fm.lineSpacing();
-    const int totalHeight = lineHeight * lines.size();
-    const int margin = qMax(8, image.height() / 25);
-    const int alignV = (alignment - 1) / 3;
-    int baseline = image.height() - margin - totalHeight + fm.ascent();
-    if (alignV == 1)
-        baseline = (image.height() - totalHeight) / 2 + fm.ascent();
-    else if (alignV == 2)
-        baseline = margin + fm.ascent();
-
-    QPen outline(QColor(0, 0, 0, 220));
-    outline.setWidthF(qMax(2.0, pixelSize / 12.0));
-    const int alignH = (alignment - 1) % 3;
-    for (int i = 0; i < lines.size(); ++i) {
-        const QString &line = lines[i];
-        const int lineWidth = fm.horizontalAdvance(line);
-        int x = (image.width() - lineWidth) / 2;
-        if (alignH == 0)
-            x = margin;
-        else if (alignH == 2)
-            x = image.width() - margin - lineWidth;
-        const int y = baseline + i * lineHeight;
-        QPainterPath path;
-        path.addText(QPointF(x, y), font, line);
-        painter.strokePath(path, outline);
-        painter.fillPath(path, QBrush(Qt::white));
-    }
+    UcodecGLWidget::paintSubtitle(painter, text, runs, image.size(), font,
+                                  alignment, Qt::white);
     return image;
 }
 
@@ -1364,6 +1374,17 @@ void UcodecProxy::openMedia()
     }
 
     recreateAudioDecoder();
+    if (!m_hasAudio && m_audioStreamIndex >= 0) {
+        qCWarning(dmrUcodec) << "Audio decoder unavailable for"
+                             << media::codecName(m_audioInfo.audio.codec)
+                             << "- continuing without audio";
+    }
+    if (!m_hasVideo && !m_hasAudio) {
+        qCWarning(dmrUcodec) << "No decodable audio or video stream in" << path;
+        closeMedia();
+        emit sigMediaError();
+        return;
+    }
     if (m_hasAudio)
         m_audioOutput.open(48000, 2);
     applyAudioSettings();
@@ -1593,6 +1614,7 @@ void UcodecProxy::startThreads()
     m_videoDone = !m_hasVideo;
     m_audioDone = !m_hasAudio;
     m_consecutiveDecodeErrors = 0;
+    m_rawDisplayPtsUs = -1;
 
     m_videoPackets.reset(new PacketQueue(kVideoPacketQueueSize));
     m_audioPackets.reset(new PacketQueue(kAudioPacketQueueSize));
@@ -1638,10 +1660,17 @@ void UcodecProxy::demuxLoop()
         }
 
         if (packet.stream == m_videoStreamIndex) {
-            if (!m_videoPackets || !m_videoPackets->push(packet))
+            if (!m_hasVideo.load() || !m_videoPackets)
+                continue;
+            if (!m_videoPackets->push(packet))
                 break;
         } else if (packet.stream == m_audioStreamIndex) {
-            if (!m_audioPackets || !m_audioPackets->push(packet))
+            // A codec can look supported at compile time while the runtime
+            // library is missing (or its extradata makes it fail to open).
+            // Drop those packets instead of filling a queue nobody drains.
+            if (!m_hasAudio.load() || !m_audioPackets)
+                continue;
+            if (!m_audioPackets->push(packet))
                 break;
         } else if (packet.stream == m_subtitleStreamIndex) {
             handleSubtitlePacket(packet);
@@ -1666,6 +1695,12 @@ void UcodecProxy::videoLoop()
         }
         if (packet.data.isEmpty())
             continue;
+
+        // Raw streams: seed the display clock from the first packet (the
+        // keyframe after a seek), then ignore packet timestamps in
+        // onDecodedFrame.
+        if (m_source && m_source->isRaw() && m_rawDisplayPtsUs < 0)
+            m_rawDisplayPtsUs = packet.pts;
 
         ucodec_status status = ucodec_decoder_decode(m_decoder,
                                                      reinterpret_cast<const uint8_t *>(packet.data.constData()),
@@ -1735,7 +1770,8 @@ void UcodecProxy::audioLoop()
         QByteArray s16;
         {
             QMutexLocker lock(&m_mixerMutex);
-            if (!m_mixer.process(pcm, rate, channels, s16))
+            if (!m_mixer.process(pcm, rate, channels, s16,
+                                 m_audioDecoder->channelOrder()))
                 continue;
         }
         if (s16.isEmpty())
@@ -1759,8 +1795,16 @@ void UcodecProxy::onDecodedFrame(const ucodec_frame *frame)
         return;
     media::VideoFrame videoFrame = media::videoFrameFromUcodec(
             frame, m_videoInfo.video.color, m_videoInfo.video.fullRange);
-    if (videoFrame.isValid())
+    if (videoFrame.isValid()) {
+        if (m_source && m_source->isRaw() && m_rawDisplayPtsUs >= 0) {
+            const double fps = m_videoInfo.video.fps > 1.0 &&
+                               m_videoInfo.video.fps < 300.0
+                    ? m_videoInfo.video.fps : 25.0;
+            videoFrame.pts = m_rawDisplayPtsUs;
+            m_rawDisplayPtsUs += qint64(1000000.0 / fps + 0.5);
+        }
         m_frames->push(videoFrame);
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -1885,6 +1929,7 @@ void UcodecProxy::finishPlayback()
     m_audioSyncUs = m_lastElapsedUs.load();
     m_pausedFlag = false;
     m_eofReached = true;
+    savePlaybackPosition();
     setState(PlayState::Stopped);
     emit elapsedChanged();
     qCInfo(dmrUcodec) << "Playback finished";

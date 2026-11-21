@@ -28,13 +28,15 @@ public:
     void setSoundMode(SoundMode mode);
     void reset();
 
-    // Appends S16LE 48 kHz stereo samples to out.
+    // Appends S16LE 48 kHz stereo samples to out. channelOrder optionally maps
+    // WAV channel indices to the decoder's native interleaved order.
     bool process(const QByteArray &floatPcm, int sampleRate, int channels,
-                 QByteArray &out);
+                 QByteArray &out, const int *channelOrder = nullptr);
 
 private:
     void closeSource();
-    void downmix(const float *src, int frames, int channels, float *stereo) const;
+    void downmix(const float *src, int frames, int channels, const int *channelOrder,
+                 float *stereo) const;
 
     SRC_STATE_tag *m_src = nullptr;
     int m_inRate = 0;

@@ -83,6 +83,7 @@ HEADERS += common/actions.h \
            backends/ucodec/ucodecglwidget.h \
            backends/ucodec/ucodecproxy.h \
            backends/ucodec/media/audiodecoder.h \
+           backends/ucodec/media/audiodemuxer.h \
            backends/ucodec/media/audiomixer.h \
            backends/ucodec/media/audiooutput.h \
            backends/ucodec/media/avidemuxer.h \
@@ -94,6 +95,7 @@ HEADERS += common/actions.h \
            backends/ucodec/media/mediatypes.h \
            backends/ucodec/media/mkvdemuxer.h \
            backends/ucodec/media/mp4demuxer.h \
+           backends/ucodec/media/rawvideodemuxer.h \
            backends/ucodec/media/subtitle.h \
            backends/ucodec/media/tsdemuxer.h \
            backends/ucodec/media/videoframe.h \
@@ -140,6 +142,7 @@ SOURCES += main.cpp \
            backends/ucodec/ucodecglwidget.cpp \
            backends/ucodec/ucodecproxy.cpp \
            backends/ucodec/media/audiodecoder.cpp \
+           backends/ucodec/media/audiodemuxer.cpp \
            backends/ucodec/media/audiomixer.cpp \
            backends/ucodec/media/audiooutput.cpp \
            backends/ucodec/media/avidemuxer.cpp \
@@ -148,6 +151,7 @@ SOURCES += main.cpp \
            backends/ucodec/media/mediathumbnail.cpp \
            backends/ucodec/media/mkvdemuxer.cpp \
            backends/ucodec/media/mp4demuxer.cpp \
+           backends/ucodec/media/rawvideodemuxer.cpp \
            backends/ucodec/media/subtitle.cpp \
            backends/ucodec/media/tsdemuxer.cpp \
            backends/ucodec/media/videoframe.cpp \

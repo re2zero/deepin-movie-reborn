@@ -8,6 +8,7 @@
 #include <QDateTime>
 #include <QFileInfo>
 #include <QStringList>
+#include <QTimeZone>
 #include <algorithm>
 #include <cstring>
 #include <functional>
@@ -102,32 +103,6 @@ void appendLe32(QByteArray &out, quint32 v)
     out.append(char((v >> 24) & 0xff));
 }
 
-int aacSampleRateIndex(quint32 rate)
-{
-    static const quint32 rates[] = {96000, 88200, 64000, 48000, 44100, 32000,
-                                    24000, 22050, 16000, 12000, 11025, 8000,
-                                    7350};
-    for (int i = 0; i < 13; ++i) {
-        if (rates[i] == rate)
-            return i;
-    }
-    return -1;
-}
-
-int aacChannelCount(int config)
-{
-    switch (config) {
-    case 1: return 1;
-    case 2: return 2;
-    case 3: return 3;
-    case 4: return 4;
-    case 5: return 5;
-    case 6: return 6;
-    case 7: return 8;
-    default: return 0;
-    }
-}
-
 } // namespace
 
 Mp4Demuxer::~Mp4Demuxer() = default;
@@ -135,6 +110,10 @@ Mp4Demuxer::~Mp4Demuxer() = default;
 bool Mp4Demuxer::open(const QString &path, QString *error)
 {
     m_tracks.clear();
+    m_trex.clear();
+    m_trackIndexById.clear();
+    m_movieTimescale = 1000;
+    m_fragmented = false;
     m_durationUs = 0;
     m_error.clear();
     m_metadata.clear();
@@ -150,6 +129,12 @@ bool Mp4Demuxer::open(const QString &path, QString *error)
     const qint64 fileSize = m_file.size();
     qint64 pos = 0;
     QByteArray moov;
+    struct MoofRange {
+        qint64 boxStart = 0;
+        qint64 payload = 0;
+        qint64 size = 0;
+    };
+    QVector<MoofRange> moofRanges;
     bool sawFtyp = false;
     while (pos + 8 <= fileSize) {
         QByteArray hdr = m_file.readAt(pos, 16);
@@ -189,6 +174,12 @@ bool Mp4Demuxer::open(const QString &path, QString *error)
             }
         } else if (type == fourcc("moov")) {
             moov = m_file.readAt(pos + header, boxSize - header);
+        } else if (type == fourcc("moof")) {
+            MoofRange range;
+            range.boxStart = pos;
+            range.payload = pos + header;
+            range.size = boxSize - header;
+            moofRanges.append(range);
         }
         pos += boxSize;
     }
@@ -205,13 +196,40 @@ bool Mp4Demuxer::open(const QString &path, QString *error)
     if (!parseMoov(moov, error))
         return false;
 
-    // Duration fallback from track data.
+    if (!moofRanges.isEmpty()) {
+        for (const auto &range : moofRanges) {
+            const QByteArray moof = m_file.readAt(range.payload, range.size);
+            if (!moof.isEmpty())
+                parseMoof(moof, range.boxStart);
+        }
+        m_fragmented = true;
+    }
+
+    // Fill in durations for the final sample of every track and refine the
+    // keyframe list now that fragment samples are known.
     qint64 maxEnd = 0;
-    for (const Track &t : m_tracks) {
+    for (Track &t : m_tracks) {
         if (t.samples.isEmpty())
             continue;
-        const Sample &last = t.samples.last();
-        maxEnd = qMax(maxEnd, last.pts);
+        for (int i = 0; i + 1 < t.samples.size(); ++i) {
+            if (t.samples[i].duration <= 0) {
+                const qint64 d = t.samples[i + 1].dts - t.samples[i].dts;
+                if (d > 0)
+                    t.samples[i].duration = d;
+            }
+        }
+        Sample &last = t.samples.last();
+        if (last.duration <= 0 && t.samples.size() >= 2)
+            last.duration = t.samples[t.samples.size() - 2].duration;
+        if (t.info.type == StreamInfo::Video)
+            buildKeyFrames(t);
+        const qint64 end = qMax(last.pts, last.dts) + qMax<qint64>(0, last.duration);
+        maxEnd = qMax(maxEnd, end);
+        if (t.info.type == StreamInfo::Video && t.info.video.fps <= 0 && t.samples.size() >= 2) {
+            const qint64 span = t.samples.last().pts - t.samples.first().pts;
+            if (span > 0)
+                t.info.video.fps = double(t.samples.size() - 1) * 1000000.0 / double(span);
+        }
     }
     if (m_durationUs <= 0)
         m_durationUs = maxEnd;
@@ -250,12 +268,14 @@ bool Mp4Demuxer::parseMoov(const QByteArray &moov, QString *error)
             timescale = r.u32();
             duration = r.u32();
         }
-        if (timescale)
+        if (timescale) {
+            m_movieTimescale = timescale;
             m_durationUs = qint64(double(duration) * 1000000.0 / double(timescale));
+        }
         if (creation > 0) {
             // Seconds since 1904-01-01.
             QDateTime dt = QDateTime::fromSecsSinceEpoch(qint64(creation) - 2082844800LL,
-                                                         Qt::UTC);
+                                                         QTimeZone("UTC"));
             if (dt.isValid())
                 m_metadata.insert(QStringLiteral("creation_time"),
                                   dt.toString(Qt::ISODate));
@@ -266,6 +286,31 @@ bool Mp4Demuxer::parseMoov(const QByteArray &moov, QString *error)
         if (b.type == fourcc("trak")) {
             if (!parseTrak(moov, b.payload, b.end, error))
                 return false;
+        } else if (b.type == fourcc("mvex")) {
+            m_fragmented = true;
+            const QList<Box> mvexBoxes = readBoxes(moov, b.payload, b.end);
+            for (const Box &mb : mvexBoxes) {
+                if (mb.type == fourcc("trex")) {
+                    BufferReader r(moov, mb.payload, mb.end);
+                    r.u32(); // version/flags
+                    const quint32 trackId = r.u32();
+                    r.u32(); // default_sample_description_index
+                    TrexDefaults def;
+                    def.duration = r.u32();
+                    def.size = r.u32();
+                    def.flags = r.u32();
+                    if (trackId > 0)
+                        m_trex.insert(trackId, def);
+                } else if (mb.type == fourcc("mehd")) {
+                    BufferReader r(moov, mb.payload, mb.end);
+                    const quint8 version = r.u8();
+                    r.u24();
+                    const quint64 duration = version == 1 ? r.u64() : r.u32();
+                    if (duration > 0 && m_movieTimescale > 0)
+                        m_durationUs = qint64(double(duration) * 1000000.0 /
+                                             double(m_movieTimescale));
+                }
+            }
         } else if (b.type == fourcc("udta")) {
             const QList<Box> udta = readBoxes(moov, b.payload, b.end);
             Box meta = findBox(udta, fourcc("meta"));
@@ -295,6 +340,117 @@ bool Mp4Demuxer::parseMoov(const QByteArray &moov, QString *error)
                 }
             }
         }
+    }
+    return true;
+}
+
+bool Mp4Demuxer::parseMoof(const QByteArray &moof, qint64 fileOffset)
+{
+    const QList<Box> boxes = readBoxes(moof, 0, moof.size());
+    qint64 moofDataCursor = fileOffset;
+
+    for (const Box &b : boxes) {
+        if (b.type != fourcc("traf"))
+            continue;
+        const QList<Box> traf = readBoxes(moof, b.payload, b.end);
+        Box tfhd = findBox(traf, fourcc("tfhd"));
+        if (tfhd.type != fourcc("tfhd"))
+            continue;
+
+        BufferReader tr(moof, tfhd.payload, tfhd.end);
+        const quint32 tfVersionFlags = tr.u32();
+        const quint32 tfFlags = tfVersionFlags & 0x00ffffff;
+        const quint32 trackId = tr.u32();
+        auto trackIt = m_trackIndexById.find(trackId);
+        if (trackIt == m_trackIndexById.end())
+            continue;
+        Track &track = m_tracks[trackIt.value()];
+
+        const TrexDefaults trex = m_trex.value(trackId);
+        qint64 baseDataOffset = fileOffset;
+        qint64 defaultDuration = trex.duration;
+        quint32 defaultSize = trex.size;
+        quint32 defaultFlags = trex.flags;
+        if (tfFlags & 0x000001)
+            baseDataOffset = static_cast<qint64>(tr.u64());
+        if (tfFlags & 0x000002)
+            tr.u32(); // sample_description_index
+        if (tfFlags & 0x000008)
+            defaultDuration = tr.u32();
+        if (tfFlags & 0x000010)
+            defaultSize = tr.u32();
+        if (tfFlags & 0x000020)
+            defaultFlags = tr.u32();
+
+        qint64 decodeRaw = track.fragmentDecodeRaw;
+        Box tfdt = findBox(traf, fourcc("tfdt"));
+        if (tfdt.type == fourcc("tfdt")) {
+            BufferReader dr(moof, tfdt.payload, tfdt.end);
+            const quint8 version = dr.u8();
+            dr.u24();
+            decodeRaw = version == 1 ? static_cast<qint64>(dr.u64())
+                                     : static_cast<qint64>(dr.u32());
+        }
+
+        qint64 dataCursor = moofDataCursor;
+        for (const Box &tb : traf) {
+            if (tb.type != fourcc("trun"))
+                continue;
+            BufferReader rr(moof, tb.payload, tb.end);
+            const quint32 trVersionFlags = rr.u32();
+            const quint8 version = quint8(trVersionFlags >> 24);
+            const quint32 trFlags = trVersionFlags & 0x00ffffff;
+            const quint32 sampleCount = rr.u32();
+            if (trFlags & 0x000001) {
+                const qint32 sampleDataOffset = qint32(rr.u32());
+                dataCursor = baseDataOffset + sampleDataOffset;
+            }
+            quint32 firstSampleFlags = 0;
+            const bool hasFirstFlags = (trFlags & 0x000004) != 0;
+            if (hasFirstFlags)
+                firstSampleFlags = rr.u32();
+
+            for (quint32 i = 0; i < sampleCount && rr.ok(); ++i) {
+                qint64 duration = defaultDuration;
+                quint32 size = defaultSize;
+                quint32 sampleFlags = defaultFlags;
+                if (trFlags & 0x000100)
+                    duration = rr.u32();
+                if (trFlags & 0x000200)
+                    size = rr.u32();
+                if (trFlags & 0x000400)
+                    sampleFlags = rr.u32();
+                qint64 ctsRaw = 0;
+                if (trFlags & 0x000800) {
+                    const quint32 raw = rr.u32();
+                    ctsRaw = version == 0 ? static_cast<qint64>(raw)
+                                          : static_cast<qint64>(qint32(raw));
+                }
+                if (size == 0) {
+                    decodeRaw += duration;
+                    continue;
+                }
+
+                Sample smp;
+                smp.offset = dataCursor;
+                smp.size = int(size);
+                smp.dts = decodeRaw * 1000000 / qMax<qint64>(1, track.timescale) +
+                          track.editOffsetUs;
+                smp.pts = smp.dts + ctsRaw * 1000000 / qMax<qint64>(1, track.timescale);
+                smp.duration = duration * 1000000 / qMax<qint64>(1, track.timescale);
+                const quint32 flags = (i == 0 && hasFirstFlags) ? firstSampleFlags
+                                                                : sampleFlags;
+                smp.key = track.info.type != StreamInfo::Video ||
+                          (flags & 0x00010000) == 0;
+                smp.keyKnown = true;
+                track.samples.append(smp);
+                decodeRaw += duration;
+                dataCursor += size;
+            }
+        }
+        track.fragmentDecodeRaw = decodeRaw;
+        track.fragmentDecodeUs = decodeRaw * 1000000 / qMax<qint64>(1, track.timescale);
+        moofDataCursor = dataCursor;
     }
     return true;
 }
@@ -336,8 +492,8 @@ bool Mp4Demuxer::parseTrak(const QByteArray &data, qint64 begin, qint64 end,
         quint32 hFixed = r.u32();
         int dispW = int(wFixed >> 16);
         int dispH = int(hFixed >> 16);
-        track.info.video.width = track.info.video.width > 0 ? track.info.video.width : dispW;
-        track.info.video.height = track.info.video.height > 0 ? track.info.video.height : dispH;
+        track.tkhdWidth = dispW;
+        track.tkhdHeight = dispH;
 
         // rotation from the 2x2 part of the matrix (a,b,c,d)
         const qint32 a = m[0], b = m[1], c = m[3], d = m[4];
@@ -351,6 +507,11 @@ bool Mp4Demuxer::parseTrak(const QByteArray &data, qint64 begin, qint64 end,
         track.info.video.rotation = rotation;
     }
 
+    // Edit list: accumulate empty edits as a presentation delay and use the
+    // first non-empty edit's media_time as the media start offset.
+    qint64 editDelayUs = 0;
+    qint64 editMediaTime = 0;
+    bool haveNormalEdit = false;
     Box edts = findBox(boxes, fourcc("edts"));
     if (edts.type == fourcc("edts")) {
         const QList<Box> eb = readBoxes(data, edts.payload, edts.end);
@@ -361,21 +522,24 @@ bool Mp4Demuxer::parseTrak(const QByteArray &data, qint64 begin, qint64 end,
             r.u24();
             quint32 count = r.u32();
             for (quint32 i = 0; i < count && r.ok(); ++i) {
+                qint64 segmentDuration = 0;
                 qint64 mediaTime = 0;
                 if (version == 1) {
-                    r.u64(); // segment duration
+                    segmentDuration = static_cast<qint64>(r.u64());
                     mediaTime = static_cast<qint64>(r.u64());
                 } else {
-                    r.u32();
-                    mediaTime = static_cast<qint32>(r.u32());
+                    segmentDuration = r.u32();
+                    mediaTime = qint32(r.u32());
                 }
                 r.u16(); // media_rate_integer
                 r.u16(); // media_rate_fraction
-                if (mediaTime >= 0) {
-                    // Convert later once the movie timescale is known; store
-                    // media time in the track's own timescale.
-                    track.editOffsetUs = -mediaTime; // marker: raw units, fixed below
-                    break;
+                const qint64 segUs = m_movieTimescale > 0
+                        ? segmentDuration * 1000000 / m_movieTimescale : 0;
+                if (mediaTime < 0) {
+                    editDelayUs += segUs;
+                } else if (!haveNormalEdit) {
+                    editMediaTime = mediaTime;
+                    haveNormalEdit = true;
                 }
             }
         }
@@ -457,17 +621,28 @@ bool Mp4Demuxer::parseTrak(const QByteArray &data, qint64 begin, qint64 end,
     if (!parseStbl(track, data, stbl.payload, stbl.end, error))
         return false;
 
-    // Fix the edit offset: media_time was in the track timescale.
-    if (track.editOffsetUs != 0 && track.timescale > 0) {
-        track.editOffsetUs = qint64(double(track.editOffsetUs) * 1000000.0 /
-                                    double(track.timescale));
-        for (Sample &s : track.samples) {
-            s.pts += track.editOffsetUs;
-            s.dts += track.editOffsetUs;
+    if (track.timescale > 0) {
+        track.editOffsetUs = editDelayUs;
+        if (haveNormalEdit)
+            track.editOffsetUs -= editMediaTime * 1000000 / track.timescale;
+        if (track.editOffsetUs != 0) {
+            for (Sample &smp : track.samples) {
+                smp.pts += track.editOffsetUs;
+                smp.dts += track.editOffsetUs;
+            }
         }
     }
 
+    if (track.info.type == StreamInfo::Video && track.info.video.rotation == 0 &&
+        track.tkhdWidth > 0 && track.tkhdHeight > 0 &&
+        (track.tkhdWidth != track.info.video.width ||
+         track.tkhdHeight != track.info.video.height)) {
+        track.info.video.width = track.tkhdWidth;
+        track.info.video.height = track.tkhdHeight;
+    }
+
     track.info.index = m_tracks.size();
+    m_trackIndexById.insert(track.trackId, m_tracks.size());
     m_tracks.append(track);
     return true;
 }
@@ -586,11 +761,11 @@ void Mp4Demuxer::parseVisualSampleEntry(Track &track, const QByteArray &entry,
     Box hvcC = findBox(children, fourcc("hvcC"));
     Box colr = findBox(children, fourcc("colr"));
     Box pasp = findBox(children, fourcc("pasp"));
-    Q_UNUSED(pasp);
+    H26xParamSets ps;
+    bool explicitColor = false;
 
     if (avcC.type == fourcc("avcC")) {
         track.info.video.extradata = entry.mid(int(avcC.payload), int(avcC.end - avcC.payload));
-        H26xParamSets ps;
         parseAvcC(track.info.video.extradata, &ps);
         track.info.video.nalLengthSize = avcCNalLengthSize(track.info.video.extradata);
         if (ps.width > 0) {
@@ -602,11 +777,11 @@ void Mp4Demuxer::parseVisualSampleEntry(Track &track, const QByteArray &entry,
         if (ps.hasColorInfo) {
             track.info.video.color = ps.color;
             track.info.video.fullRange = ps.fullRange;
+            explicitColor = true;
         }
         track.paramSets = ps.annexB;
     } else if (hvcC.type == fourcc("hvcC")) {
         track.info.video.extradata = entry.mid(int(hvcC.payload), int(hvcC.end - hvcC.payload));
-        H26xParamSets ps;
         parseHvcC(track.info.video.extradata, &ps);
         track.info.video.nalLengthSize = hvcCNalLengthSize(track.info.video.extradata);
         if (ps.width > 0) {
@@ -630,7 +805,30 @@ void Mp4Demuxer::parseVisualSampleEntry(Track &track, const QByteArray &entry,
             }
             if (c.size() >= 11)
                 track.info.video.fullRange = (quint8(c.at(10)) & 0x80) != 0;
+            explicitColor = true;
         }
+    }
+    if (!explicitColor) {
+        track.info.video.color = defaultColorSpace(track.info.video.width,
+                                                   track.info.video.height);
+    }
+
+    int sarNum = ps.sarNum;
+    int sarDen = ps.sarDen;
+    if (pasp.type == fourcc("pasp")) {
+        BufferReader pr(entry, pasp.payload, pasp.end);
+        const quint32 hSpacing = pr.u32();
+        const quint32 vSpacing = pr.u32();
+        if (hSpacing > 0 && vSpacing > 0) {
+            sarNum = int(hSpacing);
+            sarDen = int(vSpacing);
+        }
+    }
+    if (sarNum > 0 && sarDen > 0 && sarNum != sarDen && track.info.video.width > 0) {
+        H26xParamSets sar;
+        sar.sarNum = sarNum;
+        sar.sarDen = sarDen;
+        track.info.video.width = h26xDisplayWidth(track.info.video.width, sar);
     }
 
     if (track.info.video.width <= 0 || track.info.video.height <= 0) {
@@ -660,8 +858,6 @@ void Mp4Demuxer::parseAudioSampleEntry(Track &track, const QByteArray &entry,
     ai.channels = channels;
     ai.sampleRate = int(sampleRate);
     ai.bitsPerSample = sampleSize;
-
-    const quint32 type = 0; // sample entry type was already mapped in parseStsd
 
     const QList<Box> children = readBoxes(entry, childStart, end);
     Box esds = findBox(children, fourcc("esds"));
@@ -732,17 +928,11 @@ void Mp4Demuxer::parseAudioSampleEntry(Track &track, const QByteArray &entry,
 
         if (!asc.isEmpty()) {
             ai.extradata = asc;
-            int aot = (quint8(asc.at(0)) >> 3) & 0x1f;
-            int srIndex = ((quint8(asc.at(0)) & 0x07) << 1) |
-                          (asc.size() > 1 ? (quint8(asc.at(1)) >> 7) : 0);
-            int chConfig = asc.size() > 1 ? ((quint8(asc.at(1)) >> 3) & 0x0f) : 0;
-            static const int rates[] = {96000, 88200, 64000, 48000, 44100, 32000,
-                                        24000, 22050, 16000, 12000, 11025, 8000, 7350};
-            if (ai.sampleRate <= 0 && srIndex < 13)
-                ai.sampleRate = rates[srIndex];
-            if (ai.channels <= 0 && chConfig > 0)
-                ai.channels = aacChannelCount(chConfig);
-            if (aot == 2 || aot == 5 || aot == 29)
+            int aot = 0;
+            parseAudioSpecificConfig(asc, &ai, &aot);
+            if (aot == 1 || aot == 2 || aot == 3 || aot == 4 || aot == 5 ||
+                aot == 6 || aot == 7 || aot == 17 || aot == 19 || aot == 20 ||
+                aot == 21 || aot == 22 || aot == 23 || aot == 29)
                 ai.codec = Codec::AAC;
         }
         if (objectType == 0x69 || objectType == 0x6b)
@@ -1153,7 +1343,9 @@ bool Mp4Demuxer::seek(qint64 targetUs)
             t.cursor = chosen;
             t.needParams = true;
         } else {
-            t.cursor = findSampleAt(t, qMax<qint64>(0, targetUs - 200000), false, false);
+            // Start slightly before the target so audio decoding has a little
+            // priming and a subtitle cue that spans the seek point is kept.
+            t.cursor = findSampleAt(t, qMax<qint64>(0, targetUs - 200000), false, true);
         }
     }
     return true;

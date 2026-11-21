@@ -12,12 +12,29 @@
 namespace dmr {
 namespace media {
 
+struct SubtitleStyleRun {
+    int start = 0;      // character offset in SubtitleCue::text
+    int length = 0;
+    bool bold = false;
+    bool italic = false;
+    bool hasColor = false;
+    quint32 color = 0;  // 0xRRGGBB
+
+    bool operator==(const SubtitleStyleRun &other) const
+    {
+        return start == other.start && length == other.length &&
+               bold == other.bold && italic == other.italic &&
+               hasColor == other.hasColor && color == other.color;
+    }
+};
+
 struct SubtitleCue {
     qint64 startUs = 0;
     qint64 endUs = 0;
     QString text;
     int alignment = 2; // ASS numpad alignment (2 = bottom center)
     int marginV = 0;
+    QVector<SubtitleStyleRun> runs;
 };
 
 class SubtitleParser
@@ -28,6 +45,10 @@ public:
                          const QString &codepage = QStringLiteral("auto"));
     static bool parseSrt(const QString &text, QVector<SubtitleCue> *cues);
     static bool parseAss(const QString &text, QVector<SubtitleCue> *cues);
+    static bool parseWebVtt(const QString &text, QVector<SubtitleCue> *cues);
+    static bool parseMicroDvd(const QString &text, QVector<SubtitleCue> *cues);
+    static bool parseSami(const QString &text, QVector<SubtitleCue> *cues);
+    static bool parseSubViewer(const QString &text, QVector<SubtitleCue> *cues);
 
     // Embedded Matroska/MP4 text packet (S_TEXT/UTF8, S_TEXT/ASS, tx3g).
     static SubtitleCue makePacketCue(const QByteArray &payload, const QString &format,

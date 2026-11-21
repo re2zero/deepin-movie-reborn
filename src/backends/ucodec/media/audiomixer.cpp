@@ -37,8 +37,10 @@ void AudioMixer::closeSource()
 
 void AudioMixer::setSpeed(double speed)
 {
-    if (speed < 0.25)
-        speed = 0.25;
+    // Keep this in sync with UcodecProxy::setPlaySpeed(); otherwise the clock
+    // and the resampler disagree at the low end of the range.
+    if (speed < 0.1)
+        speed = 0.1;
     if (speed > 4.0)
         speed = 4.0;
     m_speed = speed;
@@ -60,46 +62,94 @@ void AudioMixer::reset()
         src_reset(m_src);
 }
 
-void AudioMixer::downmix(const float *src, int frames, int channels, float *stereo) const
+void AudioMixer::downmix(const float *src, int frames, int channels,
+                         const int *channelOrder, float *stereo) const
 {
+    // The mixer consumes WAV channel order:
+    //   1: FC
+    //   2: FL, FR
+    //   3: FL, FR, FC
+    //   4: FL, FR, BL, BR
+    //   5: FL, FR, FC, BL, BR
+    //   6: FL, FR, FC, LFE, BL, BR
+    //   7: FL, FR, FC, LFE, BC, SL, SR (6.1)
+    //   8: FL, FR, FC, LFE, BL, BR, SL, SR (7.1)
+    // channelOrder remaps decoders that emit another order (AAC/Vorbis/Opus).
     for (int i = 0; i < frames; ++i) {
         const float *s = src + i * channels;
+        auto ch = [s, channels, channelOrder](int index) -> float {
+            const int srcIndex = channelOrder ? channelOrder[index] : index;
+            return (srcIndex >= 0 && srcIndex < channels) ? s[srcIndex] : 0.0f;
+        };
+
         float l = 0.0f, r = 0.0f;
-        if (channels == 1) {
-            l = r = s[0];
-        } else if (channels >= 2) {
-            float fl = s[0], fr = s[1];
-            float c = 0, lfe = 0, bl = 0, br = 0, sl = 0, sr = 0;
-            if (channels >= 3)
-                c = s[2];
-            if (channels == 4) {
-                bl = s[2];
-                br = s[3];
-            } else if (channels == 5) {
-                bl = s[3];
-                br = s[4];
-            } else if (channels == 6) {
-                lfe = s[3];
-                bl = s[4];
-                br = s[5];
-            } else if (channels >= 7) {
-                lfe = s[3];
-                bl = s[4];
-                br = s[5];
-                sl = s[6];
-                if (channels >= 8)
-                    sr = s[7];
-            }
-            l = fl + 0.707f * c + 0.707f * bl + 0.707f * sl + 0.5f * lfe;
-            r = fr + 0.707f * c + 0.707f * br + 0.707f * sr + 0.5f * lfe;
+        float fl = 0.0f, fr = 0.0f, c = 0.0f, lfe = 0.0f;
+        float bl = 0.0f, br = 0.0f, sl = 0.0f, sr = 0.0f, bc = 0.0f;
+
+        switch (channels) {
+        case 1:
+            fl = fr = ch(0);
+            break;
+        case 2:
+            fl = ch(0);
+            fr = ch(1);
+            break;
+        case 3:
+            fl = ch(0);
+            fr = ch(1);
+            c = ch(2);
+            break;
+        case 4:
+            fl = ch(0);
+            fr = ch(1);
+            bl = ch(2);
+            br = ch(3);
+            break;
+        case 5:
+            fl = ch(0);
+            fr = ch(1);
+            c = ch(2);
+            bl = ch(3);
+            br = ch(4);
+            break;
+        case 6:
+            fl = ch(0);
+            fr = ch(1);
+            c = ch(2);
+            lfe = ch(3);
+            bl = ch(4);
+            br = ch(5);
+            break;
+        case 7:
+            fl = ch(0);
+            fr = ch(1);
+            c = ch(2);
+            lfe = ch(3);
+            bc = ch(4);
+            sl = ch(5);
+            sr = ch(6);
+            break;
+        default: // 8 or more: ignore channels beyond 7.1
+            fl = ch(0);
+            fr = ch(1);
+            c = ch(2);
+            lfe = ch(3);
+            bl = ch(4);
+            br = ch(5);
+            sl = ch(6);
+            sr = ch(7);
+            break;
         }
+
+        l = fl + 0.707f * c + 0.707f * bl + 0.707f * sl + 0.707f * bc + 0.5f * lfe;
+        r = fr + 0.707f * c + 0.707f * br + 0.707f * sr + 0.707f * bc + 0.5f * lfe;
         stereo[i * 2] = l;
         stereo[i * 2 + 1] = r;
     }
 }
 
 bool AudioMixer::process(const QByteArray &floatPcm, int sampleRate, int channels,
-                         QByteArray &out)
+                         QByteArray &out, const int *channelOrder)
 {
     if (floatPcm.isEmpty() || sampleRate <= 0 || channels <= 0)
         return true;
@@ -123,27 +173,48 @@ bool AudioMixer::process(const QByteArray &floatPcm, int sampleRate, int channel
 
     QVector<float> stereo(frames * 2);
     downmix(reinterpret_cast<const float *>(floatPcm.constData()), frames, channels,
-            stereo.data());
+            channelOrder, stereo.data());
 
-    const double ratio = (double(kOutRate) / double(sampleRate)) * m_speed;
-    int outCap = int(std::ceil(double(frames) * ratio)) + 4096;
-    if (outCap < 64)
-        outCap = 64;
-    QVector<float> converted(outCap * 2);
+    // src_ratio is output/input frames. Playback at speed S must consume S
+    // input seconds per wall-clock second, so the output frame count is
+    // divided by the speed, not multiplied by it.
+    const double ratio = (double(kOutRate) / double(sampleRate)) / m_speed;
+    const bool bypass = qFuzzyCompare(ratio, 1.0) &&
+            sampleRate == kOutRate && qFuzzyCompare(m_speed, 1.0);
 
-    SRC_DATA data;
-    std::memset(&data, 0, sizeof(data));
-    data.data_in = stereo.data();
-    data.input_frames = frames;
-    data.data_out = converted.data();
-    data.output_frames = outCap;
-    data.src_ratio = ratio;
-    data.end_of_input = 0;
-    int rc = src_process(m_src, &data);
-    if (rc != 0)
-        return false;
+    const float *samples = stereo.constData();
+    int outFrames = frames;
+    QVector<float> converted;
 
-    const int outFrames = int(data.output_frames_gen);
+    if (!bypass) {
+        if (!m_src) {
+            m_srcError = 0;
+            m_src = src_new(SRC_SINC_FASTEST, 2, &m_srcError);
+            if (!m_src)
+                return false;
+        }
+
+        int outCap = int(std::ceil(double(frames) * ratio)) + 4096;
+        if (outCap < 64)
+            outCap = 64;
+        converted.resize(outCap * 2);
+
+        SRC_DATA data;
+        std::memset(&data, 0, sizeof(data));
+        data.data_in = stereo.data();
+        data.input_frames = frames;
+        data.data_out = converted.data();
+        data.output_frames = outCap;
+        data.src_ratio = ratio;
+        data.end_of_input = 0;
+        int rc = src_process(m_src, &data);
+        if (rc != 0)
+            return false;
+
+        outFrames = int(data.output_frames_gen);
+        samples = converted.constData();
+    }
+
     if (outFrames <= 0)
         return true;
 
@@ -152,8 +223,8 @@ bool AudioMixer::process(const QByteArray &floatPcm, int sampleRate, int channel
     qint16 *dst = reinterpret_cast<qint16 *>(out.data() + oldSize);
     const float gain = float(m_volume) / 100.0f;
     for (int i = 0; i < outFrames; ++i) {
-        float l = converted[i * 2] * gain;
-        float r = converted[i * 2 + 1] * gain;
+        float l = samples[i * 2] * gain;
+        float r = samples[i * 2 + 1] * gain;
         if (m_mode == Left)
             r = 0.0f;
         else if (m_mode == Right)

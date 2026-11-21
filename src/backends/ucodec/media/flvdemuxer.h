@@ -42,6 +42,8 @@ private:
     };
 
     bool readTagHeader(TagHeader &tag);
+    bool readTagHeaderAt(qint64 pos, TagHeader &tag);
+    void ensureSeekIndex(qint64 targetUs);
     bool parseScriptTag(const TagHeader &tag);
     bool parseVideoConfig(const QByteArray &data);
     bool parseAudioConfig(const QByteArray &data);
@@ -63,7 +65,11 @@ private:
     bool m_hasVideo = false;
     bool m_hasAudio = false;
     QVector<SeekPoint> m_seekPoints;
-    qint64 m_lastAudioSeekPts = -10000000;
+    qint64 m_indexScanPos = 0;
+    qint64 m_indexScannedUs = -1;
+    qint64 m_lastAudioIndexPts = -10000000;
+    bool m_indexComplete = false;
+    bool m_metadataIndex = false;
     bool m_eof = false;
 };
 

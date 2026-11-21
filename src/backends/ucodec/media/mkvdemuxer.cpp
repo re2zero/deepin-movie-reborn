@@ -6,6 +6,7 @@
 #include "h26x.h"
 
 #include <QDateTime>
+#include <QTimeZone>
 #include <cmath>
 #include <cstring>
 
@@ -40,6 +41,7 @@ enum EbmlId : quint32 {
     IdPixelHeight = 0xBA,
     IdDisplayWidth = 0x54B0,
     IdDisplayHeight = 0x54BA,
+    IdDisplayUnit = 0x54B2,
     IdAudio = 0xE1,
     IdSamplingFrequency = 0xB5,
     IdChannels = 0x9F,
@@ -213,25 +215,9 @@ quint32 fourcc(const char *s)
            (quint32(quint8(s[2])) << 8) | quint32(quint8(s[3]));
 }
 
-int aacChannelCount(int config)
-{
-    static const int map[] = {0, 1, 2, 3, 4, 5, 6, 8};
-    return (config >= 1 && config <= 7) ? map[config] : 0;
-}
-
 void parseAsc(const QByteArray &asc, AudioInfo *ai)
 {
-    if (asc.isEmpty() || !ai)
-        return;
-    int srIndex = ((quint8(asc.at(0)) & 0x07) << 1) |
-                  (asc.size() > 1 ? (quint8(asc.at(1)) >> 7) : 0);
-    int chConfig = asc.size() > 1 ? ((quint8(asc.at(1)) >> 3) & 0x0f) : 0;
-    static const int rates[] = {96000, 88200, 64000, 48000, 44100, 32000,
-                                24000, 22050, 16000, 12000, 11025, 8000, 7350};
-    if (ai->sampleRate <= 0 && srIndex < 13)
-        ai->sampleRate = rates[srIndex];
-    if (ai->channels <= 0 && chConfig > 0)
-        ai->channels = aacChannelCount(chConfig);
+    parseAudioSpecificConfig(asc, ai);
 }
 
 void parseFlacStreamInfo(const QByteArray &d, AudioInfo *ai)
@@ -461,7 +447,7 @@ bool MkvDemuxer::parseInfo(const QByteArray &data)
             break;
         case IdDateUtc: {
             qint64 ns = readSint(payload);
-            QDateTime dt(QDate(2001, 1, 1), QTime(0, 0), Qt::UTC);
+            QDateTime dt(QDate(2001, 1, 1), QTime(0, 0), QTimeZone("UTC"));
             dt = dt.addMSecs(ns / 1000000);
             if (dt.isValid())
                 m_metadata.insert(QStringLiteral("creation_time"), dt.toString(Qt::ISODate));
@@ -496,6 +482,7 @@ void MkvDemuxer::parseTrackEntry(const QByteArray &data, qint64 begin, qint64 en
     int trackType = 0;
     qint64 videoBegin = -1, videoEnd = -1;
     qint64 audioBegin = -1, audioEnd = -1;
+    bool explicitColor = false;
 
     qint64 pos = begin;
     while (pos < end) {
@@ -561,7 +548,7 @@ void MkvDemuxer::parseTrackEntry(const QByteArray &data, qint64 begin, qint64 en
                 track.info.video.extradata = track.codecPrivate;
                 track.info.video.nalLengthSize = avcCNalLengthSize(track.codecPrivate);
                 if (ps.width > 0) {
-                    track.info.video.width = ps.width;
+                    track.info.video.width = h26xDisplayWidth(ps.width, ps);
                     track.info.video.height = ps.height;
                 }
                 if (ps.fps > 0)
@@ -569,6 +556,7 @@ void MkvDemuxer::parseTrackEntry(const QByteArray &data, qint64 begin, qint64 en
                 if (ps.hasColorInfo) {
                     track.info.video.color = ps.color;
                     track.info.video.fullRange = ps.fullRange;
+                    explicitColor = true;
                 }
             }
         } else if (codecId == QLatin1String("V_MPEGH/ISO/HEVC")) {
@@ -684,6 +672,18 @@ void MkvDemuxer::parseTrackEntry(const QByteArray &data, qint64 begin, qint64 en
         return;
     }
 
+    // Prefer display dimensions for anamorphic video. DisplayUnit 0 means
+    // pixels; other units describe physical size or aspect ratio, which the
+    // renderer cannot use directly here.
+    if (track.info.type == StreamInfo::Video && track.displayUnit == 0 &&
+        track.displayWidth > 0 && track.displayHeight > 0) {
+        track.info.video.width = track.displayWidth;
+        track.info.video.height = track.displayHeight;
+    }
+    if (track.info.type == StreamInfo::Video && !explicitColor) {
+        track.info.video.color = defaultColorSpace(track.info.video.width,
+                                                   track.info.video.height);
+    }
     track.info.index = int(number);
     track.info.bitrate = 0;
     m_tracks.insert(number, track);
@@ -705,12 +705,13 @@ void MkvDemuxer::parseVideo(const QByteArray &data, qint64 begin, qint64 end, Tr
             track.info.video.height = int(readUint(payload));
             break;
         case IdDisplayWidth:
-            if (track.info.video.width <= 0)
-                track.info.video.width = int(readUint(payload));
+            track.displayWidth = int(readUint(payload));
             break;
         case IdDisplayHeight:
-            if (track.info.video.height <= 0)
-                track.info.video.height = int(readUint(payload));
+            track.displayHeight = int(readUint(payload));
+            break;
+        case IdDisplayUnit:
+            track.displayUnit = int(readUint(payload));
             break;
         default:
             break;
@@ -968,11 +969,11 @@ void MkvDemuxer::parseBlock(MkvDemuxer *self, const QByteArray &data, qint64 clu
             p.duration = frames.size() > 1 ? blockDurationUs / frames.size() : blockDurationUs;
         p.data = frames[i];
         if (track && track->info.type == StreamInfo::Video &&
-            (track->info.video.codec == Codec::H264 || track->info.video.codec == Codec::HEVC) &&
-            !track->paramSets.isEmpty()) {
-            const bool prepend = blockKey;
+            (track->info.video.codec == Codec::H264 || track->info.video.codec == Codec::HEVC)) {
+            // Matroska always stores AVC/HEVC as length-prefixed NAL units,
+            // even when CodecPrivate (and therefore paramSets) is missing.
             p.data = lengthPrefixedToAnnexB(frames[i], track->info.video.nalLengthSize,
-                                            track->paramSets, prepend);
+                                            track->paramSets, blockKey);
         }
         self->m_packets.append(p);
     }

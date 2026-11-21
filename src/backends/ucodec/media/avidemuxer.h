@@ -56,19 +56,17 @@ private:
 
     bool parseHdrl(const QByteArray &data);
     bool parseStrl(const QByteArray &data, qint64 begin, qint64 end);
-    bool parseIdx1(const QByteArray &data);
+    bool parseIdx1(const QByteArray &data, qint64 moviListPos, qint64 moviDataPos);
     void scanMovi(qint64 start, qint64 end);
     void assignTimestamps();
     void selectDefaultStreams();
-    bool chunkIdFor(const QByteArray &chunk, int *streamIndex, bool *video) const;
+    bool chunkHasKey(qint64 dataOffset, quint32 size, const Stream &stream);
 
     FileReader m_file;
     QVector<Stream> m_streams;
     QVector<Entry> m_index;
     QVector<int> m_videoKeys;
     int m_cursor = 0;
-    qint64 m_moviListPos = -1;
-    qint64 m_moviDataPos = -1;
     qint64 m_durationUs = 0;
     QString m_error;
     QMap<QString, QString> m_metadata;

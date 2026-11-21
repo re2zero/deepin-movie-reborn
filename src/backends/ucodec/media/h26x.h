@@ -21,7 +21,18 @@ struct H26xParamSets {
     ColorSpace color = ColorSpace::BT709;
     bool fullRange = false;
     bool hasColorInfo = false;
+    int sarNum = 0;
+    int sarDen = 0;
 };
+
+inline int h26xDisplayWidth(int codedWidth, const H26xParamSets &ps)
+{
+    if (codedWidth <= 0 || ps.sarNum <= 0 || ps.sarDen <= 0 ||
+        ps.sarNum == ps.sarDen)
+        return codedWidth;
+    const qint64 scaled = (qint64(codedWidth) * ps.sarNum + ps.sarDen / 2) / ps.sarDen;
+    return scaled > 0 ? int(scaled) : codedWidth;
+}
 
 inline int h264NalType(const QByteArray &nal)
 {
@@ -136,10 +147,18 @@ inline bool parseH264Sps(const QByteArray &sps, H26xParamSets *ps)
 
     if (br.u1()) { // vui_parameters_present
         if (br.u1()) { // aspect_ratio_info_present
-            int idc = static_cast<int>(br.u(8));
-            if (idc == 255) {
-                br.u(16);
-                br.u(16);
+            static const int sarTable[17][2] = {
+                {0, 0}, {1, 1}, {12, 11}, {10, 11}, {16, 11}, {40, 33},
+                {24, 11}, {20, 11}, {32, 11}, {80, 33}, {18, 11}, {15, 11},
+                {64, 33}, {160, 99}, {4, 3}, {3, 2}, {2, 1},
+            };
+            const int idc = static_cast<int>(br.u(8));
+            if (idc > 0 && idc < 17) {
+                ps->sarNum = sarTable[idc][0];
+                ps->sarDen = sarTable[idc][1];
+            } else if (idc == 255) {
+                ps->sarNum = static_cast<int>(br.u(16));
+                ps->sarDen = static_cast<int>(br.u(16));
             }
         }
         if (br.u1()) // overscan_info_present
@@ -175,8 +194,69 @@ inline bool parseH264Sps(const QByteArray &sps, H26xParamSets *ps)
     return ps->width > 0 && ps->height > 0;
 }
 
-// HEVC SPS. Parsing stops after the conformance window (enough for display
-// geometry); colour info is derived from resolution by the caller.
+// HEVC scaling_list_data().
+inline void skipHevcScalingListData(BitReader &br)
+{
+    for (int sizeId = 0; sizeId < 4 && br.ok(); ++sizeId) {
+        const int step = (sizeId == 3) ? 3 : 1;
+        for (int matrixId = 0; matrixId < 6 && br.ok(); matrixId += step) {
+            if (!br.u1()) {
+                br.ue(); // scaling_list_pred_matrix_id_delta
+            } else {
+                const int coefNum = qMin(64, 1 << (4 + (sizeId << 1)));
+                if (sizeId > 1)
+                    br.se(); // scaling_list_dc_coef_minus8
+                for (int i = 0; i < coefNum && br.ok(); ++i)
+                    br.se();
+            }
+        }
+    }
+}
+
+// HEVC st_ref_pic_set(). Predicted sets reference the previous set inside an
+// SPS, so numDeltaPocs keeps its size. The values are not otherwise needed.
+inline void skipHevcStRefPicSet(BitReader &br, int index, int *numDeltaPocs, int count)
+{
+    bool interPrediction = false;
+    if (index != 0)
+        interPrediction = br.u1();
+    if (interPrediction) {
+        br.u1(); // delta_rps_sign
+        br.ue(); // abs_delta_rps_minus1
+        const int refIndex = index - 1;
+        const int refCount =
+                (refIndex >= 0 && refIndex < count) ? numDeltaPocs[refIndex] : 0;
+        int deltaPocs = 0;
+        for (int j = 0; j <= refCount && br.ok(); ++j) {
+            const bool used = br.u1();
+            bool useDelta = true;
+            if (!used)
+                useDelta = br.u1(); // use_delta_flag
+            if (used || useDelta)
+                ++deltaPocs;
+        }
+        if (index >= 0 && index < count)
+            numDeltaPocs[index] = deltaPocs;
+    } else {
+        const quint32 negative = br.ue();
+        const quint32 positive = br.ue();
+        if (negative > 64 || positive > 64)
+            return;
+        for (quint32 i = 0; i < negative && br.ok(); ++i) {
+            br.ue(); // delta_poc_s0_minus1
+            br.u1(); // used_by_curr_pic_s0_flag
+        }
+        for (quint32 i = 0; i < positive && br.ok(); ++i) {
+            br.ue(); // delta_poc_s1_minus1
+            br.u1(); // used_by_curr_pic_s1_flag
+        }
+        if (index >= 0 && index < count)
+            numDeltaPocs[index] = int(negative + positive);
+    }
+}
+
+// HEVC SPS. Parses display geometry plus the VUI colour/timing fields so raw
+// HEVC streams can report a real frame rate.
 inline bool parseHevcSps(const QByteArray &sps, H26xParamSets *ps)
 {
     if (!ps || sps.size() < 5)
@@ -201,7 +281,8 @@ inline bool parseHevcSps(const QByteArray &sps, H26xParamSets *ps)
     br.u(1);
     br.u(1);
     br.u(1);
-    br.u(43); // reserved
+    br.skipBits(43); // reserved
+    br.skipBits(1);  // general_inbld_flag / reserved_zero_bit
     br.u(8); // level_idc
     bool subProfile[8] = {false}, subLevel[8] = {false};
     for (int i = 0; i < maxSubLayers; ++i) {
@@ -222,7 +303,7 @@ inline bool parseHevcSps(const QByteArray &sps, H26xParamSets *ps)
             br.u(1);
             br.u(1);
             br.u(1);
-            br.u(44);
+            br.skipBits(44);
         }
         if (subLevel[i])
             br.u(8);
@@ -248,6 +329,103 @@ inline bool parseHevcSps(const QByteArray &sps, H26xParamSets *ps)
     if (w > 0 && h > 0) {
         ps->width = w;
         ps->height = h;
+    }
+
+    br.ue(); // bit_depth_luma_minus8
+    br.ue(); // bit_depth_chroma_minus8
+    const int log2MaxPocLsb = static_cast<int>(br.ue()) + 4;
+    const bool subLayerOrderingInfo = br.u1();
+    for (int i = (subLayerOrderingInfo ? 0 : maxSubLayers);
+         i <= maxSubLayers && br.ok(); ++i) {
+        br.ue(); // sps_max_dec_pic_buffering_minus1
+        br.ue(); // sps_max_num_reorder_pics
+        br.ue(); // sps_max_latency_increase_plus1
+    }
+    br.ue(); // log2_min_luma_coding_block_size_minus3
+    br.ue(); // log2_diff_max_min_luma_coding_block_size
+    br.ue(); // log2_min_luma_transform_block_size_minus2
+    br.ue(); // log2_diff_max_min_luma_transform_block_size
+    br.ue(); // max_transform_hierarchy_depth_inter
+    br.ue(); // max_transform_hierarchy_depth_intra
+    if (br.u1() && br.u1()) // scaling_list_enabled_flag, sps_scaling_list_data_present_flag
+        skipHevcScalingListData(br);
+    br.u1(); // amp_enabled_flag
+    br.u1(); // sample_adaptive_offset_enabled_flag
+    if (br.u1()) { // pcm_enabled_flag
+        br.u(4); // pcm_sample_bit_depth_luma_minus1
+        br.u(4); // pcm_sample_bit_depth_chroma_minus1
+        br.ue(); // log2_min_pcm_luma_coding_block_size_minus3
+        br.ue(); // log2_diff_max_min_pcm_luma_coding_block_size
+        br.u1(); // pcm_loop_filter_disabled_flag
+    }
+    const quint32 numStRps = br.ue();
+    if (numStRps > 64)
+        return ps->width > 0 && ps->height > 0;
+    int numDeltaPocs[64] = {0};
+    for (quint32 i = 0; i < numStRps && br.ok(); ++i)
+        skipHevcStRefPicSet(br, int(i), numDeltaPocs, 64);
+    if (br.u1()) { // long_term_ref_pics_present_flag
+        const quint32 numLongTerm = br.ue();
+        if (numLongTerm > 32)
+            return ps->width > 0 && ps->height > 0;
+        for (quint32 i = 0; i < numLongTerm && br.ok(); ++i) {
+            br.u(log2MaxPocLsb); // lt_ref_pic_poc_lsb_sps
+            br.u1();             // used_by_curr_pic_lt_sps_flag
+        }
+    }
+    br.u1(); // sps_temporal_mvp_enabled_flag
+    br.u1(); // strong_intra_smoothing_enabled_flag
+    const bool vuiPresent = br.u1();
+    if (!vuiPresent || !br.ok())
+        return ps->width > 0 && ps->height > 0;
+
+    // VUI parameters up to the timing info. Anything after it is irrelevant.
+    if (br.u1()) { // aspect_ratio_info_present_flag
+        const int idc = static_cast<int>(br.u(8));
+        if (idc == 255) {
+            br.u(16); // sar_width
+            br.u(16); // sar_height
+        }
+    }
+    if (br.u1()) // overscan_info_present_flag
+        br.u1();
+    if (br.u1()) { // video_signal_type_present_flag
+        br.u(3); // video_format
+        ps->fullRange = br.u1();
+        if (br.u1()) { // colour_description_present_flag
+            const int primaries = static_cast<int>(br.u(8));
+            br.u(8); // transfer_characteristics
+            const int matrix = static_cast<int>(br.u(8));
+            if (matrix == 1 || primaries == 1)
+                ps->color = ColorSpace::BT709;
+            else if (matrix == 9 || matrix == 10 || primaries == 9)
+                ps->color = ColorSpace::BT2020;
+            else
+                ps->color = ColorSpace::BT601;
+            ps->hasColorInfo = true;
+        }
+    }
+    if (br.u1()) { // chroma_loc_info_present_flag
+        br.ue(); // chroma_sample_loc_type_top_field
+        br.ue(); // chroma_sample_loc_type_bottom_field
+    }
+    br.u1(); // neutral_chroma_indication_flag
+    br.u1(); // field_seq_flag
+    br.u1(); // frame_field_info_present_flag
+    if (br.u1()) { // default_display_window_flag
+        br.ue(); // def_disp_win_left_offset
+        br.ue(); // def_disp_win_right_offset
+        br.ue(); // def_disp_win_top_offset
+        br.ue(); // def_disp_win_bottom_offset
+    }
+    if (br.u1()) { // vui_timing_info_present_flag
+        const quint32 numUnits = br.u(32);
+        const quint32 timeScale = br.u(32);
+        if (br.ok() && numUnits > 0 && timeScale > 0) {
+            const double fps = double(timeScale) / double(numUnits);
+            if (fps > 1.0 && fps < 300.0)
+                ps->fps = fps;
+        }
     }
     return ps->width > 0 && ps->height > 0;
 }

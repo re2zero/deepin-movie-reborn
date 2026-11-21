@@ -8,9 +8,32 @@
 #include <QImage>
 #include <QSize>
 #include <QString>
+#include <memory>
 
 namespace dmr {
 namespace media {
+
+class MediaSource;
+
+// Reuses one opened demuxer across a burst of thumbnail requests. Opening and
+// indexing a large file is often more expensive than decoding one frame, so
+// filmstrip generation should keep a Thumbnailer alive for all its cells.
+class Thumbnailer
+{
+public:
+    explicit Thumbnailer(const QString &path);
+    ~Thumbnailer();
+
+    Thumbnailer(const Thumbnailer &) = delete;
+    Thumbnailer &operator=(const Thumbnailer &) = delete;
+
+    QImage frameAt(qint64 positionUs, const QSize &targetSize = QSize());
+    bool isValid() const;
+
+private:
+    struct Impl;
+    std::unique_ptr<Impl> m_impl;
+};
 
 // Decodes a single frame near positionUs using libucodec (software path) and
 // returns it as a QImage. Returns a null image when the file cannot be opened
