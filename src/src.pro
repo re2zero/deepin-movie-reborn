@@ -87,7 +87,9 @@ HEADERS += common/actions.h \
            backends/ucodec/media/audiomixer.h \
            backends/ucodec/media/audiooutput.h \
            backends/ucodec/media/avidemuxer.h \
+           backends/ucodec/media/bitmapframe.h \
            backends/ucodec/media/bytes.h \
+           backends/ucodec/media/dvbsubdecoder.h \
            backends/ucodec/media/flvdemuxer.h \
            backends/ucodec/media/h26x.h \
            backends/ucodec/media/mediasource.h \
@@ -144,6 +146,7 @@ SOURCES += main.cpp \
            backends/ucodec/ucodecproxy.cpp \
            backends/ucodec/media/audiodecoder.cpp \
            backends/ucodec/media/audiodemuxer.cpp \
+           backends/ucodec/media/dvbsubdecoder.cpp \
            backends/ucodec/media/audiomixer.cpp \
            backends/ucodec/media/audiooutput.cpp \
            backends/ucodec/media/avidemuxer.cpp \

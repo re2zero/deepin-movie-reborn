@@ -38,6 +38,7 @@ private:
     struct PesBuffer {
         QByteArray data;
         int pid = -1;
+        int declaredSize = -1; // 6 + PES_packet_length; -1 when unbounded
         bool active = false;
     };
 
@@ -53,6 +54,8 @@ private:
     void ensureSeekIndex(qint64 targetUs);
     void parsePesHeader(const QByteArray &data, int pid, qint64 *pts, qint64 *dts,
                         int *payloadOffset);
+    int declaredPesSize(const QByteArray &data) const;
+    bool emitPes(int pid, PesBuffer *buffer, Packet *packet);
     bool readTsPacket(QByteArray &packet);
     void selectDefaultStreams();
     qint64 unwrapPts(qint64 raw, int pid);

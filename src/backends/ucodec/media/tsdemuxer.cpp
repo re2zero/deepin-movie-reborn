@@ -771,6 +771,41 @@ bool TsDemuxer::readTsPacket(QByteArray &packet)
     return true;
 }
 
+int TsDemuxer::declaredPesSize(const QByteArray &data) const
+{
+    if (data.size() < 6)
+        return -1;
+    const int length = (quint8(data.at(4)) << 8) | quint8(data.at(5));
+    // A zero length means the PES runs until the next start code (video).
+    return length > 0 ? 6 + length : -1;
+}
+
+bool TsDemuxer::emitPes(int pid, PesBuffer *buffer, Packet *packet)
+{
+    QByteArray data = buffer->data;
+    if (buffer->declaredSize > 0 && data.size() > buffer->declaredSize)
+        data.truncate(buffer->declaredSize);
+    buffer->active = false;
+    buffer->data.clear();
+    buffer->declaredSize = -1;
+
+    qint64 pts = -1;
+    qint64 dts = -1;
+    int dataOff = 0;
+    parsePesHeader(data, pid, &pts, &dts, &dataOff);
+    if (pts < 0 || dataOff >= data.size())
+        return false;
+
+    const qint64 uPts = unwrapPts(pts, pid);
+    const qint64 uDts = dts >= 0 ? uPts + (dts - pts) : uPts;
+    packet->stream = pid;
+    packet->pts = normalizePts(uPts);
+    packet->dts = normalizePts(uDts);
+    packet->key = true;
+    packet->data = data.mid(dataOff);
+    return true;
+}
+
 bool TsDemuxer::readPacket(Packet &packet)
 {
     while (!m_eof) {
@@ -805,30 +840,36 @@ bool TsDemuxer::readPacket(Packet &packet)
         PesBuffer &buf = m_pes[pid];
         if (pusi) {
             QByteArray previous;
+            int previousSize = -1;
             if (buf.active) {
                 previous = buf.data;
+                previousSize = buf.declaredSize;
                 buf.data.clear();
             }
             buf.pid = pid;
             buf.active = true;
-            buf.data.append(payload);
+            buf.data = payload;
+            buf.declaredSize = declaredPesSize(payload);
+
             if (!previous.isEmpty()) {
-                qint64 pts = -1, dts = -1;
-                int dataOff = 0;
-                parsePesHeader(previous, pid, &pts, &dts, &dataOff);
-                if (pts >= 0 && dataOff < previous.size()) {
-                    const qint64 uPts = unwrapPts(pts, pid);
-                    const qint64 uDts = dts >= 0 ? uPts + (dts - pts) : uPts;
-                    packet.stream = pid;
-                    packet.pts = normalizePts(uPts);
-                    packet.dts = normalizePts(uDts);
-                    packet.key = true;
-                    packet.data = previous.mid(dataOff);
+                PesBuffer old;
+                old.data = previous;
+                old.declaredSize = previousSize;
+                if (emitPes(pid, &old, &packet))
                     return true;
-                }
+            }
+            // Subtitle and audio PES packets can be short enough to complete
+            // without waiting for the next start code.
+            if (buf.declaredSize > 0 && buf.data.size() >= buf.declaredSize) {
+                if (emitPes(pid, &buf, &packet))
+                    return true;
             }
         } else if (buf.active) {
             buf.data.append(payload);
+            if (buf.declaredSize > 0 && buf.data.size() >= buf.declaredSize) {
+                if (emitPes(pid, &buf, &packet))
+                    return true;
+            }
         }
     }
 
@@ -837,22 +878,8 @@ bool TsDemuxer::readPacket(Packet &packet)
         PesBuffer &buf = it.value();
         if (!buf.active || buf.data.isEmpty())
             continue;
-        qint64 pts = -1, dts = -1;
-        int dataOff = 0;
-        parsePesHeader(buf.data, it.key(), &pts, &dts, &dataOff);
-        QByteArray data = buf.data.mid(dataOff);
-        buf.active = false;
-        buf.data.clear();
-        if (pts < 0 || data.isEmpty())
-            continue;
-        const qint64 uPts = unwrapPts(pts, it.key());
-        const qint64 uDts = dts >= 0 ? uPts + (dts - pts) : uPts;
-        packet.stream = it.key();
-        packet.pts = normalizePts(uPts);
-        packet.dts = normalizePts(uDts);
-        packet.key = true;
-        packet.data = data;
-        return true;
+        if (emitPes(it.key(), &buf, &packet))
+            return true;
     }
     return false;
 }

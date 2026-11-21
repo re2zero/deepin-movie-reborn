@@ -5,22 +5,14 @@
 #ifndef DMR_MEDIA_PGSDECODER_H
 #define DMR_MEDIA_PGSDECODER_H
 
+#include "bitmapframe.h"
+
 #include <QByteArray>
-#include <QImage>
 #include <QMap>
 #include <QVector>
 
 namespace dmr {
 namespace media {
-
-// One PGS display set. image is the full presentation canvas in ARGB32 and is
-// null when the display set clears the screen (zero composition objects).
-struct PgsFrame {
-    qint64 ptsUs = 0;
-    int canvasWidth = 0;
-    int canvasHeight = 0;
-    QImage image;
-};
 
 // Decoder for HDMV Presentation Graphic Stream subtitles. Input packets may
 // carry either Matroska-style segment headers (type + 16-bit length) or the
@@ -33,7 +25,7 @@ public:
 
     // packetPtsUs is used as the display time of a composition whose
     // presentation segment starts in this packet.
-    QVector<PgsFrame> feed(const QByteArray &data, qint64 packetPtsUs);
+    QVector<BitmapSubtitleFrame> feed(const QByteArray &data, qint64 packetPtsUs);
 
 private:
     struct Object {
@@ -62,13 +54,13 @@ private:
     };
     enum StreamFormat { UnknownFormat, SegmentFormat, SupFormat };
 
-    void parseBuffered(QVector<PgsFrame> *frames);
+    void parseBuffered(QVector<BitmapSubtitleFrame> *frames);
     void handleSegment(int type, const QByteArray &payload,
-                       QVector<PgsFrame> *frames);
+                       QVector<BitmapSubtitleFrame> *frames);
     void parsePalette(const QByteArray &payload);
     void parseObject(const QByteArray &payload);
     void parseComposition(const QByteArray &payload);
-    void endDisplaySet(QVector<PgsFrame> *frames);
+    void endDisplaySet(QVector<BitmapSubtitleFrame> *frames);
     QImage renderComposition() const;
     static QRgb paletteColor(int y, int cr, int cb, int alpha, int height);
     static QByteArray decodeRle(const QByteArray &rle, int width, int height);

@@ -11,6 +11,7 @@
 #include "media/audiodecoder.h"
 #include "media/audiomixer.h"
 #include "media/audiooutput.h"
+#include "media/dvbsubdecoder.h"
 #include "media/mediasource.h"
 #include "media/pgsdecoder.h"
 #include "media/subtitle.h"
@@ -257,9 +258,10 @@ private:
     // Subtitles
     mutable QMutex m_cueMutex;
     QVector<media::SubtitleCue> m_embeddedCues;
-    mutable QMutex m_pgsMutex;
+    mutable QMutex m_bitmapMutex;
     std::unique_ptr<media::PgsDecoder> m_pgsDecoder;
-    QVector<media::PgsFrame> m_pgsFrames;
+    std::unique_ptr<media::DvbSubDecoder> m_dvbDecoder;
+    QVector<media::BitmapSubtitleFrame> m_bitmapFrames;
     QVector<ExternalSubtitle> m_externalSubs;
     int m_activeExternal = -1;
     int m_nextExternalId = 1000000;

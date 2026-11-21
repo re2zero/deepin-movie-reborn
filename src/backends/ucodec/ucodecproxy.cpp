@@ -62,9 +62,22 @@ bool isPgsSubtitleFormat(const QString &format)
            f == QLatin1String("s_hdmv/pgs");
 }
 
+bool isDvbSubtitleFormat(const QString &format)
+{
+    const QString f = format.toLower();
+    return f == QLatin1String("dvb") || f == QLatin1String("dvbsub") ||
+           f == QLatin1String("dvb_subtitle") ||
+           f == QLatin1String("dvb_subtitles");
+}
+
+bool isBitmapSubtitleFormat(const QString &format)
+{
+    return isPgsSubtitleFormat(format) || isDvbSubtitleFormat(format);
+}
+
 bool isSupportedSubtitleFormat(const QString &format)
 {
-    return isTextSubtitleFormat(format) || isPgsSubtitleFormat(format);
+    return isTextSubtitleFormat(format) || isBitmapSubtitleFormat(format);
 }
 
 QString trackTitle(const media::StreamInfo &stream, bool subtitle)
@@ -611,7 +624,10 @@ void UcodecProxy::selectSubtitle(int id)
         m_activeExternal = -1;
         m_subtitleStreamIndex = id;
         m_subInfo = stream;
-        resetBitmapSubtitles();
+        // Re-selecting the already active embedded track (the UI does this
+        // after loading) must not discard bitmap frames decoded so far.
+        if (reselect)
+            resetBitmapSubtitles();
         if (m_source)
             reselectStreams();
         updateMovieInfo();
@@ -667,19 +683,31 @@ void UcodecProxy::handleSubtitlePacket(const media::Packet &packet)
         return;
     const QString format = m_subInfo.subtitle.format;
 
-    if (isPgsSubtitleFormat(format)) {
-        QMutexLocker lock(&m_pgsMutex);
-        if (!m_pgsDecoder)
-            m_pgsDecoder.reset(new media::PgsDecoder);
-        const QVector<media::PgsFrame> frames =
-                m_pgsDecoder->feed(packet.data, qMax<qint64>(0, packet.pts));
-        for (const media::PgsFrame &frame : frames) {
+    if (isBitmapSubtitleFormat(format)) {
+        QMutexLocker lock(&m_bitmapMutex);
+        QVector<media::BitmapSubtitleFrame> frames;
+        const qint64 pts = qMax<qint64>(0, packet.pts);
+        if (isPgsSubtitleFormat(format)) {
+            if (!m_pgsDecoder)
+                m_pgsDecoder.reset(new media::PgsDecoder);
+            frames = m_pgsDecoder->feed(packet.data, pts);
+        } else {
+            if (!m_dvbDecoder) {
+                m_dvbDecoder.reset(new media::DvbSubDecoder);
+                const int width = m_videoWidth.load();
+                const int height = m_videoHeight.load();
+                if (width > 0 && height > 0)
+                    m_dvbDecoder->setFallbackCanvasSize(QSize(width, height));
+            }
+            frames = m_dvbDecoder->feed(packet.data, pts);
+        }
+        for (const media::BitmapSubtitleFrame &frame : frames) {
             auto it = std::upper_bound(
-                    m_pgsFrames.begin(), m_pgsFrames.end(), frame.ptsUs,
-                    [](qint64 value, const media::PgsFrame &item) {
+                    m_bitmapFrames.begin(), m_bitmapFrames.end(), frame.ptsUs,
+                    [](qint64 value, const media::BitmapSubtitleFrame &item) {
                         return value < item.ptsUs;
                     });
-            m_pgsFrames.insert(it, frame);
+            m_bitmapFrames.insert(it, frame);
         }
         return;
     }
@@ -719,10 +747,10 @@ QVector<media::SubtitleCue> UcodecProxy::activeSubtitles(qint64 positionUs) cons
 
 QImage UcodecProxy::activeBitmapFrame(qint64 positionUs)
 {
-    QMutexLocker lock(&m_pgsMutex);
+    QMutexLocker lock(&m_bitmapMutex);
     int active = -1;
-    for (int i = 0; i < m_pgsFrames.size(); ++i) {
-        if (m_pgsFrames.at(i).ptsUs <= positionUs)
+    for (int i = 0; i < m_bitmapFrames.size(); ++i) {
+        if (m_bitmapFrames.at(i).ptsUs <= positionUs)
             active = i;
         else
             break;
@@ -730,20 +758,24 @@ QImage UcodecProxy::activeBitmapFrame(qint64 positionUs)
     if (active < 0)
         return QImage();
 
-    const QImage image = m_pgsFrames.at(active).image;
+    const media::BitmapSubtitleFrame &frame = m_bitmapFrames.at(active);
+    const bool expired = frame.endUs > 0 && positionUs >= frame.endUs;
+    const QImage image = frame.image;
     // Keep the active frame and one predecessor; seeking resets the queue, so
     // older frames are not needed again.
     if (active > 1)
-        m_pgsFrames.remove(0, active - 1);
-    return image;
+        m_bitmapFrames.remove(0, active - 1);
+    return expired ? QImage() : image;
 }
 
 void UcodecProxy::resetBitmapSubtitles()
 {
-    QMutexLocker lock(&m_pgsMutex);
+    QMutexLocker lock(&m_bitmapMutex);
     if (m_pgsDecoder)
         m_pgsDecoder->reset();
-    m_pgsFrames.clear();
+    if (m_dvbDecoder)
+        m_dvbDecoder->reset();
+    m_bitmapFrames.clear();
 }
 
 void UcodecProxy::updateSubtitleWidget(qint64 positionUs)
@@ -753,7 +785,7 @@ void UcodecProxy::updateSubtitleWidget(qint64 positionUs)
     const qint64 delayed = qMax<qint64>(0, positionUs + qint64(m_subDelaySecs * 1000000.0));
 
     if (m_subVisible && m_activeExternal < 0 &&
-        isPgsSubtitleFormat(m_subInfo.subtitle.format)) {
+        isBitmapSubtitleFormat(m_subInfo.subtitle.format)) {
         m_gl->setSubtitleCues({});
         m_gl->setSubtitleImage(activeBitmapFrame(delayed));
         return;
@@ -1169,7 +1201,7 @@ QImage UcodecProxy::screenshotImage(bool withSubtitles)
         return image;
 
     const qint64 pos = currentPositionUs() + qint64(m_subDelaySecs * 1000000.0);
-    if (m_activeExternal < 0 && isPgsSubtitleFormat(m_subInfo.subtitle.format)) {
+    if (m_activeExternal < 0 && isBitmapSubtitleFormat(m_subInfo.subtitle.format)) {
         const QImage bitmap = activeBitmapFrame(pos);
         if (!bitmap.isNull()) {
             QPainter painter(&image);

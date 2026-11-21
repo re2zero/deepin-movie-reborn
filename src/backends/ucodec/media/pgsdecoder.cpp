@@ -78,9 +78,9 @@ void PgsDecoder::reset()
     m_pending = false;
 }
 
-QVector<PgsFrame> PgsDecoder::feed(const QByteArray &data, qint64 packetPtsUs)
+QVector<BitmapSubtitleFrame> PgsDecoder::feed(const QByteArray &data, qint64 packetPtsUs)
 {
-    QVector<PgsFrame> frames;
+    QVector<BitmapSubtitleFrame> frames;
     if (data.isEmpty())
         return frames;
     m_feedPtsUs = packetPtsUs;
@@ -89,7 +89,7 @@ QVector<PgsFrame> PgsDecoder::feed(const QByteArray &data, qint64 packetPtsUs)
     return frames;
 }
 
-void PgsDecoder::parseBuffered(QVector<PgsFrame> *frames)
+void PgsDecoder::parseBuffered(QVector<BitmapSubtitleFrame> *frames)
 {
     while (!m_buffer.isEmpty()) {
         if (m_buffer.size() > 8 * 1024 * 1024) {
@@ -149,7 +149,7 @@ void PgsDecoder::parseBuffered(QVector<PgsFrame> *frames)
 }
 
 void PgsDecoder::handleSegment(int type, const QByteArray &payload,
-                               QVector<PgsFrame> *frames)
+                               QVector<BitmapSubtitleFrame> *frames)
 {
     switch (type) {
     case kPaletteSegment:
@@ -287,11 +287,11 @@ void PgsDecoder::parseComposition(const QByteArray &payload)
     }
 }
 
-void PgsDecoder::endDisplaySet(QVector<PgsFrame> *frames)
+void PgsDecoder::endDisplaySet(QVector<BitmapSubtitleFrame> *frames)
 {
     if (!m_pending)
         return;
-    PgsFrame frame;
+    BitmapSubtitleFrame frame;
     frame.ptsUs = m_pendingPtsUs;
     frame.canvasWidth = m_composition.width;
     frame.canvasHeight = m_composition.height;

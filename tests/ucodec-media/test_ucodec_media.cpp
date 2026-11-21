@@ -4,10 +4,12 @@
 
 #include "audiomixer.h"
 #include "audiodemuxer.h"
+#include "dvbsubdecoder.h"
 #include "mediasource.h"
 #include "pgsdecoder.h"
 #include "rawvideodemuxer.h"
 #include "subtitle.h"
+#include "tsdemuxer.h"
 
 #include <QDir>
 #include <QFile>
@@ -146,6 +148,254 @@ QByteArray pgsEnd()
     return pgsSegment(0x80, QByteArray());
 }
 
+QByteArray dvbSegment(int type, const QByteArray &payload)
+{
+    QByteArray out;
+    out.append(char(0x0f));
+    out.append(char(type));
+    appendBe16(out, 1); // page id
+    appendBe16(out, payload.size());
+    out.append(payload);
+    return out;
+}
+
+struct TestDvbObject {
+    int id = 0;
+    int type = 0;
+    int x = 0;
+    int y = 0;
+};
+
+QByteArray dvbPage(int timeout, int version, int state,
+                   const QVector<QPair<int, QPoint>> &regions)
+{
+    QByteArray payload;
+    payload.append(char(timeout));
+    payload.append(char(((version & 0xf) << 4) | ((state & 3) << 2) | 3));
+    for (const QPair<int, QPoint> &region : regions) {
+        payload.append(char(region.first));
+        payload.append(char(0xff)); // reserved
+        appendBe16(payload, region.second.x());
+        appendBe16(payload, region.second.y());
+    }
+    return dvbSegment(0x10, payload);
+}
+
+QByteArray dvbRegion(int id, int width, int height, int depth, int clutId,
+                     bool fill, int background,
+                     const QVector<TestDvbObject> &objects)
+{
+    QByteArray payload;
+    payload.append(char(id));
+    payload.append(char((fill ? 0x08 : 0) | 0x07)); // version 0
+    appendBe16(payload, width);
+    appendBe16(payload, height);
+    const int depthCode = depth == 2 ? 1 : (depth == 4 ? 2 : 3);
+    payload.append(char((depthCode << 5) | (depthCode << 2) | 0x03));
+    payload.append(char(clutId));
+    payload.append(char(depth == 8 ? background : 0));
+    payload.append(char(depth == 4 ? ((background & 0xf) << 4)
+                                   : (depth == 2 ? ((background & 3) << 2) : 0x03)));
+    for (const TestDvbObject &object : objects) {
+        appendBe16(payload, object.id);
+        payload.append(char(((object.type & 3) << 6) |
+                            ((object.x >> 8) & 0x0f)));
+        payload.append(char(object.x & 0xff));
+        payload.append(char((object.y >> 8) & 0x0f));
+        payload.append(char(object.y & 0xff));
+        if (object.type == 1 || object.type == 2) {
+            payload.append(char(1)); // foreground pixel code
+            payload.append(char(0)); // background pixel code
+        }
+    }
+    return dvbSegment(0x11, payload);
+}
+
+QByteArray dvbClut(int id, int depth, const QVector<QVector<int>> &entries)
+{
+    QByteArray payload;
+    payload.append(char(id));
+    payload.append(char(0)); // version 0
+    const int depthFlag = depth == 2 ? 0x80 : (depth == 4 ? 0x40 : 0x20);
+    for (const QVector<int> &entry : entries) {
+        payload.append(char(entry.at(0)));
+        payload.append(char(depthFlag | 1)); // full range
+        payload.append(char(entry.at(1)));
+        payload.append(char(entry.at(2)));
+        payload.append(char(entry.at(3)));
+        payload.append(char(entry.at(4)));
+    }
+    return dvbSegment(0x12, payload);
+}
+
+QByteArray dvbObject(int id, const QByteArray &top,
+                     const QByteArray &bottom = QByteArray())
+{
+    QByteArray payload;
+    appendBe16(payload, id);
+    payload.append(char(0x01)); // version 0, coding method 0
+    appendBe16(payload, top.size());
+    appendBe16(payload, bottom.size());
+    payload.append(top);
+    payload.append(bottom);
+    return dvbSegment(0x13, payload);
+}
+
+QByteArray dvbDisplayDefinition(int width, int height)
+{
+    QByteArray payload;
+    payload.append(char(0));
+    appendBe16(payload, width - 1);
+    appendBe16(payload, height - 1);
+    return dvbSegment(0x14, payload);
+}
+
+QByteArray dvbDisplayWindow(int displayWidth, int displayHeight,
+                            int x, int right, int y, int bottom)
+{
+    QByteArray payload;
+    payload.append(char(0x08)); // display window flag
+    appendBe16(payload, displayWidth - 1);
+    appendBe16(payload, displayHeight - 1);
+    appendBe16(payload, x);
+    appendBe16(payload, right);
+    appendBe16(payload, y);
+    appendBe16(payload, bottom);
+    return dvbSegment(0x14, payload);
+}
+
+QByteArray dvbEnd()
+{
+    return dvbSegment(0x80, QByteArray());
+}
+
+quint32 tsCrc32(const QByteArray &data)
+{
+    quint32 crc = 0xffffffff;
+    for (char ch : data) {
+        crc ^= quint32(quint8(ch)) << 24;
+        for (int bit = 0; bit < 8; ++bit)
+            crc = (crc & 0x80000000) ? ((crc << 1) ^ 0x04c11db7) : (crc << 1);
+    }
+    return crc;
+}
+
+QByteArray psiSection(int tableId, const QByteArray &body)
+{
+    QByteArray section;
+    section.append(char(tableId));
+    const int length = body.size() + 4;
+    section.append(char(0xb0 | ((length >> 8) & 0x0f)));
+    section.append(char(length & 0xff));
+    section.append(body);
+    const quint32 crc = tsCrc32(section);
+    section.append(char((crc >> 24) & 0xff));
+    section.append(char((crc >> 16) & 0xff));
+    section.append(char((crc >> 8) & 0xff));
+    section.append(char(crc & 0xff));
+    return section;
+}
+
+QByteArray tsPat(int pmtPid)
+{
+    QByteArray body;
+    appendBe16(body, 1);     // transport_stream_id
+    body.append(char(0xc1)); // version 0, current
+    body.append(char(0));
+    body.append(char(0));
+    appendBe16(body, 1);     // program number
+    body.append(char(0xe0 | ((pmtPid >> 8) & 0x1f)));
+    body.append(char(pmtPid & 0xff));
+    return psiSection(0x00, body);
+}
+
+QByteArray tsPmt(int audioPid, int subtitlePid)
+{
+    QByteArray body;
+    appendBe16(body, 1);     // program number
+    body.append(char(0xc1)); // version 0, current
+    body.append(char(0));
+    body.append(char(0));
+    appendBe16(body, 0xe000 | audioPid); // PCR PID
+    body.append(char(0xf0));
+    body.append(char(0x00));
+    body.append(char(0x0f)); // ADTS AAC
+    appendBe16(body, audioPid);
+    body.append(char(0xf0));
+    body.append(char(0x00));
+    body.append(char(0x06)); // private data: DVB subtitles
+    appendBe16(body, subtitlePid);
+    body.append(char(0xf0));
+    body.append(char(0x0d));
+    body.append(char(0x59));
+    body.append(char(0x08));
+    body.append("eng", 3);
+    body.append(char(0x10));
+    appendBe16(body, 1);
+    appendBe16(body, 1);
+    body.append(char(0x0a));
+    body.append(char(0x03));
+    body.append("eng", 3);
+    return psiSection(0x02, body);
+}
+
+QVector<QByteArray> tsPackets(int pid, const QByteArray &payload, int *cc)
+{
+    QVector<QByteArray> packets;
+    int offset = 0;
+    bool first = true;
+    while (offset < payload.size()) {
+        QByteArray packet(188, char(0xff));
+        packet[0] = char(0x47);
+        packet[1] = char((first ? 0x40 : 0x00) | ((pid >> 8) & 0x1f));
+        packet[2] = char(pid & 0xff);
+        const int remaining = payload.size() - offset;
+        if (remaining >= 184) {
+            packet[3] = char(0x10 | (*cc & 0x0f));
+            memcpy(packet.data() + 4, payload.constData() + offset, 184);
+            offset += 184;
+        } else {
+            const int adaptationLength = 183 - remaining;
+            packet[3] = char(0x30 | (*cc & 0x0f));
+            packet[4] = char(adaptationLength);
+            if (adaptationLength > 0)
+                packet[5] = char(0x00);
+            memcpy(packet.data() + 5 + adaptationLength,
+                   payload.constData() + offset, remaining);
+            offset += remaining;
+        }
+        *cc = (*cc + 1) & 0x0f;
+        first = false;
+        packets.append(packet);
+    }
+    return packets;
+}
+
+QByteArray tsPsiPacket(int pid, const QByteArray &section, int *cc)
+{
+    QByteArray payload;
+    payload.append(char(0x00)); // pointer field
+    payload.append(section);
+    return tsPackets(pid, payload, cc).value(0);
+}
+
+QByteArray tsPes(int streamId, quint32 pts90k, const QByteArray &payload)
+{
+    QByteArray pes("\x00\x00\x01", 3);
+    pes.append(char(streamId));
+    appendBe16(pes, 8 + payload.size());
+    pes.append(char(0x80));
+    pes.append(char(0x80)); // PTS only
+    pes.append(char(0x05));
+    pes.append(char(0x21 | ((pts90k >> 29) & 0x0e)));
+    pes.append(char((pts90k >> 22) & 0xff));
+    pes.append(char(0x01 | ((pts90k >> 14) & 0xfe)));
+    pes.append(char((pts90k >> 7) & 0xff));
+    pes.append(char(0x01 | ((pts90k << 1) & 0xfe)));
+    pes.append(payload);
+    return pes;
+}
+
 QString writeWav(const QTemporaryDir &dir, int seconds = 2, int rate = 48000,
                  int channels = 2)
 {
@@ -245,6 +495,8 @@ private slots:
     void subtitleDrawings();
     void subtitleStyles();
     void pgsDecoder();
+    void dvbSubDecoder();
+    void tsDvbPesCompletes();
 };
 
 void TestUcodecMedia::mixerBypassKeepsFrameCount()
@@ -1119,7 +1371,7 @@ void TestUcodecMedia::pgsDecoder()
     packet += pgsEnd();
 
     PgsDecoder decoder;
-    QVector<PgsFrame> frames = decoder.feed(packet, 1000000);
+    QVector<BitmapSubtitleFrame> frames = decoder.feed(packet, 1000000);
     QCOMPARE(frames.size(), 1);
     QCOMPARE(frames[0].ptsUs, qint64(1000000));
     QCOMPARE(frames[0].canvasWidth, 8);
@@ -1194,6 +1446,223 @@ void TestUcodecMedia::pgsDecoder()
     const QColor black = frames[0].image.pixelColor(2, 3);
     QCOMPARE(black.alpha(), 255);
     QVERIFY(black.red() < 16 && black.green() < 16 && black.blue() < 16);
+}
+
+void TestUcodecMedia::dvbSubDecoder()
+{
+    // 4-bit pixel strings, one line per field. The object sits at (0,0) in a
+    // 2x2 region placed at (4,5).
+    QByteArray packet("\x20", 1); // data_identifier
+    packet += dvbDisplayDefinition(8, 8);
+    packet += dvbPage(4, 0, 2, {{0, QPoint(4, 5)}});
+    packet += dvbClut(0, 4, {{1, 235, 128, 128, 0}});
+    packet += dvbRegion(0, 2, 2, 4, 0, true, 0, {{1, 0, 0, 0}});
+    packet += dvbObject(1, QByteArray("\x11\x11\x00", 3),
+                        QByteArray("\x11\x11\x00", 3));
+    packet += dvbEnd();
+
+    DvbSubDecoder decoder;
+    decoder.setFallbackCanvasSize(QSize(8, 8));
+    QVector<BitmapSubtitleFrame> frames = decoder.feed(packet, 1000000);
+    QCOMPARE(frames.size(), 1);
+    QCOMPARE(frames[0].ptsUs, qint64(1000000));
+    QCOMPARE(frames[0].endUs, qint64(5000000));
+    QCOMPARE(frames[0].image.size(), QSize(8, 8));
+    const QColor white = frames[0].image.pixelColor(4, 5);
+    QCOMPARE(white.alpha(), 255);
+    QVERIFY(white.red() > 240 && white.green() > 240 && white.blue() > 240);
+    QCOMPARE(frames[0].image.pixelColor(5, 6).alpha(), 255);
+    QCOMPARE(frames[0].image.pixelColor(3, 5).alpha(), 0);
+    QCOMPARE(frames[0].image.pixelColor(6, 7).alpha(), 0);
+
+    // The same page version can still carry a CLUT update; the cached region
+    // and object data are re-rendered at the end of that display set.
+    QByteArray paletteUpdate;
+    paletteUpdate += dvbPage(0, 0, 2, {{0, QPoint(4, 5)}});
+    paletteUpdate += dvbClut(0, 4, {{1, 16, 128, 128, 0}});
+    paletteUpdate += dvbEnd();
+    frames = decoder.feed(paletteUpdate, 6000000);
+    QCOMPARE(frames.size(), 1);
+    const QColor black = frames[0].image.pixelColor(4, 5);
+    QCOMPARE(black.alpha(), 255);
+    QVERIFY(black.red() < 16 && black.green() < 16 && black.blue() < 16);
+
+    // 2-bit pixel string (01 01 = two pixels of colour 1).
+    QByteArray twoBit;
+    twoBit += dvbPage(0, 0, 2, {{0, QPoint(0, 0)}});
+    twoBit += dvbClut(0, 2, {{1, 235, 128, 128, 0}});
+    twoBit += dvbRegion(0, 2, 2, 2, 0, true, 0, {{1, 0, 0, 0}});
+    twoBit += dvbObject(1, QByteArray("\x10\x54\x00", 3),
+                        QByteArray("\x10\x54\x00", 3));
+    twoBit += dvbEnd();
+    {
+        DvbSubDecoder bit2;
+        bit2.setFallbackCanvasSize(QSize(4, 4));
+        frames = bit2.feed(twoBit, 2000000);
+        QCOMPARE(frames.size(), 1);
+        QCOMPARE(frames[0].endUs, qint64(0));
+        QCOMPARE(frames[0].image.pixelColor(0, 0).alpha(), 255);
+        QCOMPARE(frames[0].image.pixelColor(1, 1).alpha(), 255);
+        QCOMPARE(frames[0].image.pixelColor(2, 0).alpha(), 0);
+    }
+
+    // 8-bit pixel string uses one byte per pixel and an end-of-line marker.
+    QByteArray eightBit;
+    eightBit += dvbPage(0, 0, 2, {{0, QPoint(0, 0)}});
+    eightBit += dvbClut(0, 8, {{1, 235, 128, 128, 0}});
+    eightBit += dvbRegion(0, 2, 2, 8, 0, true, 0, {{1, 0, 0, 0}});
+    eightBit += dvbObject(1, QByteArray("\x12\x01\x01\x00\x00", 5),
+                          QByteArray("\x12\x01\x01\x00\x00", 5));
+    eightBit += dvbEnd();
+    {
+        DvbSubDecoder bit8;
+        bit8.setFallbackCanvasSize(QSize(4, 4));
+        frames = bit8.feed(eightBit, 3000000);
+        QCOMPARE(frames.size(), 1);
+        QCOMPARE(frames[0].image.pixelColor(0, 0).alpha(), 255);
+        QCOMPARE(frames[0].image.pixelColor(1, 1).alpha(), 255);
+    }
+
+    // A 2-bit object in a 4-bit region uses the default 2->4 mapping table
+    // (11 -> 15), so entry 15 of the CLUT is used.
+    QByteArray mapped;
+    mapped += dvbPage(0, 0, 2, {{0, QPoint(0, 0)}});
+    mapped += dvbClut(0, 4, {{15, 235, 128, 128, 0}});
+    mapped += dvbRegion(0, 2, 2, 4, 0, true, 0, {{1, 0, 0, 0}});
+    mapped += dvbObject(1, QByteArray("\x10\xff\x00", 3),
+                        QByteArray("\x10\xff\x00", 3));
+    mapped += dvbEnd();
+    {
+        DvbSubDecoder mapDecoder;
+        mapDecoder.setFallbackCanvasSize(QSize(4, 4));
+        frames = mapDecoder.feed(mapped, 3500000);
+        QCOMPARE(frames.size(), 1);
+        QCOMPARE(frames[0].image.pixelColor(0, 0).alpha(), 255);
+        QCOMPARE(frames[0].image.pixelColor(1, 1).alpha(), 255);
+    }
+
+    // Segments split across PES packets are buffered; the data_identifier is
+    // only present at the start of each PES payload.
+    {
+        DvbSubDecoder split;
+        split.setFallbackCanvasSize(QSize(8, 8));
+        QVERIFY(split.feed(packet.left(9), 4000000).isEmpty());
+        frames = split.feed(packet.mid(9), 4000000);
+        QCOMPARE(frames.size(), 1);
+        QCOMPARE(frames[0].image.pixelColor(4, 5).alpha(), 255);
+    }
+
+    // A page without regions clears the display.
+    {
+        DvbSubDecoder clear;
+        clear.setFallbackCanvasSize(QSize(8, 8));
+        frames = clear.feed(dvbPage(0, 1, 0, {}) + dvbEnd(), 5000000);
+        QCOMPARE(frames.size(), 1);
+        QVERIFY(frames[0].image.isNull());
+    }
+
+    // Display window offsets are added to region positions and expand the
+    // canvas beyond the fallback video size.
+    QByteArray windowPacket;
+    windowPacket += dvbDisplayWindow(26, 21, 5, 25, 3, 20);
+    windowPacket += dvbPage(0, 0, 2, {{0, QPoint(2, 2)}});
+    windowPacket += dvbClut(0, 4, {{1, 235, 128, 128, 0}});
+    windowPacket += dvbRegion(0, 2, 2, 4, 0, true, 0, {{1, 0, 0, 0}});
+    windowPacket += dvbObject(1, QByteArray("\x11\x11\x00", 3),
+                              QByteArray("\x11\x11\x00", 3));
+    windowPacket += dvbEnd();
+    {
+        DvbSubDecoder window;
+        window.setFallbackCanvasSize(QSize(8, 8));
+        frames = window.feed(windowPacket, 6000000);
+        QCOMPARE(frames.size(), 1);
+        QCOMPARE(frames[0].image.size(), QSize(26, 21));
+        QCOMPARE(frames[0].image.pixelColor(7, 5).alpha(), 255);
+        QCOMPARE(frames[0].image.pixelColor(6, 5).alpha(), 0);
+    }
+}
+
+void TestUcodecMedia::tsDvbPesCompletes()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+
+    const int pmtPid = 0x1000;
+    const int audioPid = 0x101;
+    const int subtitlePid = 0x102;
+    int patCc = 0;
+    int pmtCc = 0;
+    int audioCc = 0;
+    int subtitleCc = 0;
+
+    QByteArray ts;
+    ts += tsPsiPacket(0, tsPat(pmtPid), &patCc);
+    ts += tsPsiPacket(pmtPid, tsPmt(audioPid, subtitlePid), &pmtCc);
+
+    const QByteArray adts("\xff\xf1\x50\x80\x00\x1f\xfc", 7);
+    for (const QByteArray &packet :
+         tsPackets(audioPid, tsPes(0xc0, 0, adts), &audioCc)) {
+        ts += packet;
+    }
+
+    QByteArray subtitleData("\x20", 1);
+    subtitleData += dvbDisplayDefinition(8, 8);
+    subtitleData += dvbPage(0, 0, 2, {{0, QPoint(2, 2)}});
+    subtitleData += dvbClut(0, 4, {{1, 235, 128, 128, 0}});
+    subtitleData += dvbRegion(0, 2, 2, 4, 0, true, 0, {{1, 0, 0, 0}});
+    subtitleData += dvbObject(1, QByteArray("\x11\x11\x00", 3),
+                              QByteArray("\x11\x11\x00", 3));
+    subtitleData += dvbEnd();
+    for (const QByteArray &packet :
+         tsPackets(subtitlePid, tsPes(0xbd, 90000, subtitleData), &subtitleCc)) {
+        ts += packet;
+    }
+
+    // Sparse PES streams must not wait for the next start code (or EOF): the
+    // subtitle packet has a declared length and completes on its own.
+    for (int i = 1; i <= 10; ++i) {
+        for (const QByteArray &packet :
+             tsPackets(audioPid, tsPes(0xc0, quint32(i) * 9000, adts), &audioCc)) {
+            ts += packet;
+        }
+    }
+
+    const QString path = writeFile(dir, QStringLiteral("dvb.ts"), ts);
+    QVERIFY(!path.isEmpty());
+
+    TsDemuxer demuxer;
+    QString error;
+    QVERIFY2(demuxer.open(path, &error), qPrintable(error));
+    int subtitleStream = -1;
+    for (const StreamInfo &stream : demuxer.streams()) {
+        if (stream.type == StreamInfo::Subtitle) {
+            QCOMPARE(stream.subtitle.format, QStringLiteral("dvb"));
+            subtitleStream = stream.index;
+        }
+    }
+    QCOMPARE(subtitleStream, subtitlePid);
+
+    DvbSubDecoder decoder;
+    decoder.setFallbackCanvasSize(QSize(8, 8));
+    bool seenSubtitle = false;
+    int subtitleReadIndex = -1;
+    for (int i = 0; i < 8; ++i) {
+        Packet packet;
+        if (!demuxer.readPacket(packet))
+            break;
+        if (packet.stream != subtitlePid)
+            continue;
+        seenSubtitle = true;
+        subtitleReadIndex = i;
+        QCOMPARE(packet.pts, qint64(1000000));
+        const QVector<BitmapSubtitleFrame> frames =
+                decoder.feed(packet.data, packet.pts);
+        QCOMPARE(frames.size(), 1);
+        QCOMPARE(frames[0].image.pixelColor(2, 2).alpha(), 255);
+        break;
+    }
+    QVERIFY(seenSubtitle);
+    QVERIFY(subtitleReadIndex <= 2);
 }
 
 QTEST_GUILESS_MAIN(TestUcodecMedia)

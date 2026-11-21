@@ -26,6 +26,7 @@ add_executable(ucodec-media-test
     ${UCODEC_MEDIA_DIR}/flvdemuxer.cpp
     ${UCODEC_MEDIA_DIR}/tsdemuxer.cpp
     ${UCODEC_MEDIA_DIR}/subtitle.cpp
+    ${UCODEC_MEDIA_DIR}/dvbsubdecoder.cpp
     ${UCODEC_MEDIA_DIR}/pgsdecoder.cpp
 )
 
