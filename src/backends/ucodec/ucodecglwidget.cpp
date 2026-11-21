@@ -668,8 +668,15 @@ void UcodecGLWidget::paintSubtitle(QPainter &painter, const media::SubtitleCue &
                 styled.setFamily(run->fontFamily);
             if (run->fontSize > 0 && scaleY > 0.0)
                 styled.setPixelSize(qMax(8, qRound(double(run->fontSize) * scaleY)));
+            if (run->spacing != 0.0 && scaleX > 0.0) {
+                styled.setLetterSpacing(QFont::AbsoluteSpacing,
+                                        run->spacing * scaleX);
+            }
         }
         return styled;
+    };
+    auto runScaleX = [](const media::SubtitleStyleRun *run) {
+        return run && run->scaleX != 0.0 ? run->scaleX / 100.0 : 1.0;
     };
     auto rangeWidth = [&](int start, int end) {
         if (start >= end)
@@ -684,8 +691,9 @@ void UcodecGLWidget::paintSubtitle(QPainter &painter, const media::SubtitleCue &
                 continue;
             if (from > cursor)
                 total += baseMetrics.horizontalAdvance(text.mid(cursor, from - cursor));
-            total += QFontMetrics(styledFont(&run))
-                             .horizontalAdvance(text.mid(from, to - from));
+            total += qRound(QFontMetrics(styledFont(&run))
+                                    .horizontalAdvance(text.mid(from, to - from)) *
+                            runScaleX(&run));
             cursor = to;
         }
         if (cursor < end)
@@ -782,8 +790,9 @@ void UcodecGLWidget::paintSubtitle(QPainter &painter, const media::SubtitleCue &
             if (to <= from)
                 continue;
             const QFontMetrics fm(styledFont(&run));
-            metrics.ascent = qMax(metrics.ascent, fm.ascent());
-            metrics.height = qMax(metrics.height, fm.lineSpacing());
+            const double sy = run.scaleY != 0.0 ? qAbs(run.scaleY / 100.0) : 1.0;
+            metrics.ascent = qMax(metrics.ascent, qRound(fm.ascent() * sy));
+            metrics.height = qMax(metrics.height, qRound(fm.lineSpacing() * sy));
         }
         lineMetrics.append(metrics);
         totalHeight += metrics.height;
@@ -873,13 +882,28 @@ void UcodecGLWidget::paintSubtitle(QPainter &painter, const media::SubtitleCue &
                 shadowY = 0.0;
 
             const QString part = text.mid(from, to - from);
+            const double glyphScaleX = runScaleX(run);
+            const double glyphScaleY = run && run->scaleY != 0.0
+                    ? run->scaleY / 100.0 : 1.0;
+            const double rotation = run ? run->rotation : 0.0;
+            QTransform glyphTransform;
+            if (glyphScaleX != 1.0 || glyphScaleY != 1.0 || rotation != 0.0) {
+                glyphTransform.translate(x, y);
+                glyphTransform.rotate(rotation);
+                glyphTransform.scale(glyphScaleX, glyphScaleY);
+                glyphTransform.translate(-x, -y);
+            }
             QPainterPath path;
             path.addText(QPointF(x, y), drawFont, part);
+            if (!glyphTransform.isIdentity())
+                path = glyphTransform.map(path);
             if (shadowX > 0.0 || shadowY > 0.0) {
                 QPainterPath shadowPath;
                 shadowPath.addText(QPointF(x + shadowX * scaleX,
                                            y + shadowY * scaleY),
                                    drawFont, part);
+                if (!glyphTransform.isIdentity())
+                    shadowPath = glyphTransform.map(shadowPath);
                 painter.fillPath(shadowPath, QColor(0, 0, 0, 160));
             }
             if (border < 0.0 || border > 0.0) {
@@ -906,7 +930,7 @@ void UcodecGLWidget::paintSubtitle(QPainter &painter, const media::SubtitleCue &
             } else {
                 painter.fillPath(path, QBrush(color));
             }
-            x += QFontMetrics(drawFont).horizontalAdvance(part);
+            x += qRound(QFontMetrics(drawFont).horizontalAdvance(part) * glyphScaleX);
         };
         // Karaoke syllables can be shorter than style runs, so split each
         // styled range at syllable boundaries.

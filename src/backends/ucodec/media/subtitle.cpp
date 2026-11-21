@@ -78,6 +78,10 @@ struct AssStyleInfo {
     double shadowX = 0.0;
     double shadowY = 0.0;
     int alpha = 255;
+    double scaleX = 100.0;
+    double scaleY = 100.0;
+    double rotation = 0.0;
+    double spacing = 0.0;
     int alignment = 2;
     int marginL = 0;
     int marginR = 0;
@@ -157,7 +161,9 @@ QString stripAssTags(const QString &text, int *alignment,
                (!s.hasColor || run.color == s.color) &&
                run.fontSize == s.fontSize && run.fontFamily == s.fontFamily &&
                run.borderWidth == s.borderWidth && run.shadowX == s.shadowX &&
-               run.shadowY == s.shadowY && run.alpha == s.alpha;
+               run.shadowY == s.shadowY && run.alpha == s.alpha &&
+               run.scaleX == s.scaleX && run.scaleY == s.scaleY &&
+               run.rotation == s.rotation && run.spacing == s.spacing;
     };
 
     QString result;
@@ -180,6 +186,10 @@ QString stripAssTags(const QString &text, int *alignment,
                 run.shadowX = style.shadowX;
                 run.shadowY = style.shadowY;
                 run.alpha = style.alpha;
+                run.scaleX = style.scaleX;
+                run.scaleY = style.scaleY;
+                run.rotation = style.rotation;
+                run.spacing = style.spacing;
                 runs->append(run);
             }
             runs->last().length = result.size() + 1 - runs->last().start;
@@ -334,6 +344,29 @@ QString stripAssTags(const QString &text, int *alignment,
                                               : value;
                 }
                 fs = lowerTag.indexOf(QLatin1String("\\fs"), fs + 3);
+            }
+
+            // \fscx/\fscy scale glyphs, \frz rotates around the anchor and
+            // \fsp adds letter spacing. \fr is accepted as a \frz alias;
+            // \frx/\fry are 3D rotations and are ignored.
+            auto parseTransform = [&](const QLatin1String &name, double *value,
+                                      double minimum, double maximum) -> bool {
+                const int at = lowerTag.lastIndexOf(name);
+                if (at < 0)
+                    return false;
+                double parsed = 0.0;
+                if (!parseAssNumber(tag, at + name.size(), &parsed))
+                    return false;
+                *value = qBound(minimum, parsed, maximum);
+                return true;
+            };
+            parseTransform(QLatin1String("\\fscx"), &style.scaleX, -1000.0, 1000.0);
+            parseTransform(QLatin1String("\\fscy"), &style.scaleY, -1000.0, 1000.0);
+            parseTransform(QLatin1String("\\fsp"), &style.spacing, -1000.0, 1000.0);
+            if (!parseTransform(QLatin1String("\\frz"), &style.rotation,
+                                -3600.0, 3600.0)) {
+                parseTransform(QLatin1String("\\fr"), &style.rotation,
+                               -3600.0, 3600.0);
             }
 
             // \fnName switches the font family; an empty \fn restores the
@@ -792,6 +825,14 @@ void parseAssHeader(const QString &text, AssContext *ctx)
                     style.shadowX = qMax(0.0, number);
                     style.shadowY = style.shadowX;
                 }
+                if (parseAssNumber(value("scalex"), 0, &number))
+                    style.scaleX = qBound(-1000.0, number, 1000.0);
+                if (parseAssNumber(value("scaley"), 0, &number))
+                    style.scaleY = qBound(-1000.0, number, 1000.0);
+                if (parseAssNumber(value("spacing"), 0, &number))
+                    style.spacing = qBound(-1000.0, number, 1000.0);
+                if (parseAssNumber(value("angle"), 0, &number))
+                    style.rotation = qBound(-3600.0, number, 3600.0);
                 quint32 rgb = 0;
                 if (parseAssColor(value("primarycolour"), &rgb)) {
                     style.hasColor = true;

@@ -25,6 +25,10 @@ struct SubtitleStyleRun {
     double shadowX = -1.0;     // script pixels; <0 = layout default
     double shadowY = -1.0;
     int alpha = 255;           // painter alpha (255 = opaque)
+    double scaleX = 100.0;     // ASS \fscx, percent
+    double scaleY = 100.0;     // ASS \fscy, percent
+    double rotation = 0.0;     // ASS \frz, degrees clockwise
+    double spacing = 0.0;      // ASS \fsp, script pixels
 
     bool operator==(const SubtitleStyleRun &other) const
     {
@@ -33,7 +37,9 @@ struct SubtitleStyleRun {
                hasColor == other.hasColor && color == other.color &&
                fontSize == other.fontSize && fontFamily == other.fontFamily &&
                borderWidth == other.borderWidth && shadowX == other.shadowX &&
-               shadowY == other.shadowY && alpha == other.alpha;
+               shadowY == other.shadowY && alpha == other.alpha &&
+               scaleX == other.scaleX && scaleY == other.scaleY &&
+               rotation == other.rotation && spacing == other.spacing;
     }
 };
 

@@ -1315,7 +1315,7 @@ void TestUcodecMedia::subtitleStyles()
             "ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, "
             "Alignment, MarginL, MarginR, MarginV, Encoding\n"
             "Style: Default,Arial,48,&H00FFFFFF,&H000000FF,&H00000000,"
-            "&H00000000,0,0,0,0,100,100,0,0,1,5,3,2,10,20,30,1\n"
+            "&H00000000,0,0,0,0,120,90,2,15,1,5,3,2,10,20,30,1\n"
             "[Events]\n"
             "Format: Layer, Start, End, Style, Name, MarginL, MarginR, "
             "MarginV, Effect, Text\n"
@@ -1329,11 +1329,13 @@ void TestUcodecMedia::subtitleStyles()
             "Dialogue: 0,0:00:40.00,0:00:50.00,Default,,0,0,0,,"
             "{\\xshad5\\yshad2}Offsets\n"
             "Dialogue: 0,0:00:50.00,0:01:00.00,Default,,0,0,0,,"
-            "a{\\bord9}b\n";
+            "a{\\bord9}b\n"
+            "Dialogue: 0,0:01:00.00,0:01:10.00,Default,,0,0,0,,"
+            "{\\fscx150\\fscy80\\frz-45\\fsp6}Transformed\n";
 
     QVector<SubtitleCue> cues;
     QVERIFY(SubtitleParser::parseAss(ass, &cues));
-    QCOMPARE(cues.size(), 6);
+    QCOMPARE(cues.size(), 7);
 
     // Style fields become cue defaults and base runs.
     QCOMPARE(cues[0].layout.fontFamily, QStringLiteral("Arial"));
@@ -1366,6 +1368,16 @@ void TestUcodecMedia::subtitleStyles()
     QCOMPARE(cues[5].runs.size(), 2);
     QCOMPARE(cues[5].runs.at(0).borderWidth, 5.0);
     QCOMPARE(cues[5].runs.at(1).borderWidth, 9.0);
+
+    // Scale, spacing and angle come from the style and inline overrides.
+    QCOMPARE(cues[0].runs.first().scaleX, 120.0);
+    QCOMPARE(cues[0].runs.first().scaleY, 90.0);
+    QCOMPARE(cues[0].runs.first().spacing, 2.0);
+    QCOMPARE(cues[0].runs.first().rotation, 15.0);
+    QCOMPARE(cues[6].runs.first().scaleX, 150.0);
+    QCOMPARE(cues[6].runs.first().scaleY, 80.0);
+    QCOMPARE(cues[6].runs.first().rotation, -45.0);
+    QCOMPARE(cues[6].runs.first().spacing, 6.0);
 }
 
 void TestUcodecMedia::subtitleKaraoke()
