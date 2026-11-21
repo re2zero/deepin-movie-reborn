@@ -495,6 +495,7 @@ private slots:
     void subtitleOverlaps();
     void subtitleDrawings();
     void subtitleStyles();
+    void subtitleKaraoke();
     void pgsDecoder();
     void supTrack();
     void dvbSubDecoder();
@@ -1352,6 +1353,58 @@ void TestUcodecMedia::subtitleStyles()
     QCOMPARE(cues[5].runs.size(), 2);
     QCOMPARE(cues[5].runs.at(0).borderWidth, 5.0);
     QCOMPARE(cues[5].runs.at(1).borderWidth, 9.0);
+}
+
+void TestUcodecMedia::subtitleKaraoke()
+{
+    const QString ass =
+            "[Script Info]\n"
+            "PlayResX: 640\n"
+            "PlayResY: 360\n"
+            "[V4+ Styles]\n"
+            "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, "
+            "OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, "
+            "ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, "
+            "Alignment, MarginL, MarginR, MarginV, Encoding\n"
+            "Style: Default,Arial,40,&H00FFFFFF,&H0000FFFF,&H00000000,"
+            "&H00000000,0,0,0,0,100,100,0,0,1,2,1,2,10,10,10,1\n"
+            "[Events]\n"
+            "Format: Layer, Start, End, Style, Name, MarginL, MarginR, "
+            "MarginV, Effect, Text\n"
+            "Dialogue: 0,0:00:00.00,0:00:05.00,Default,,0,0,0,,"
+            "{\\k30}He{\\kf40}llo{\\ko30}!\n";
+
+    QVector<SubtitleCue> cues;
+    QVERIFY(SubtitleParser::parseAss(ass, &cues));
+    QCOMPARE(cues.size(), 1);
+    const SubtitleCue &cue = cues.first();
+    QCOMPARE(cue.text, QStringLiteral("Hello!"));
+
+    QVERIFY(cue.hasSecondaryColor);
+    QCOMPARE(cue.secondaryColor, quint32(0xFFFF00));
+    QCOMPARE(cue.runs.first().color, quint32(0xFFFFFF));
+
+    QCOMPARE(cue.karaoke.size(), 3);
+    QCOMPARE(cue.karaoke.at(0).start, 0);
+    QCOMPARE(cue.karaoke.at(0).length, 2);
+    QCOMPARE(cue.karaoke.at(0).startMs, 0);
+    QCOMPARE(cue.karaoke.at(0).durationMs, 300);
+    QVERIFY(!cue.karaoke.at(0).fill);
+    QVERIFY(!cue.karaoke.at(0).outline);
+
+    QCOMPARE(cue.karaoke.at(1).start, 2);
+    QCOMPARE(cue.karaoke.at(1).length, 3);
+    QCOMPARE(cue.karaoke.at(1).startMs, 300);
+    QCOMPARE(cue.karaoke.at(1).durationMs, 400);
+    QVERIFY(cue.karaoke.at(1).fill);
+
+    QCOMPARE(cue.karaoke.at(2).start, 5);
+    QCOMPARE(cue.karaoke.at(2).length, 1);
+    QCOMPARE(cue.karaoke.at(2).startMs, 700);
+    QCOMPARE(cue.karaoke.at(2).durationMs, 300);
+    QVERIFY(cue.karaoke.at(2).outline);
+
+    QCOMPARE(cue.layoutAt(1000000).elapsedMs, qint64(1000));
 }
 
 void TestUcodecMedia::pgsDecoder()

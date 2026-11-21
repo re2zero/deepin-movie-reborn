@@ -70,6 +70,8 @@ struct AssStyleInfo {
     bool italic = false;
     bool hasColor = false;
     quint32 color = 0;
+    bool hasSecondaryColor = false;
+    quint32 secondaryColor = 0;
     int fontSize = 0;
     QString fontFamily;
     double borderWidth = -1.0;
@@ -139,11 +141,15 @@ QString stripAssTags(const QString &text, int *alignment,
                      QVector<SubtitleStyleRun> *runs = nullptr,
                      const AssStyleInfo *baseStyle = nullptr,
                      SubtitleLayout *layout = nullptr,
-                     SubtitleDrawing *drawing = nullptr)
+                     SubtitleDrawing *drawing = nullptr,
+                     QVector<SubtitleKaraoke> *karaoke = nullptr)
 {
     AssStyleInfo style;
     if (baseStyle)
         style = *baseStyle;
+
+    int activeKaraoke = -1;
+    int karaokeTimeMs = 0;
 
     auto sameStyle = [](const SubtitleStyleRun &run, const AssStyleInfo &s) {
         return run.bold == s.bold && run.italic == s.italic &&
@@ -178,6 +184,8 @@ QString stripAssTags(const QString &text, int *alignment,
             }
             runs->last().length = result.size() + 1 - runs->last().start;
         }
+        if (karaoke && activeKaraoke >= 0 && activeKaraoke < karaoke->size())
+            (*karaoke)[activeKaraoke].length++;
         result.append(c);
     };
 
@@ -263,6 +271,42 @@ QString stripAssTags(const QString &text, int *alignment,
             };
             if (!parseColor(QLatin1String("\\1c")))
                 parseColor(QLatin1String("\\c"));
+
+            // Karaoke: \k switches the syllable colour when it starts, \kf
+            // fills it progressively and \ko highlights its outline. Duration
+            // is in centiseconds and accumulates across the line.
+            if (karaoke) {
+                int kpos = lowerTag.indexOf(QLatin1String("\\k"));
+                while (kpos >= 0) {
+                    int q = kpos + 2;
+                    SubtitleKaraoke syllable;
+                    syllable.start = result.size();
+                    syllable.startMs = karaokeTimeMs;
+                    if (q < tag.size() && (tag.at(q) == QLatin1Char('f') ||
+                                           tag.at(q) == QLatin1Char('F'))) {
+                        syllable.fill = true;
+                        ++q;
+                    } else if (q < tag.size() && (tag.at(q) == QLatin1Char('o') ||
+                                                  tag.at(q) == QLatin1Char('O'))) {
+                        syllable.outline = true;
+                        ++q;
+                    }
+                    int centiseconds = 0;
+                    int digits = 0;
+                    while (q < tag.size() && tag.at(q).isDigit()) {
+                        centiseconds = centiseconds * 10 + tag.at(q).digitValue();
+                        ++q;
+                        ++digits;
+                    }
+                    if (digits > 0) {
+                        syllable.durationMs = centiseconds * 10;
+                        karaoke->append(syllable);
+                        karaokeTimeMs += syllable.durationMs;
+                        activeKaraoke = karaoke->size() - 1;
+                    }
+                    kpos = lowerTag.indexOf(QLatin1String("\\k"), kpos + 2);
+                }
+            }
 
             // \fsN changes the font size in script pixels; \fs+N and \fs-N
             // are relative to the current style size.
@@ -735,6 +779,10 @@ void parseAssHeader(const QString &text, AssContext *ctx)
                     style.hasColor = true;
                     style.color = rgb;
                 }
+                if (parseAssColor(value("secondarycolour"), &rgb)) {
+                    style.hasSecondaryColor = true;
+                    style.secondaryColor = rgb;
+                }
                 const int alignment = value("alignment").toInt();
                 if (alignment >= 1 && alignment <= 9)
                     style.alignment = alignment;
@@ -823,9 +871,12 @@ bool parseAssDialogueLine(const QString &body, const AssDialogueFormat &fmt,
     cue->layout.marginL = margin(fmt.marginL, style.marginL);
     cue->layout.marginR = margin(fmt.marginR, style.marginR);
     cue->layout.marginV = margin(fmt.marginV, style.marginV);
+    cue->hasSecondaryColor = style.hasSecondaryColor;
+    cue->secondaryColor = style.secondaryColor;
 
     cue->text = stripAssTags(decodeEntities(fields.at(fmt.text)), &cue->alignment,
-                             &cue->runs, &style, &cue->layout, &cue->drawing);
+                             &cue->runs, &style, &cue->layout, &cue->drawing,
+                             &cue->karaoke);
     cue->drawing.commands = cue->drawing.commands.trimmed();
     return true;
 }
@@ -1207,7 +1258,8 @@ SubtitleCue SubtitleParser::makePacketCue(const QByteArray &payload, const QStri
         fields.marginV = 6;
         fields.text = 8;
         if (!parseAssDialogueLine(text, fields, ctx, &cue))
-            cue.text = stripAssTags(decodeEntities(text), &cue.alignment, &cue.runs);
+            cue.text = stripAssTags(decodeEntities(text), &cue.alignment, &cue.runs,
+                                    nullptr, nullptr, nullptr, &cue.karaoke);
     } else {
         cue.text = normalizeText(text);
     }
@@ -1255,6 +1307,7 @@ SubtitleLayout SubtitleCue::layoutAt(qint64 positionUs) const
 {
     SubtitleLayout result = layout;
     result.opacity = opacityAt(positionUs);
+    result.elapsedMs = qMax<qint64>(0, positionUs - startUs) / 1000;
     if (!result.move.enabled)
         return result;
 

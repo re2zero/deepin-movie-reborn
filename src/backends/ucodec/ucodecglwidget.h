@@ -55,11 +55,9 @@ public:
     void setSubtitleStyle(const QString &fontFamily, int pixelSize, const QColor &color);
 
     // Shared by the on-screen renderer and screenshot export.
-    static void paintSubtitle(QPainter &painter, const QString &text,
-                              const QVector<media::SubtitleStyleRun> &runs,
+    static void paintSubtitle(QPainter &painter, const media::SubtitleCue &cue,
                               const QSize &canvas, const QFont &font,
-                              int alignment, const QColor &defaultColor,
-                              const media::SubtitleLayout &layout = {});
+                              const QColor &defaultColor);
     // Paints a cue's vector drawing (if any) and its text.
     static void paintCue(QPainter &painter, const media::SubtitleCue &cue,
                          const QSize &canvas, const QFont &font,

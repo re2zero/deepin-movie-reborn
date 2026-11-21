@@ -600,12 +600,14 @@ void paintDrawing(QPainter &painter, const media::SubtitleDrawing &drawing,
 
 } // namespace
 
-void UcodecGLWidget::paintSubtitle(QPainter &painter, const QString &text,
-                                   const QVector<media::SubtitleStyleRun> &runs,
+void UcodecGLWidget::paintSubtitle(QPainter &painter, const media::SubtitleCue &cue,
                                    const QSize &canvas, const QFont &font,
-                                   int alignment, const QColor &defaultColor,
-                                   const media::SubtitleLayout &layout)
+                                   const QColor &defaultColor)
 {
+    const QString &text = cue.text;
+    const QVector<media::SubtitleStyleRun> &runs = cue.runs;
+    const media::SubtitleLayout &layout = cue.layout;
+    const int alignment = cue.alignment;
     if (text.isEmpty() || !canvas.isValid() || layout.opacity <= 0)
         return;
 
@@ -618,6 +620,19 @@ void UcodecGLWidget::paintSubtitle(QPainter &painter, const QString &text,
             ? double(canvas.height()) / double(layout.playResY) : 0.0;
 
     applySubtitleClip(painter, canvas, layout, scaleX, scaleY);
+
+    QColor secondaryColor = cue.hasSecondaryColor
+            ? QColor::fromRgb(QRgb(cue.secondaryColor | 0xFF000000u))
+            : defaultColor;
+    auto karaokeAt = [&](int position) -> const media::SubtitleKaraoke * {
+        for (const media::SubtitleKaraoke &syllable : cue.karaoke) {
+            if (position >= syllable.start &&
+                position < syllable.start + syllable.length) {
+                return &syllable;
+            }
+        }
+        return nullptr;
+    };
 
     QFont baseFont = font;
     if (!layout.fontFamily.isEmpty())
@@ -807,7 +822,8 @@ void UcodecGLWidget::paintSubtitle(QPainter &painter, const QString &text,
         }
 
         int cursor = line.start;
-        auto drawRange = [&](int from, int to, const media::SubtitleStyleRun *run) {
+        auto drawRange = [&](int from, int to, const media::SubtitleStyleRun *run,
+                             const media::SubtitleKaraoke *syllable) {
             if (to <= from)
                 return;
             const QFont drawFont = styledFont(run);
@@ -816,6 +832,19 @@ void UcodecGLWidget::paintSubtitle(QPainter &painter, const QString &text,
                     ? QColor::fromRgb(QRgb(run->color | 0xFF000000u))
                     : defaultColor;
             color.setAlpha(textAlpha);
+            double fill = -1.0;
+            if (syllable) {
+                const qint64 elapsed = layout.elapsedMs;
+                if (elapsed < syllable->startMs) {
+                    // Unsung syllable: secondary colour.
+                    color = secondaryColor;
+                    color.setAlpha(textAlpha);
+                } else if (syllable->fill && syllable->durationMs > 0 &&
+                           elapsed < qint64(syllable->startMs) + syllable->durationMs) {
+                    fill = double(elapsed - syllable->startMs) /
+                           double(syllable->durationMs);
+                }
+            }
             const double border = run && run->borderWidth >= 0
                     ? run->borderWidth : layout.borderWidth;
             double shadowX = run && run->shadowX >= 0 ? run->shadowX : layout.shadowX;
@@ -843,8 +872,46 @@ void UcodecGLWidget::paintSubtitle(QPainter &painter, const QString &text,
                 if (pen.widthF() > 0.0)
                     painter.strokePath(path, pen);
             }
-            painter.fillPath(path, QBrush(color));
+            if (fill >= 0.0 && fill < 1.0) {
+                // \kf: keep the unsung part in the secondary colour and fill
+                // the sung fraction with the primary colour.
+                QColor unsung = secondaryColor;
+                unsung.setAlpha(textAlpha);
+                painter.fillPath(path, QBrush(unsung));
+                const QRectF bounds = path.boundingRect();
+                painter.save();
+                painter.setClipRect(QRectF(bounds.left(), bounds.top(),
+                                           bounds.width() * fill, bounds.height()),
+                                    Qt::IntersectClip);
+                painter.fillPath(path, QBrush(color));
+                painter.restore();
+            } else {
+                painter.fillPath(path, QBrush(color));
+            }
             x += QFontMetrics(drawFont).horizontalAdvance(part);
+        };
+        // Karaoke syllables can be shorter than style runs, so split each
+        // styled range at syllable boundaries.
+        auto drawSegments = [&](int from, int to, const media::SubtitleStyleRun *run) {
+            int position = from;
+            while (position < to) {
+                const media::SubtitleKaraoke *syllable = karaokeAt(position);
+                int end = to;
+                if (syllable) {
+                    end = qMin(to, syllable->start + syllable->length);
+                } else {
+                    for (const media::SubtitleKaraoke &candidate : cue.karaoke) {
+                        if (candidate.start > position) {
+                            end = qMin(end, candidate.start);
+                            break;
+                        }
+                    }
+                }
+                if (end <= position)
+                    end = position + 1;
+                drawRange(position, end, run, syllable);
+                position = end;
+            }
         };
 
         for (const media::SubtitleStyleRun &run : runs) {
@@ -854,12 +921,12 @@ void UcodecGLWidget::paintSubtitle(QPainter &painter, const QString &text,
             if (to <= from)
                 continue;
             if (from > cursor)
-                drawRange(cursor, from, nullptr);
-            drawRange(from, to, &run);
+                drawSegments(cursor, from, nullptr);
+            drawSegments(from, to, &run);
             cursor = to;
         }
         if (cursor < line.end)
-            drawRange(cursor, line.end, nullptr);
+            drawSegments(cursor, line.end, nullptr);
     }
     painter.restore();
 }
@@ -872,8 +939,7 @@ void UcodecGLWidget::paintCue(QPainter &painter, const media::SubtitleCue &cue,
         paintDrawing(painter, cue.drawing, canvas, cue.alignment,
                      defaultColor, cue.layout);
     if (!cue.text.isEmpty())
-        paintSubtitle(painter, cue.text, cue.runs, canvas, font, cue.alignment,
-                      defaultColor, cue.layout);
+        paintSubtitle(painter, cue, canvas, font, defaultColor);
 }
 
 void UcodecGLWidget::paintGL()

@@ -97,6 +97,24 @@ struct SubtitleClip {
     }
 };
 
+// ASS karaoke syllable (\k, \kf, \ko). start/length are character offsets in
+// SubtitleCue::text; startMs/durationMs are relative to the cue start.
+struct SubtitleKaraoke {
+    int start = 0;
+    int length = 0;
+    int startMs = 0;
+    int durationMs = 0;
+    bool fill = false;    // \kf: progressive fill
+    bool outline = false; // \ko: outline highlight (rendered as a step)
+
+    bool operator==(const SubtitleKaraoke &other) const
+    {
+        return start == other.start && length == other.length &&
+               startMs == other.startMs && durationMs == other.durationMs &&
+               fill == other.fill && outline == other.outline;
+    }
+};
+
 // Layout information carried by ASS cues. Sizes and coordinates are in script
 // pixels (PlayResX/PlayResY) and get scaled to the render canvas.
 struct SubtitleLayout {
@@ -118,6 +136,7 @@ struct SubtitleLayout {
     SubtitleMove move;
     SubtitleFade fade;
     int opacity = 255; // 0..255, filled in for the current playback position
+    qint64 elapsedMs = 0; // ms since cue start, filled in by layoutAt()
 
     bool operator==(const SubtitleLayout &other) const
     {
@@ -129,7 +148,8 @@ struct SubtitleLayout {
                shadowY == other.shadowY && alpha == other.alpha &&
                hasPosition == other.hasPosition && posX == other.posX &&
                posY == other.posY && clip == other.clip && move == other.move &&
-               fade == other.fade && opacity == other.opacity;
+               fade == other.fade && opacity == other.opacity &&
+               elapsedMs == other.elapsedMs;
     }
 };
 
@@ -160,6 +180,9 @@ struct SubtitleCue {
     int alignment = 2; // ASS numpad alignment (2 = bottom center)
     SubtitleLayout layout;
     QVector<SubtitleStyleRun> runs;
+    QVector<SubtitleKaraoke> karaoke;
+    bool hasSecondaryColor = false;
+    quint32 secondaryColor = 0; // 0xRRGGBB
     SubtitleDrawing drawing;
 
     // Painter opacity (0..255) at an absolute playback position.
@@ -172,7 +195,10 @@ struct SubtitleCue {
         return startUs == other.startUs && endUs == other.endUs &&
                layer == other.layer && text == other.text &&
                alignment == other.alignment && layout == other.layout &&
-               runs == other.runs && drawing == other.drawing;
+               runs == other.runs && karaoke == other.karaoke &&
+               hasSecondaryColor == other.hasSecondaryColor &&
+               secondaryColor == other.secondaryColor &&
+               drawing == other.drawing;
     }
 };
 
