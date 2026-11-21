@@ -410,6 +410,20 @@ void UcodecGLWidget::paintSubtitle(QPainter &painter, const QString &text,
     const double scaleY = layout.playResY > 0
             ? double(canvas.height()) / double(layout.playResY) : 0.0;
 
+    if (layout.clip.enabled && scaleX > 0.0 && scaleY > 0.0) {
+        const QRectF clipRect(layout.clip.x1 * scaleX,
+                              layout.clip.y1 * scaleY,
+                              (layout.clip.x2 - layout.clip.x1) * scaleX,
+                              (layout.clip.y2 - layout.clip.y1) * scaleY);
+        if (layout.clip.inverse) {
+            QRegion region(0, 0, canvas.width(), canvas.height());
+            region = region.subtracted(QRegion(clipRect.toAlignedRect()));
+            painter.setClipRegion(region, Qt::IntersectClip);
+        } else {
+            painter.setClipRect(clipRect, Qt::IntersectClip);
+        }
+    }
+
     QFont baseFont = font;
     if (layout.fontSize > 0 && scaleY > 0.0)
         baseFont.setPixelSize(qMax(8, qRound(double(layout.fontSize) * scaleY)));

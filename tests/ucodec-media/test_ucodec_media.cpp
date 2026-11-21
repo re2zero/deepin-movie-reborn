@@ -130,6 +130,7 @@ private slots:
     void assLayout();
     void subtitleFades();
     void subtitleMoves();
+    void subtitleClips();
 };
 
 void TestUcodecMedia::mixerBypassKeepsFrameCount()
@@ -760,6 +761,54 @@ void TestUcodecMedia::subtitleMoves()
 
     // The cue's own layout is not modified by evaluation.
     QVERIFY(!cues[0].layout.hasPosition);
+}
+
+void TestUcodecMedia::subtitleClips()
+{
+    const QString ass =
+            "[Script Info]\n"
+            "PlayResX: 1280\n"
+            "PlayResY: 720\n"
+            "[Events]\n"
+            "Format: Layer, Start, End, Style, Name, MarginL, MarginR, "
+            "MarginV, Effect, Text\n"
+            "Dialogue: 0,0:00:00.00,0:00:10.00,Default,,0,0,0,,"
+            "{\\clip(100,200,300,400)}Rect\n"
+            "Dialogue: 0,0:00:10.00,0:00:20.00,Default,,0,0,0,,"
+            "{\\iCLIP(300,400,100,200)}Inverse\n"
+            "Dialogue: 0,0:00:20.00,0:00:30.00,Default,,0,0,0,,"
+            "{\\clip(m 0 0 l 100 0 100 100)}Vector\n"
+            "Dialogue: 0,0:00:30.00,0:00:40.00,Default,,0,0,0,,"
+            "{\\clip(0,0,640,360)\\move(0,0,100,100,0,1000)}Combo\n";
+
+    QVector<SubtitleCue> cues;
+    QVERIFY(SubtitleParser::parseAss(ass, &cues));
+    QCOMPARE(cues.size(), 4);
+
+    QVERIFY(cues[0].layout.clip.enabled);
+    QVERIFY(!cues[0].layout.clip.inverse);
+    QCOMPARE(cues[0].layout.clip.x1, 100.0);
+    QCOMPARE(cues[0].layout.clip.y1, 200.0);
+    QCOMPARE(cues[0].layout.clip.x2, 300.0);
+    QCOMPARE(cues[0].layout.clip.y2, 400.0);
+
+    // \iclip is case insensitive and coordinates are normalized.
+    QVERIFY(cues[1].layout.clip.enabled);
+    QVERIFY(cues[1].layout.clip.inverse);
+    QCOMPARE(cues[1].layout.clip.x1, 100.0);
+    QCOMPARE(cues[1].layout.clip.y1, 200.0);
+    QCOMPARE(cues[1].layout.clip.x2, 300.0);
+    QCOMPARE(cues[1].layout.clip.y2, 400.0);
+
+    // Vector clip paths are ignored instead of misparsed as rectangles.
+    QVERIFY(!cues[2].layout.clip.enabled);
+
+    // Clipping survives layout evaluation together with movement.
+    const SubtitleLayout layout = cues[3].layoutAt(30500000);
+    QVERIFY(layout.clip.enabled);
+    QCOMPARE(layout.clip.x2, 640.0);
+    QCOMPARE(layout.posX, 50.0);
+    QCOMPARE(layout.posY, 50.0);
 }
 
 QTEST_GUILESS_MAIN(TestUcodecMedia)

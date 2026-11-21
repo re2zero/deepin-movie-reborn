@@ -72,6 +72,24 @@ struct SubtitleMove {
     }
 };
 
+// ASS rectangular \clip / \iclip in script pixels. Vector clip paths are not
+// represented; they leave enabled == false.
+struct SubtitleClip {
+    bool enabled = false;
+    bool inverse = false;
+    double x1 = 0.0;
+    double y1 = 0.0;
+    double x2 = 0.0;
+    double y2 = 0.0;
+
+    bool operator==(const SubtitleClip &other) const
+    {
+        return enabled == other.enabled && inverse == other.inverse &&
+               x1 == other.x1 && y1 == other.y1 && x2 == other.x2 &&
+               y2 == other.y2;
+    }
+};
+
 // Layout information carried by ASS cues. Sizes and coordinates are in script
 // pixels (PlayResX/PlayResY) and get scaled to the render canvas.
 struct SubtitleLayout {
@@ -84,6 +102,7 @@ struct SubtitleLayout {
     bool hasPosition = false;
     double posX = 0.0;
     double posY = 0.0;
+    SubtitleClip clip;
     SubtitleMove move;
     SubtitleFade fade;
     int opacity = 255; // 0..255, filled in for the current playback position
@@ -94,8 +113,8 @@ struct SubtitleLayout {
                marginL == other.marginL && marginR == other.marginR &&
                marginV == other.marginV && fontSize == other.fontSize &&
                hasPosition == other.hasPosition && posX == other.posX &&
-               posY == other.posY && move == other.move && fade == other.fade &&
-               opacity == other.opacity;
+               posY == other.posY && clip == other.clip && move == other.move &&
+               fade == other.fade && opacity == other.opacity;
     }
 };
 

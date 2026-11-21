@@ -274,6 +274,42 @@ QString stripAssTags(const QString &text, int *alignment,
                 }
             }
 
+            // \clip(x1,y1,x2,y2) and \iclip(...) rectangular clipping.
+            // Vector clip paths (drawing commands) are not supported.
+            if (layout) {
+                int clipAt = lowerTag.indexOf(QLatin1String("\\iclip("));
+                const bool inverse = clipAt >= 0;
+                if (!inverse)
+                    clipAt = lowerTag.indexOf(QLatin1String("\\clip("));
+                if (clipAt >= 0) {
+                    const int open = tag.indexOf(QLatin1Char('('), clipAt);
+                    const int close = tag.indexOf(QLatin1Char(')'), open + 1);
+                    if (open > clipAt && close > open) {
+                        const QStringList args =
+                                tag.mid(open + 1, close - open - 1)
+                                        .split(QLatin1Char(','));
+                        if (args.size() == 4) {
+                            bool okX1 = false, okY1 = false;
+                            bool okX2 = false, okY2 = false;
+                            const double x1 = args.at(0).trimmed().toDouble(&okX1);
+                            const double y1 = args.at(1).trimmed().toDouble(&okY1);
+                            const double x2 = args.at(2).trimmed().toDouble(&okX2);
+                            const double y2 = args.at(3).trimmed().toDouble(&okY2);
+                            if (okX1 && okY1 && okX2 && okY2) {
+                                SubtitleClip clip;
+                                clip.enabled = true;
+                                clip.inverse = inverse;
+                                clip.x1 = qMin(x1, x2);
+                                clip.y1 = qMin(y1, y2);
+                                clip.x2 = qMax(x1, x2);
+                                clip.y2 = qMax(y1, y2);
+                                layout->clip = clip;
+                            }
+                        }
+                    }
+                }
+            }
+
             // \move(x1,y1,x2,y2[,t1,t2]) animates the anchor point. Without
             // times the movement spans the whole cue.
             if (layout) {
