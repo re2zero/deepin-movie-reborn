@@ -16,6 +16,7 @@
 
 #include <QCoreApplication>
 #include <QDir>
+#include <QFile>
 #include <QFileInfo>
 #include <QHBoxLayout>
 #include <QPainter>
@@ -401,6 +402,8 @@ void UcodecProxy::setSubCodepage(const QString &cp)
     // Reload external subtitles with the new encoding. Embedded packets use
     // the new encoding for cues collected from now on.
     for (ExternalSubtitle &sub : m_externalSubs) {
+        if (sub.bitmap)
+            continue;
         QVector<media::SubtitleCue> cues;
         QString format;
         if (media::SubtitleParser::loadFile(sub.path, &cues, &format, m_subCodepage)) {
@@ -466,7 +469,8 @@ void UcodecProxy::restoreExternalSubtitles()
             QStringLiteral("srt"), QStringLiteral("ass"), QStringLiteral("ssa"),
             QStringLiteral("sub"), QStringLiteral("smi"), QStringLiteral("vtt"),
             QStringLiteral("aqt"), QStringLiteral("jss"), QStringLiteral("gsub"),
-            QStringLiteral("ssf"), QStringLiteral("usf")
+            QStringLiteral("ssf"), QStringLiteral("usf"),
+            QStringLiteral("sup"), QStringLiteral("pgs")
         };
         QList<QDir> dirs;
         const QDir mediaDir = mediaInfo.absoluteDir();
@@ -518,7 +522,20 @@ bool UcodecProxy::loadSubtitle(const QFileInfo &fi)
         return false;
     QVector<media::SubtitleCue> cues;
     QString format;
-    if (!media::SubtitleParser::loadFile(fi.absoluteFilePath(), &cues, &format, m_subCodepage)) {
+    std::shared_ptr<media::SupTrack> bitmap;
+    const QString suffix = fi.suffix().toLower();
+    if (suffix == QLatin1String("sup") || suffix == QLatin1String("pgs")) {
+        // Standalone PGS bitmaps are indexed and decoded on demand instead of
+        // preloading a full canvas image per display set.
+        bitmap = std::make_shared<media::SupTrack>();
+        if (!bitmap->load(fi.absoluteFilePath()) || bitmap->displaySetCount() == 0) {
+            qCWarning(dmrUcodec) << "Failed to parse bitmap subtitle file:"
+                                 << fi.absoluteFilePath();
+            return false;
+        }
+        format = QStringLiteral("sup");
+    } else if (!media::SubtitleParser::loadFile(fi.absoluteFilePath(), &cues, &format,
+                                                m_subCodepage)) {
         qCWarning(dmrUcodec) << "Failed to parse subtitle file:" << fi.absoluteFilePath();
         return false;
     }
@@ -529,6 +546,7 @@ bool UcodecProxy::loadSubtitle(const QFileInfo &fi)
     sub.title = fi.fileName();
     sub.format = format;
     sub.cues = cues;
+    sub.bitmap = bitmap;
     m_externalSubs.append(sub);
     m_activeExternal = m_externalSubs.size() - 1;
     m_sid = sub.id;
@@ -542,7 +560,8 @@ bool UcodecProxy::loadSubtitle(const QFileInfo &fi)
 #ifndef _LIBDMR_
     MovieConfiguration::get().updateUrl(_file, ConfigKnownKey::SubId, m_sid);
 #endif
-    qCInfo(dmrUcodec) << "Loaded subtitle" << sub.path << sub.cues.size() << "cues";
+    qCInfo(dmrUcodec) << "Loaded subtitle" << sub.path
+                      << (bitmap ? bitmap->displaySetCount() : cues.size()) << "entries";
     return true;
 }
 
@@ -871,6 +890,15 @@ void UcodecProxy::updateSubtitleWidget(qint64 positionUs)
     if (!m_gl)
         return;
     const qint64 delayed = qMax<qint64>(0, positionUs + qint64(m_subDelaySecs * 1000000.0));
+
+    if (m_subVisible && m_activeExternal >= 0 &&
+        m_activeExternal < m_externalSubs.size() &&
+        m_externalSubs.at(m_activeExternal).bitmap) {
+        m_gl->setSubtitleCues({});
+        m_gl->setSubtitleImage(
+                m_externalSubs.at(m_activeExternal).bitmap->frameAt(delayed));
+        return;
+    }
 
     if (m_subVisible && m_activeExternal < 0 &&
         isBitmapSubtitleFormat(m_subInfo.subtitle.format)) {
@@ -1289,6 +1317,16 @@ QImage UcodecProxy::screenshotImage(bool withSubtitles)
         return image;
 
     const qint64 pos = currentPositionUs() + qint64(m_subDelaySecs * 1000000.0);
+    if (m_activeExternal >= 0 && m_activeExternal < m_externalSubs.size() &&
+        m_externalSubs.at(m_activeExternal).bitmap) {
+        const QImage bitmap = m_externalSubs.at(m_activeExternal).bitmap->frameAt(pos);
+        if (!bitmap.isNull()) {
+            QPainter painter(&image);
+            painter.setRenderHint(QPainter::SmoothPixmapTransform, true);
+            painter.drawImage(image.rect(), bitmap);
+        }
+        return image;
+    }
     if (m_activeExternal < 0 && isBitmapSubtitleFormat(m_subInfo.subtitle.format)) {
         const QImage bitmap = activeBitmapFrame(pos);
         if (!bitmap.isNull()) {

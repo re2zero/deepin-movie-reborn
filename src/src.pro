@@ -100,6 +100,7 @@ HEADERS += common/actions.h \
            backends/ucodec/media/pgsdecoder.h \
            backends/ucodec/media/rawvideodemuxer.h \
            backends/ucodec/media/subtitle.h \
+           backends/ucodec/media/suptrack.h \
            backends/ucodec/media/tsdemuxer.h \
            backends/ucodec/media/videoframe.h \
            vendor/dbusextended-qt/dbusextended.h \
@@ -158,6 +159,7 @@ SOURCES += main.cpp \
            backends/ucodec/media/pgsdecoder.cpp \
            backends/ucodec/media/rawvideodemuxer.cpp \
            backends/ucodec/media/subtitle.cpp \
+           backends/ucodec/media/suptrack.cpp \
            backends/ucodec/media/tsdemuxer.cpp \
            backends/ucodec/media/videoframe.cpp \
            vendor/dbusextended-qt/dbusextendedabstractinterface.cpp \

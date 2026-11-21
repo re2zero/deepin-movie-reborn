@@ -9,6 +9,7 @@
 #include "pgsdecoder.h"
 #include "rawvideodemuxer.h"
 #include "subtitle.h"
+#include "suptrack.h"
 #include "tsdemuxer.h"
 
 #include <QDir>
@@ -495,6 +496,7 @@ private slots:
     void subtitleDrawings();
     void subtitleStyles();
     void pgsDecoder();
+    void supTrack();
     void dvbSubDecoder();
     void tsDvbPesCompletes();
 };
@@ -1385,19 +1387,25 @@ void TestUcodecMedia::pgsDecoder()
     QCOMPARE(frames[0].image.pixelColor(1, 3).alpha(), 0);
 
     // The ".sup"/M2TS 13-byte headers and segments split across feeds work.
+    // Standalone .sup files carry the display set PTS in each segment header,
+    // so it overrides the demuxer timestamp passed to feed().
     QByteArray sup;
     sup += pgsSupFromSegment(pgsPcs(8, 8, 0, 0xc0, {ref}), 90000);
     sup += pgsSupFromSegment(palette, 90000);
     sup += pgsSupFromSegment(pgsObject(1, 2, 2, objectRle), 90000);
     sup += pgsSupFromSegment(pgsEnd(), 90000);
+    sup += pgsSupFromSegment(pgsPcs(8, 8, 1, 0xc0, {}), 270000);
+    sup += pgsSupFromSegment(pgsEnd(), 270000);
 
     PgsDecoder supDecoder;
     QVERIFY(supDecoder.feed(sup.left(5), 2000000).isEmpty());
     QVERIFY(supDecoder.feed(sup.mid(5, 10), 2000000).isEmpty());
     frames = supDecoder.feed(sup.mid(15), 2000000);
-    QCOMPARE(frames.size(), 1);
-    QCOMPARE(frames[0].ptsUs, qint64(2000000));
+    QCOMPARE(frames.size(), 2);
+    QCOMPARE(frames[0].ptsUs, qint64(1000000));
     QCOMPARE(frames[0].image.pixelColor(2, 3).alpha(), 255);
+    QCOMPARE(frames[1].ptsUs, qint64(3000000));
+    QVERIFY(frames[1].image.isNull());
 
     // A composition with no objects clears the display.
     PgsDecoder blankDecoder;
@@ -1446,6 +1454,58 @@ void TestUcodecMedia::pgsDecoder()
     const QColor black = frames[0].image.pixelColor(2, 3);
     QCOMPARE(black.alpha(), 255);
     QVERIFY(black.red() < 16 && black.green() < 16 && black.blue() < 16);
+}
+
+void TestUcodecMedia::supTrack()
+{
+    const QByteArray palette = pgsPalette(0, {{1, 235, 128, 128, 255}});
+    const QByteArray objectRle("\x01\x01\x00\x00\x01\x01\x00\x00", 8);
+    TestPgsObject ref;
+    ref.id = 1;
+    ref.x = 2;
+    ref.y = 3;
+
+    QByteArray sup;
+    sup += pgsSupFromSegment(pgsPcs(8, 8, 0, 0xc0, {ref}), 90000);
+    sup += pgsSupFromSegment(palette, 90000);
+    sup += pgsSupFromSegment(pgsObject(1, 2, 2, objectRle), 90000);
+    sup += pgsSupFromSegment(pgsEnd(), 90000);
+    // Palette update at 2s: normal composition state reuses the cached object.
+    sup += pgsSupFromSegment(pgsPcs(8, 8, 1, 0, {ref}), 180000);
+    sup += pgsSupFromSegment(pgsPalette(1, {{1, 16, 128, 128, 255}}), 180000);
+    sup += pgsSupFromSegment(pgsEnd(), 180000);
+    // Clear screen at 3s.
+    sup += pgsSupFromSegment(pgsPcs(8, 8, 1, 0xc0, {}), 270000);
+    sup += pgsSupFromSegment(pgsEnd(), 270000);
+
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString path = dir.filePath("sample.sup");
+    QFile file(path);
+    QVERIFY(file.open(QIODevice::WriteOnly));
+    QCOMPARE(file.write(sup), qint64(sup.size()));
+    file.close();
+
+    SupTrack track;
+    QVERIFY(track.load(path));
+    QCOMPARE(track.displaySetCount(), 3);
+    QVERIFY(track.frameAt(500000).isNull());
+
+    QImage image = track.frameAt(1500000);
+    QCOMPARE(image.size(), QSize(8, 8));
+    QCOMPARE(image.pixelColor(2, 3).alpha(), 255);
+    QVERIFY(image.pixelColor(2, 3).red() > 240);
+
+    image = track.frameAt(2500000);
+    const QColor black = image.pixelColor(2, 3);
+    QCOMPARE(black.alpha(), 255);
+    QVERIFY(black.red() < 16 && black.green() < 16 && black.blue() < 16);
+
+    QVERIFY(track.frameAt(3500000).isNull());
+    // Backward seek replays from the last epoch start.
+    image = track.frameAt(1500000);
+    QCOMPARE(image.pixelColor(2, 3).alpha(), 255);
+    QVERIFY(image.pixelColor(2, 3).red() > 240);
 }
 
 void TestUcodecMedia::dvbSubDecoder()

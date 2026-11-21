@@ -25,6 +25,14 @@ inline int readBe16(const QByteArray &data, int pos)
     return (quint8(data.at(pos)) << 8) | quint8(data.at(pos + 1));
 }
 
+inline quint32 readBe32(const QByteArray &data, int pos)
+{
+    return (quint32(quint8(data.at(pos))) << 24) |
+           (quint32(quint8(data.at(pos + 1))) << 16) |
+           (quint32(quint8(data.at(pos + 2))) << 8) |
+           quint32(quint8(data.at(pos + 3)));
+}
+
 inline bool isSegmentType(int type)
 {
     return type == kPaletteSegment || type == kObjectSegment ||
@@ -111,6 +119,7 @@ void PgsDecoder::parseBuffered(QVector<BitmapSubtitleFrame> *frames)
         int type = 0;
         int length = 0;
         int header = 0;
+        qint64 segmentPtsUs = -1;
         if (m_format == SupFormat) {
             if (m_buffer.size() < 13) {
                 // Seek may land mid-segment; drop until the next "PG" magic.
@@ -128,6 +137,11 @@ void PgsDecoder::parseBuffered(QVector<BitmapSubtitleFrame> *frames)
             type = quint8(m_buffer.at(10));
             length = readBe16(m_buffer, 11);
             header = 13;
+            // The ".sup"/M2TS header carries the display set PTS in 90 kHz
+            // units; it is authoritative for standalone .sup playback.
+            const quint32 pts90k = readBe32(m_buffer, 2);
+            if (pts90k != 0xffffffffu)
+                segmentPtsUs = qint64(pts90k) * 100 / 9;
         } else {
             if (m_buffer.size() < 3)
                 return;
@@ -144,11 +158,12 @@ void PgsDecoder::parseBuffered(QVector<BitmapSubtitleFrame> *frames)
             return;
         const QByteArray payload = m_buffer.mid(header, length);
         m_buffer.remove(0, header + length);
-        handleSegment(type, payload, frames);
+        handleSegment(type, payload, segmentPtsUs, frames);
     }
 }
 
 void PgsDecoder::handleSegment(int type, const QByteArray &payload,
+                               qint64 segmentPtsUs,
                                QVector<BitmapSubtitleFrame> *frames)
 {
     switch (type) {
@@ -159,7 +174,7 @@ void PgsDecoder::handleSegment(int type, const QByteArray &payload,
         parseObject(payload);
         break;
     case kPresentationSegment:
-        parseComposition(payload);
+        parseComposition(payload, segmentPtsUs);
         break;
     case kWindowSegment:
         // Window rectangles are only a rendering optimisation; composition
@@ -231,7 +246,7 @@ void PgsDecoder::parseObject(const QByteArray &payload)
     }
 }
 
-void PgsDecoder::parseComposition(const QByteArray &payload)
+void PgsDecoder::parseComposition(const QByteArray &payload, qint64 segmentPtsUs)
 {
     if (payload.size() < 11)
         return;
@@ -260,7 +275,7 @@ void PgsDecoder::parseComposition(const QByteArray &payload)
     m_composition.paletteId = paletteId;
     m_composition.paletteUpdate = paletteUpdate;
     m_composition.valid = true;
-    m_pendingPtsUs = m_feedPtsUs;
+    m_pendingPtsUs = segmentPtsUs >= 0 ? segmentPtsUs : m_feedPtsUs;
     m_pending = true;
 
     int pos = 11;

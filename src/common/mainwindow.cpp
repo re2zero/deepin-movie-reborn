@@ -2970,7 +2970,7 @@ void MainWindow::requestAction(ActionFactory::ActionKind actionKind, bool bFromU
         QStringList filename;
 #ifndef USE_TEST
         DFileDialog fileDialog(this);
-        fileDialog.setNameFilter(tr("Subtitle (*.ass *.aqt *.jss *.gsub *.ssf *.srt *.sub *.ssa *.smi *.usf *.idx)","All (*)"));
+        fileDialog.setNameFilter(tr("Subtitle (*.ass *.aqt *.jss *.gsub *.ssf *.srt *.sub *.ssa *.smi *.usf *.idx *.sup *.pgs)","All (*)"));
         fileDialog.setDirectory(lastOpenedPath());
 
         if (fileDialog.exec() == QDialog::Accepted) {

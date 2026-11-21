@@ -15,6 +15,7 @@
 #include "media/mediasource.h"
 #include "media/pgsdecoder.h"
 #include "media/subtitle.h"
+#include "media/suptrack.h"
 #include "media/videoframe.h"
 
 #include <QElapsedTimer>
@@ -135,6 +136,7 @@ private:
         QString title;
         QString format;
         QVector<media::SubtitleCue> cues;
+        std::shared_ptr<media::SupTrack> bitmap;
     };
 
     void openMedia();

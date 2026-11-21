@@ -55,11 +55,11 @@ private:
     enum StreamFormat { UnknownFormat, SegmentFormat, SupFormat };
 
     void parseBuffered(QVector<BitmapSubtitleFrame> *frames);
-    void handleSegment(int type, const QByteArray &payload,
+    void handleSegment(int type, const QByteArray &payload, qint64 segmentPtsUs,
                        QVector<BitmapSubtitleFrame> *frames);
     void parsePalette(const QByteArray &payload);
     void parseObject(const QByteArray &payload);
-    void parseComposition(const QByteArray &payload);
+    void parseComposition(const QByteArray &payload, qint64 segmentPtsUs);
     void endDisplaySet(QVector<BitmapSubtitleFrame> *frames);
     QImage renderComposition() const;
     static QRgb paletteColor(int y, int cr, int cb, int alpha, int height);
