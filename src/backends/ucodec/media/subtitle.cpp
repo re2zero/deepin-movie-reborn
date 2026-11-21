@@ -153,12 +153,120 @@ bool parseAssNumber(const QString &text, int pos, double *value)
     return ok;
 }
 
+// Parses the tag list inside an ASS \t(...) block. Only the properties this
+// renderer can animate are read; everything else is ignored.
+void parseTransitionTags(const QString &tags, SubtitleTransition *transition)
+{
+    if (!tags.contains(QLatin1Char('\\')) || !transition)
+        return;
+    const QString lower = tags.toLower();
+
+    auto alphaValue = [&](const QLatin1String &name, int *out) -> bool {
+        const int pos = lower.indexOf(name);
+        if (pos < 0)
+            return false;
+        int q = pos + name.size();
+        if (q < tags.size() && tags.at(q) == QLatin1Char('&'))
+            ++q;
+        if (q >= tags.size() || (tags.at(q) != QLatin1Char('H') &&
+                                 tags.at(q) != QLatin1Char('h')))
+            return false;
+        ++q;
+        QString hex;
+        while (q < tags.size() && isHexDigit(tags.at(q)) && hex.size() < 2) {
+            hex.append(tags.at(q));
+            ++q;
+        }
+        if (hex.isEmpty())
+            return false;
+        bool ok = false;
+        const int value = hex.toInt(&ok, 16);
+        if (!ok)
+            return false;
+        *out = 255 - qBound(0, value, 255);
+        return true;
+    };
+
+    auto colorValue = [&](const QLatin1String &name, bool *hasColor,
+                          quint32 *color) {
+        const int pos = lower.indexOf(name);
+        if (pos < 0)
+            return;
+        int q = pos + name.size();
+        if (q < tags.size() && tags.at(q) == QLatin1Char('&'))
+            ++q;
+        if (q >= tags.size() || (tags.at(q) != QLatin1Char('H') &&
+                                 tags.at(q) != QLatin1Char('h')))
+            return;
+        const int end = tags.indexOf(QLatin1Char('\\'), q);
+        const QString value = tags.mid(
+                pos + name.size(),
+                (end < 0 ? tags.size() : end) - (pos + name.size()));
+        quint32 parsed = 0;
+        if (parseAssColor(value, &parsed)) {
+            *hasColor = true;
+            *color = parsed;
+        }
+    };
+
+    auto numberValue = [&](const QLatin1String &name, double *out) -> bool {
+        int pos = lower.lastIndexOf(name);
+        while (pos >= 0) {
+            double value = 0.0;
+            if (parseAssNumber(tags, pos + name.size(), &value)) {
+                *out = value;
+                return true;
+            }
+            if (pos == 0)
+                break;
+            pos = lower.lastIndexOf(name, pos - 1);
+        }
+        return false;
+    };
+
+    int alpha = 0;
+    if (alphaValue(QLatin1String("\\alpha"), &alpha) ||
+        alphaValue(QLatin1String("\\1a"), &alpha)) {
+        transition->hasAlpha = true;
+        transition->alpha = alpha;
+    }
+    colorValue(QLatin1String("\\1c"), &transition->hasColor,
+               &transition->color);
+    if (!transition->hasColor)
+        colorValue(QLatin1String("\\c"), &transition->hasColor,
+                   &transition->color);
+    colorValue(QLatin1String("\\3c"), &transition->hasOutlineColor,
+               &transition->outlineColor);
+    colorValue(QLatin1String("\\4c"), &transition->hasShadowColor,
+               &transition->shadowColor);
+
+    double value = 0.0;
+    if (numberValue(QLatin1String("\\fscx"), &value)) {
+        transition->hasScaleX = true;
+        transition->scaleX = qBound(-1000.0, value, 1000.0);
+    }
+    if (numberValue(QLatin1String("\\fscy"), &value)) {
+        transition->hasScaleY = true;
+        transition->scaleY = qBound(-1000.0, value, 1000.0);
+    }
+    if (numberValue(QLatin1String("\\frz"), &value) ||
+        numberValue(QLatin1String("\\fr"), &value)) {
+        transition->hasRotation = true;
+        transition->rotation = qBound(-3600.0, value, 3600.0);
+    }
+    if (numberValue(QLatin1String("\\fs"), &value)) {
+        transition->hasFontSize = true;
+        transition->fontSize = qBound(0, qRound(value), 1000);
+    }
+}
+
 QString stripAssTags(const QString &text, int *alignment,
                      QVector<SubtitleStyleRun> *runs = nullptr,
                      const AssStyleInfo *baseStyle = nullptr,
                      SubtitleLayout *layout = nullptr,
                      SubtitleDrawing *drawing = nullptr,
-                     QVector<SubtitleKaraoke> *karaoke = nullptr)
+                     QVector<SubtitleKaraoke> *karaoke = nullptr,
+                     QVector<SubtitleTransition> *transitions = nullptr)
 {
     AssStyleInfo style;
     if (baseStyle)
@@ -234,18 +342,86 @@ QString stripAssTags(const QString &text, int *alignment,
             }
             const QString tag = text.mid(i + 1, end - i - 1);
             const QString lowerTag = tag.toLower();
-            const int an = lowerTag.indexOf(QLatin1String("\\an"));
-            if (an >= 0 && an + 3 < tag.size()) {
+            // Tags inside \t(...) are animations, not static overrides. Mask
+            // them for the remaining parsing and keep the original strings
+            // for the animation parser below.
+            QString staticTag = tag;
+            QString staticLowerTag = lowerTag;
+            auto matchingParen = [](const QString &value, int open) {
+                int depth = 0;
+                for (int m = open; m < value.size(); ++m) {
+                    if (value.at(m) == QLatin1Char('('))
+                        ++depth;
+                    else if (value.at(m) == QLatin1Char(')') && --depth == 0)
+                        return m;
+                }
+                return -1;
+            };
+            {
+                int scan = 0;
+                while ((scan = staticLowerTag.indexOf(QLatin1String("\\t("),
+                                                      scan)) >= 0) {
+                    const int open = staticTag.indexOf(QLatin1Char('('), scan);
+                    const int close = open >= 0
+                            ? matchingParen(staticTag, open) : -1;
+                    if (open < 0 || close < 0)
+                        break;
+                    for (int m = open + 1; m < close; ++m) {
+                        staticTag[m] = QLatin1Char(' ');
+                        staticLowerTag[m] = QLatin1Char(' ');
+                    }
+                    scan = close + 1;
+                }
+            }
+            if (transitions) {
+                int tAt = lowerTag.indexOf(QLatin1String("\\t("));
+                while (tAt >= 0) {
+                    const int open = tag.indexOf(QLatin1Char('('), tAt);
+                    const int close = open >= 0 ? matchingParen(tag, open) : -1;
+                    if (open < 0 || close < 0)
+                        break;
+                    const QString inner = tag.mid(open + 1, close - open - 1);
+                    const int firstTag = inner.indexOf(QLatin1Char('\\'));
+                    SubtitleTransition transition;
+                    transition.start = result.size();
+                    if (firstTag > 0) {
+                        const QStringList times =
+                                inner.left(firstTag).split(QLatin1Char(','));
+                        bool okStart = false;
+                        bool okEnd = false;
+                        if (!times.isEmpty()) {
+                            transition.startMs = qMax(
+                                    0, times.at(0).trimmed().toInt(&okStart));
+                        }
+                        if (!okStart)
+                            transition.startMs = 0;
+                        if (times.size() >= 2) {
+                            const int endMs =
+                                    times.at(1).trimmed().toInt(&okEnd);
+                            if (okEnd)
+                                transition.endMs = qMax(transition.startMs, endMs);
+                        }
+                    }
+                    parseTransitionTags(
+                            firstTag >= 0 ? inner.mid(firstTag) : QString(),
+                            &transition);
+                    if (!transition.isEmpty())
+                        transitions->append(transition);
+                    tAt = lowerTag.indexOf(QLatin1String("\\t("), tAt + 2);
+                }
+            }
+            const int an = staticLowerTag.indexOf(QLatin1String("\\an"));
+            if (an >= 0 && an + 3 < staticTag.size()) {
                 bool ok = false;
-                const int v = tag.mid(an + 3, 1).toInt(&ok);
+                const int v = staticTag.mid(an + 3, 1).toInt(&ok);
                 if (ok && v >= 1 && v <= 9 && alignment)
                     *alignment = v;
             } else {
                 // Legacy \aN alignment (SSA), mapped to numpad values.
                 static const int legacy[12] = {0, 1, 2, 3, 0, 5, 6, 7, 0, 9, 10, 11};
-                const int a = lowerTag.indexOf(QLatin1String("\\a"));
-                if (a >= 0 && a + 2 < tag.size() && tag.at(a + 2).isDigit()) {
-                    const int v = tag.mid(a + 2, 1).toInt();
+                const int a = staticLowerTag.indexOf(QLatin1String("\\a"));
+                if (a >= 0 && a + 2 < staticTag.size() && staticTag.at(a + 2).isDigit()) {
+                    const int v = staticTag.mid(a + 2, 1).toInt();
                     if (v > 0 && v < 12 && legacy[v] > 0 && alignment)
                         *alignment = legacy[v];
                 }
@@ -254,43 +430,43 @@ QString stripAssTags(const QString &text, int *alignment,
             // Inline styles. \b/\i accept a numeric weight; \r resets to the
             // style defaults.
             auto parseToggle = [&](const QLatin1String &name, bool *flag) {
-                int pos = tag.indexOf(name);
+                int pos = staticTag.indexOf(name);
                 while (pos >= 0) {
                     const int valuePos = pos + name.size();
-                    if (valuePos < tag.size() && tag.at(valuePos).isDigit()) {
+                    if (valuePos < staticTag.size() && staticTag.at(valuePos).isDigit()) {
                         int value = 0;
                         int q = valuePos;
-                        while (q < tag.size() && tag.at(q).isDigit()) {
-                            value = value * 10 + tag.at(q).digitValue();
+                        while (q < staticTag.size() && staticTag.at(q).isDigit()) {
+                            value = value * 10 + staticTag.at(q).digitValue();
                             ++q;
                         }
                         *flag = value != 0;
                     }
-                    pos = tag.indexOf(name, pos + name.size());
+                    pos = staticTag.indexOf(name, pos + name.size());
                 }
             };
             parseToggle(QLatin1String("\\b"), &style.bold);
             parseToggle(QLatin1String("\\i"), &style.italic);
 
-            if (tag.contains(QLatin1String("\\r"))) {
+            if (staticTag.contains(QLatin1String("\\r"))) {
                 style = baseStyle ? *baseStyle : AssStyleInfo();
             }
 
             auto parseColorInto = [&](const QLatin1String &name, bool *hasColor,
                                       quint32 *color) -> bool {
-                const int pos = tag.indexOf(name);
+                const int pos = staticTag.indexOf(name);
                 if (pos < 0)
                     return false;
                 int q = pos + name.size();
-                if (q < tag.size() && tag.at(q) == QLatin1Char('&'))
+                if (q < staticTag.size() && staticTag.at(q) == QLatin1Char('&'))
                     ++q;
-                if (q >= tag.size() || (tag.at(q) != QLatin1Char('H') &&
-                                        tag.at(q) != QLatin1Char('h')))
+                if (q >= staticTag.size() || (staticTag.at(q) != QLatin1Char('H') &&
+                                        staticTag.at(q) != QLatin1Char('h')))
                     return false; // e.g. \clip, not a colour
                 ++q;
                 QString hex;
-                while (q < tag.size() && isHexDigit(tag.at(q))) {
-                    hex.append(tag.at(q));
+                while (q < staticTag.size() && isHexDigit(staticTag.at(q))) {
+                    hex.append(staticTag.at(q));
                     ++q;
                 }
                 if (hex.size() < 6)
@@ -318,25 +494,25 @@ QString stripAssTags(const QString &text, int *alignment,
             // fills it progressively and \ko highlights its outline. Duration
             // is in centiseconds and accumulates across the line.
             if (karaoke) {
-                int kpos = lowerTag.indexOf(QLatin1String("\\k"));
+                int kpos = staticLowerTag.indexOf(QLatin1String("\\k"));
                 while (kpos >= 0) {
                     int q = kpos + 2;
                     SubtitleKaraoke syllable;
                     syllable.start = result.size();
                     syllable.startMs = karaokeTimeMs;
-                    if (q < tag.size() && (tag.at(q) == QLatin1Char('f') ||
-                                           tag.at(q) == QLatin1Char('F'))) {
+                    if (q < staticTag.size() && (staticTag.at(q) == QLatin1Char('f') ||
+                                           staticTag.at(q) == QLatin1Char('F'))) {
                         syllable.fill = true;
                         ++q;
-                    } else if (q < tag.size() && (tag.at(q) == QLatin1Char('o') ||
-                                                  tag.at(q) == QLatin1Char('O'))) {
+                    } else if (q < staticTag.size() && (staticTag.at(q) == QLatin1Char('o') ||
+                                                  staticTag.at(q) == QLatin1Char('O'))) {
                         syllable.outline = true;
                         ++q;
                     }
                     int centiseconds = 0;
                     int digits = 0;
-                    while (q < tag.size() && tag.at(q).isDigit()) {
-                        centiseconds = centiseconds * 10 + tag.at(q).digitValue();
+                    while (q < staticTag.size() && staticTag.at(q).isDigit()) {
+                        centiseconds = centiseconds * 10 + staticTag.at(q).digitValue();
                         ++q;
                         ++digits;
                     }
@@ -346,28 +522,28 @@ QString stripAssTags(const QString &text, int *alignment,
                         karaokeTimeMs += syllable.durationMs;
                         activeKaraoke = karaoke->size() - 1;
                     }
-                    kpos = lowerTag.indexOf(QLatin1String("\\k"), kpos + 2);
+                    kpos = staticLowerTag.indexOf(QLatin1String("\\k"), kpos + 2);
                 }
             }
 
             // \fsN changes the font size in script pixels; \fs+N and \fs-N
             // are relative to the current style size.
-            int fs = lowerTag.indexOf(QLatin1String("\\fs"));
+            int fs = staticLowerTag.indexOf(QLatin1String("\\fs"));
             while (fs >= 0) {
                 int q = fs + 3;
                 bool relative = false;
                 int sign = 1;
-                if (q < tag.size() && (tag.at(q) == QLatin1Char('+') ||
-                                       tag.at(q) == QLatin1Char('-'))) {
+                if (q < staticTag.size() && (staticTag.at(q) == QLatin1Char('+') ||
+                                       staticTag.at(q) == QLatin1Char('-'))) {
                     relative = true;
-                    if (tag.at(q) == QLatin1Char('-'))
+                    if (staticTag.at(q) == QLatin1Char('-'))
                         sign = -1;
                     ++q;
                 }
                 int value = 0;
                 int digits = 0;
-                while (q < tag.size() && tag.at(q).isDigit()) {
-                    value = value * 10 + tag.at(q).digitValue();
+                while (q < staticTag.size() && staticTag.at(q).isDigit()) {
+                    value = value * 10 + staticTag.at(q).digitValue();
                     ++q;
                     ++digits;
                 }
@@ -375,7 +551,7 @@ QString stripAssTags(const QString &text, int *alignment,
                     style.fontSize = relative ? qMax(0, style.fontSize + sign * value)
                                               : value;
                 }
-                fs = lowerTag.indexOf(QLatin1String("\\fs"), fs + 3);
+                fs = staticLowerTag.indexOf(QLatin1String("\\fs"), fs + 3);
             }
 
             // \fscx/\fscy scale glyphs, \frz rotates around the anchor and
@@ -383,11 +559,11 @@ QString stripAssTags(const QString &text, int *alignment,
             // \frx/\fry are 3D rotations and are ignored.
             auto parseTransform = [&](const QLatin1String &name, double *value,
                                       double minimum, double maximum) -> bool {
-                const int at = lowerTag.lastIndexOf(name);
+                const int at = staticLowerTag.lastIndexOf(name);
                 if (at < 0)
                     return false;
                 double parsed = 0.0;
-                if (!parseAssNumber(tag, at + name.size(), &parsed))
+                if (!parseAssNumber(staticTag, at + name.size(), &parsed))
                     return false;
                 *value = qBound(minimum, parsed, maximum);
                 return true;
@@ -403,10 +579,10 @@ QString stripAssTags(const QString &text, int *alignment,
 
             // \fnName switches the font family; an empty \fn restores the
             // base style font.
-            const int fnAt = lowerTag.lastIndexOf(QLatin1String("\\fn"));
+            const int fnAt = staticLowerTag.lastIndexOf(QLatin1String("\\fn"));
             if (fnAt >= 0) {
-                const int next = tag.indexOf(QLatin1Char('\\'), fnAt + 3);
-                style.fontFamily = tag.mid(fnAt + 3, next < 0 ? tag.size() - fnAt - 3
+                const int next = staticTag.indexOf(QLatin1Char('\\'), fnAt + 3);
+                style.fontFamily = staticTag.mid(fnAt + 3, next < 0 ? staticTag.size() - fnAt - 3
                                                              : next - fnAt - 3)
                                            .trimmed();
                 if (style.fontFamily.isEmpty() && baseStyle)
@@ -414,28 +590,28 @@ QString stripAssTags(const QString &text, int *alignment,
             }
 
             // \bordN, \shadN, \xshadN and \yshadN use script pixels.
-            const int bordAt = lowerTag.lastIndexOf(QLatin1String("\\bord"));
+            const int bordAt = staticLowerTag.lastIndexOf(QLatin1String("\\bord"));
             if (bordAt >= 0) {
                 double width = 0.0;
-                if (parseAssNumber(tag, bordAt + 5, &width))
+                if (parseAssNumber(staticTag, bordAt + 5, &width))
                     style.borderWidth = qMax(0.0, width);
             }
-            const int xshadAt = lowerTag.lastIndexOf(QLatin1String("\\xshad"));
+            const int xshadAt = staticLowerTag.lastIndexOf(QLatin1String("\\xshad"));
             if (xshadAt >= 0) {
                 double value = 0.0;
-                if (parseAssNumber(tag, xshadAt + 6, &value))
+                if (parseAssNumber(staticTag, xshadAt + 6, &value))
                     style.shadowX = qMax(0.0, value);
             }
-            const int yshadAt = lowerTag.lastIndexOf(QLatin1String("\\yshad"));
+            const int yshadAt = staticLowerTag.lastIndexOf(QLatin1String("\\yshad"));
             if (yshadAt >= 0) {
                 double value = 0.0;
-                if (parseAssNumber(tag, yshadAt + 6, &value))
+                if (parseAssNumber(staticTag, yshadAt + 6, &value))
                     style.shadowY = qMax(0.0, value);
             }
-            const int shadAt = lowerTag.lastIndexOf(QLatin1String("\\shad"));
+            const int shadAt = staticLowerTag.lastIndexOf(QLatin1String("\\shad"));
             if (shadAt >= 0) {
                 double value = 0.0;
-                if (parseAssNumber(tag, shadAt + 5, &value))
+                if (parseAssNumber(staticTag, shadAt + 5, &value))
                     style.shadowX = style.shadowY = qMax(0.0, value);
             }
 
@@ -444,19 +620,19 @@ QString stripAssTags(const QString &text, int *alignment,
             // shadow respectively.
             auto parseAlphaInto = [&](const QLatin1String &name,
                                       int *target) -> bool {
-                const int pos = lowerTag.lastIndexOf(name);
+                const int pos = staticLowerTag.lastIndexOf(name);
                 if (pos < 0)
                     return false;
                 int q = pos + name.size();
-                if (q < tag.size() && tag.at(q) == QLatin1Char('&'))
+                if (q < staticTag.size() && staticTag.at(q) == QLatin1Char('&'))
                     ++q;
-                if (q >= tag.size() || (tag.at(q) != QLatin1Char('H') &&
-                                        tag.at(q) != QLatin1Char('h')))
+                if (q >= staticTag.size() || (staticTag.at(q) != QLatin1Char('H') &&
+                                        staticTag.at(q) != QLatin1Char('h')))
                     return false;
                 ++q;
                 QString hex;
-                while (q < tag.size() && isHexDigit(tag.at(q)) && hex.size() < 2) {
-                    hex.append(tag.at(q));
+                while (q < staticTag.size() && isHexDigit(staticTag.at(q)) && hex.size() < 2) {
+                    hex.append(staticTag.at(q));
                     ++q;
                 }
                 if (hex.isEmpty())
@@ -474,13 +650,13 @@ QString stripAssTags(const QString &text, int *alignment,
             parseAlphaInto(QLatin1String("\\4a"), &style.shadowAlpha);
 
             // \pos(x,y) anchors the text at absolute script coordinates.
-            const int posAt = lowerTag.indexOf(QLatin1String("\\pos("));
+            const int posAt = staticLowerTag.indexOf(QLatin1String("\\pos("));
             if (posAt >= 0 && layout) {
-                const int open = tag.indexOf(QLatin1Char('('), posAt);
-                const int close = tag.indexOf(QLatin1Char(')'), open + 1);
+                const int open = staticTag.indexOf(QLatin1Char('('), posAt);
+                const int close = staticTag.indexOf(QLatin1Char(')'), open + 1);
                 if (open > posAt && close > open) {
                     const QStringList xy =
-                            tag.mid(open + 1, close - open - 1).split(QLatin1Char(','));
+                            staticTag.mid(open + 1, close - open - 1).split(QLatin1Char(','));
                     if (xy.size() >= 2) {
                         bool okX = false, okY = false;
                         const double x = xy.at(0).trimmed().toDouble(&okX);
@@ -498,16 +674,16 @@ QString stripAssTags(const QString &text, int *alignment,
             // (x1,y1,x2,y2) or a vector path, optionally with a scale as the
             // first argument.
             if (layout) {
-                int clipAt = lowerTag.indexOf(QLatin1String("\\iclip("));
+                int clipAt = staticLowerTag.indexOf(QLatin1String("\\iclip("));
                 const bool inverse = clipAt >= 0;
                 if (!inverse)
-                    clipAt = lowerTag.indexOf(QLatin1String("\\clip("));
+                    clipAt = staticLowerTag.indexOf(QLatin1String("\\clip("));
                 if (clipAt >= 0) {
-                    const int open = tag.indexOf(QLatin1Char('('), clipAt);
-                    const int close = tag.indexOf(QLatin1Char(')'), open + 1);
+                    const int open = staticTag.indexOf(QLatin1Char('('), clipAt);
+                    const int close = staticTag.indexOf(QLatin1Char(')'), open + 1);
                     if (open > clipAt && close > open) {
                         const QStringList args =
-                                tag.mid(open + 1, close - open - 1)
+                                staticTag.mid(open + 1, close - open - 1)
                                         .split(QLatin1Char(','));
                         bool rectangle = (args.size() == 4);
                         double x1 = 0.0, y1 = 0.0, x2 = 0.0, y2 = 0.0;
@@ -551,13 +727,13 @@ QString stripAssTags(const QString &text, int *alignment,
             // \move(x1,y1,x2,y2[,t1,t2]) animates the anchor point. Without
             // times the movement spans the whole cue.
             if (layout) {
-                const int moveAt = lowerTag.indexOf(QLatin1String("\\move("));
+                const int moveAt = staticLowerTag.indexOf(QLatin1String("\\move("));
                 if (moveAt >= 0) {
-                    const int open = tag.indexOf(QLatin1Char('('), moveAt);
-                    const int close = tag.indexOf(QLatin1Char(')'), open + 1);
+                    const int open = staticTag.indexOf(QLatin1Char('('), moveAt);
+                    const int close = staticTag.indexOf(QLatin1Char(')'), open + 1);
                     if (open > moveAt && close > open) {
                         const QStringList args =
-                                tag.mid(open + 1, close - open - 1)
+                                staticTag.mid(open + 1, close - open - 1)
                                         .split(QLatin1Char(','));
                         if (args.size() >= 4) {
                             bool okX1 = false, okY1 = false;
@@ -592,17 +768,17 @@ QString stripAssTags(const QString &text, int *alignment,
             // \fad(in,out) and \fade(a1,a2,a3,t1,t2,t3,t4); times are in
             // milliseconds relative to the cue start.
             if (layout) {
-                int fadeAt = lowerTag.indexOf(QLatin1String("\\fade("));
+                int fadeAt = staticLowerTag.indexOf(QLatin1String("\\fade("));
                 bool customFade = true;
                 if (fadeAt < 0) {
-                    fadeAt = lowerTag.indexOf(QLatin1String("\\fad("));
+                    fadeAt = staticLowerTag.indexOf(QLatin1String("\\fad("));
                     customFade = false;
                 }
                 if (fadeAt >= 0) {
-                    const int open = tag.indexOf(QLatin1Char('('), fadeAt);
-                    const int close = tag.indexOf(QLatin1Char(')'), open + 1);
+                    const int open = staticTag.indexOf(QLatin1Char('('), fadeAt);
+                    const int close = staticTag.indexOf(QLatin1Char(')'), open + 1);
                     if (open >= 0 && close > open) {
-                        const QStringList args = tag.mid(open + 1, close - open - 1)
+                        const QStringList args = staticTag.mid(open + 1, close - open - 1)
                                                          .split(QLatin1Char(','));
                         QVector<int> values;
                         bool valid = true;
@@ -641,13 +817,13 @@ QString stripAssTags(const QString &text, int *alignment,
             // drawing commands ("m 0 0 l ..."), not subtitle text; skip them
             // until \p0.
             int p = 0;
-            while ((p = tag.indexOf(QLatin1String("\\p"), p)) >= 0) {
+            while ((p = staticTag.indexOf(QLatin1String("\\p"), p)) >= 0) {
                 const int valuePos = p + 2;
-                if (valuePos < tag.size() && tag.at(valuePos).isDigit()) {
+                if (valuePos < staticTag.size() && staticTag.at(valuePos).isDigit()) {
                     int value = 0;
                     int q = valuePos;
-                    while (q < tag.size() && tag.at(q).isDigit()) {
-                        value = value * 10 + tag.at(q).digitValue();
+                    while (q < staticTag.size() && staticTag.at(q).isDigit()) {
+                        value = value * 10 + staticTag.at(q).digitValue();
                         ++q;
                     }
                     drawingMode = value;
@@ -938,6 +1114,18 @@ AssDialogueFormat assDialogueFormat(const QString &line)
     return fmt;
 }
 
+// \t without an explicit end runs until the cue ends.
+void resolveTransitionEnds(SubtitleCue *cue)
+{
+    if (!cue || cue->transitions.isEmpty())
+        return;
+    const int durationMs = int(qMax<qint64>(0, cue->endUs - cue->startUs) / 1000);
+    for (SubtitleTransition &transition : cue->transitions) {
+        if (transition.endMs < 0)
+            transition.endMs = durationMs;
+    }
+}
+
 bool parseAssDialogueLine(const QString &body, const AssDialogueFormat &fmt,
                           const AssContext &ctx, SubtitleCue *cue)
 {
@@ -990,8 +1178,9 @@ bool parseAssDialogueLine(const QString &body, const AssDialogueFormat &fmt,
 
     cue->text = stripAssTags(decodeEntities(fields.at(fmt.text)), &cue->alignment,
                              &cue->runs, &style, &cue->layout, &cue->drawing,
-                             &cue->karaoke);
+                             &cue->karaoke, &cue->transitions);
     cue->drawing.commands = cue->drawing.commands.trimmed();
+    resolveTransitionEnds(cue);
     return true;
 }
 
@@ -1373,7 +1562,9 @@ SubtitleCue SubtitleParser::makePacketCue(const QByteArray &payload, const QStri
         fields.text = 8;
         if (!parseAssDialogueLine(text, fields, ctx, &cue))
             cue.text = stripAssTags(decodeEntities(text), &cue.alignment, &cue.runs,
-                                    nullptr, nullptr, nullptr, &cue.karaoke);
+                                    nullptr, nullptr, nullptr, &cue.karaoke,
+                                    &cue.transitions);
+        resolveTransitionEnds(&cue);
     } else {
         cue.text = normalizeText(text);
     }

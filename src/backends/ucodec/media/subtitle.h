@@ -201,6 +201,55 @@ struct SubtitleDrawing {
     }
 };
 
+// ASS \t(start,end,tags) animation. Times are relative to the cue start;
+// endMs < 0 means the end of the cue. The transition applies to text starting
+// at character offset start. Only the properties present in the tag block are
+// animated.
+struct SubtitleTransition {
+    int start = 0;
+    int startMs = 0;
+    int endMs = -1;
+    bool hasAlpha = false;
+    int alpha = 255;
+    bool hasColor = false;
+    quint32 color = 0;
+    bool hasOutlineColor = false;
+    quint32 outlineColor = 0;
+    bool hasShadowColor = false;
+    quint32 shadowColor = 0;
+    bool hasFontSize = false;
+    int fontSize = 0;
+    bool hasScaleX = false;
+    double scaleX = 100.0;
+    bool hasScaleY = false;
+    double scaleY = 100.0;
+    bool hasRotation = false;
+    double rotation = 0.0;
+
+    bool isEmpty() const
+    {
+        return !hasAlpha && !hasColor && !hasOutlineColor && !hasShadowColor &&
+               !hasFontSize && !hasScaleX && !hasScaleY && !hasRotation;
+    }
+
+    bool operator==(const SubtitleTransition &other) const
+    {
+        return start == other.start && startMs == other.startMs &&
+               endMs == other.endMs && hasAlpha == other.hasAlpha &&
+               alpha == other.alpha && hasColor == other.hasColor &&
+               color == other.color &&
+               hasOutlineColor == other.hasOutlineColor &&
+               outlineColor == other.outlineColor &&
+               hasShadowColor == other.hasShadowColor &&
+               shadowColor == other.shadowColor &&
+               hasFontSize == other.hasFontSize &&
+               fontSize == other.fontSize &&
+               hasScaleX == other.hasScaleX && scaleX == other.scaleX &&
+               hasScaleY == other.hasScaleY && scaleY == other.scaleY &&
+               hasRotation == other.hasRotation && rotation == other.rotation;
+    }
+};
+
 struct SubtitleCue {
     qint64 startUs = 0;
     qint64 endUs = 0;
@@ -210,6 +259,7 @@ struct SubtitleCue {
     SubtitleLayout layout;
     QVector<SubtitleStyleRun> runs;
     QVector<SubtitleKaraoke> karaoke;
+    QVector<SubtitleTransition> transitions;
     bool hasSecondaryColor = false;
     quint32 secondaryColor = 0; // 0xRRGGBB
     SubtitleDrawing drawing;
@@ -225,6 +275,7 @@ struct SubtitleCue {
                layer == other.layer && text == other.text &&
                alignment == other.alignment && layout == other.layout &&
                runs == other.runs && karaoke == other.karaoke &&
+               transitions == other.transitions &&
                hasSecondaryColor == other.hasSecondaryColor &&
                secondaryColor == other.secondaryColor &&
                drawing == other.drawing;

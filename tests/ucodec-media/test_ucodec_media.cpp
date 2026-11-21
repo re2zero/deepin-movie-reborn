@@ -496,6 +496,7 @@ private slots:
     void subtitleDrawings();
     void subtitleStyles();
     void subtitleKaraoke();
+    void subtitleTransitions();
     void pgsDecoder();
     void supTrack();
     void dvbSubDecoder();
@@ -1455,6 +1456,74 @@ void TestUcodecMedia::subtitleKaraoke()
     QVERIFY(cue.karaoke.at(2).outline);
 
     QCOMPARE(cue.layoutAt(1000000).elapsedMs, qint64(1000));
+}
+
+void TestUcodecMedia::subtitleTransitions()
+{
+    const QString ass =
+            "[Script Info]\n"
+            "PlayResX: 1280\n"
+            "PlayResY: 720\n"
+            "[V4+ Styles]\n"
+            "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, "
+            "OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, "
+            "ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, "
+            "Alignment, MarginL, MarginR, MarginV, Encoding\n"
+            "Style: Default,Arial,48,&H00FFFFFF,&H000000FF,&H00000000,"
+            "&H00000000,0,0,0,0,100,100,0,0,1,2,1,2,10,10,10,1\n"
+            "[Events]\n"
+            "Format: Layer, Start, End, Style, Name, MarginL, MarginR, "
+            "MarginV, Effect, Text\n"
+            "Dialogue: 0,0:00:00.00,0:00:10.00,Default,,0,0,0,,"
+            "{\\t(0,500,\\fscx150\\fscy80\\frz90\\fs60)}Grow\n"
+            "Dialogue: 0,0:00:10.00,0:00:20.00,Default,,0,0,0,,"
+            "{\\t(\\alpha&H80&\\1c&H00FF00&\\3c&HFF0000&\\4c&H0000FF&)}Fade\n"
+            "Dialogue: 0,0:00:20.00,0:00:30.00,Default,,0,0,0,,"
+            "{\\t(1000,2000,\\fscx50)}Late\n"
+            "Dialogue: 0,0:00:30.00,0:00:40.00,Default,,0,0,0,,"
+            "Before{\\t(0,1000,\\fscx120)}After\n";
+
+    QVector<SubtitleCue> cues;
+    QVERIFY(SubtitleParser::parseAss(ass, &cues));
+    QCOMPARE(cues.size(), 4);
+
+    // \t target values animate; they must not become static run styles.
+    QCOMPARE(cues[0].transitions.size(), 1);
+    QCOMPARE(cues[0].transitions.first().start, 0);
+    QCOMPARE(cues[0].transitions.first().startMs, 0);
+    QCOMPARE(cues[0].transitions.first().endMs, 500);
+    QVERIFY(cues[0].transitions.first().hasScaleX);
+    QCOMPARE(cues[0].transitions.first().scaleX, 150.0);
+    QVERIFY(cues[0].transitions.first().hasScaleY);
+    QCOMPARE(cues[0].transitions.first().scaleY, 80.0);
+    QVERIFY(cues[0].transitions.first().hasRotation);
+    QCOMPARE(cues[0].transitions.first().rotation, 90.0);
+    QVERIFY(cues[0].transitions.first().hasFontSize);
+    QCOMPARE(cues[0].transitions.first().fontSize, 60);
+    QCOMPARE(cues[0].runs.first().scaleX, 100.0);
+    QCOMPARE(cues[0].runs.first().fontSize, 48);
+
+    // A transition without times runs until the cue ends.
+    QCOMPARE(cues[1].transitions.size(), 1);
+    QCOMPARE(cues[1].transitions.first().startMs, 0);
+    QCOMPARE(cues[1].transitions.first().endMs, 10000);
+    QVERIFY(cues[1].transitions.first().hasAlpha);
+    QCOMPARE(cues[1].transitions.first().alpha, 127);
+    QVERIFY(cues[1].transitions.first().hasColor);
+    QCOMPARE(cues[1].transitions.first().color, quint32(0x00FF00));
+    QCOMPARE(cues[1].transitions.first().outlineColor, quint32(0x0000FF));
+    QCOMPARE(cues[1].transitions.first().shadowColor, quint32(0xFF0000));
+
+    QCOMPARE(cues[2].transitions.first().startMs, 1000);
+    QCOMPARE(cues[2].transitions.first().endMs, 2000);
+    QCOMPARE(cues[2].transitions.first().scaleX, 50.0);
+
+    // The transition starts at the text position where the tag occurs.
+    QCOMPARE(cues[3].text, QStringLiteral("BeforeAfter"));
+    QCOMPARE(cues[3].transitions.size(), 1);
+    QCOMPARE(cues[3].transitions.first().start, 6);
+    QCOMPARE(cues[3].transitions.first().scaleX, 120.0);
+    QCOMPARE(cues[3].runs.first().scaleX, 100.0);
 }
 
 void TestUcodecMedia::pgsDecoder()

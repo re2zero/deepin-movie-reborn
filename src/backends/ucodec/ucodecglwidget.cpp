@@ -13,6 +13,8 @@
 #include <QVector2D>
 #include <QVector3D>
 
+#include <cmath>
+
 namespace dmr {
 
 namespace {
@@ -651,6 +653,89 @@ void UcodecGLWidget::paintSubtitle(QPainter &painter, const media::SubtitleCue &
         }
         return nullptr;
     };
+    // Style values at a character position with any active \t animations
+    // applied. Completed transitions contribute their target values.
+    auto effectiveStyle = [&](const media::SubtitleStyleRun *run,
+                              int position) {
+        media::SubtitleStyleRun result;
+        if (run) {
+            result = *run;
+        } else {
+            result.alpha = layout.alpha;
+            result.borderWidth = -1.0;
+            result.shadowX = -1.0;
+            result.shadowY = -1.0;
+            result.scaleX = 100.0;
+            result.scaleY = 100.0;
+            result.rotation = 0.0;
+            result.spacing = 0.0;
+            result.fontSize = 0;
+            result.outlineAlpha = 220;
+            result.shadowAlpha = 160;
+        }
+        auto mix = [](double from, double to, double fraction) {
+            return from + (to - from) * fraction;
+        };
+        auto mixColor = [&](quint32 from, quint32 to, double fraction) {
+            const int r = qRound(mix(double((from >> 16) & 0xFF),
+                                     double((to >> 16) & 0xFF), fraction));
+            const int g = qRound(mix(double((from >> 8) & 0xFF),
+                                     double((to >> 8) & 0xFF), fraction));
+            const int b = qRound(mix(double(from & 0xFF),
+                                     double(to & 0xFF), fraction));
+            return quint32((r << 16) | (g << 8) | b);
+        };
+        const qint64 elapsed = layout.elapsedMs;
+        for (const media::SubtitleTransition &transition : cue.transitions) {
+            if (transition.start > position || elapsed <= transition.startMs)
+                continue;
+            double fraction = 1.0;
+            if (transition.endMs > transition.startMs &&
+                elapsed < transition.endMs) {
+                fraction = double(elapsed - transition.startMs) /
+                           double(transition.endMs - transition.startMs);
+            }
+            if (transition.hasAlpha) {
+                result.alpha = qRound(mix(result.alpha, transition.alpha,
+                                          fraction));
+            }
+            if (transition.hasColor) {
+                const quint32 base = result.hasColor
+                        ? result.color : (defaultColor.rgb() & 0xFFFFFFu);
+                result.color = mixColor(base, transition.color, fraction);
+                result.hasColor = true;
+            }
+            if (transition.hasOutlineColor) {
+                const quint32 base = result.hasOutlineColor
+                        ? result.outlineColor : 0u;
+                result.outlineColor = mixColor(base, transition.outlineColor,
+                                               fraction);
+                result.hasOutlineColor = true;
+            }
+            if (transition.hasShadowColor) {
+                const quint32 base = result.hasShadowColor
+                        ? result.shadowColor : 0u;
+                result.shadowColor = mixColor(base, transition.shadowColor,
+                                              fraction);
+                result.hasShadowColor = true;
+            }
+            if (transition.hasFontSize) {
+                const double base = result.fontSize > 0
+                        ? result.fontSize : layout.fontSize;
+                result.fontSize = qRound(mix(base, transition.fontSize,
+                                             fraction));
+            }
+            if (transition.hasScaleX)
+                result.scaleX = mix(result.scaleX, transition.scaleX, fraction);
+            if (transition.hasScaleY)
+                result.scaleY = mix(result.scaleY, transition.scaleY, fraction);
+            if (transition.hasRotation) {
+                result.rotation = mix(result.rotation, transition.rotation,
+                                      fraction);
+            }
+        }
+        return result;
+    };
 
     QFont baseFont = font;
     if (!layout.fontFamily.isEmpty())
@@ -691,9 +776,11 @@ void UcodecGLWidget::paintSubtitle(QPainter &painter, const media::SubtitleCue &
                 continue;
             if (from > cursor)
                 total += baseMetrics.horizontalAdvance(text.mid(cursor, from - cursor));
-            total += qRound(QFontMetrics(styledFont(&run))
+            const media::SubtitleStyleRun effective =
+                    effectiveStyle(&run, from);
+            total += qRound(QFontMetrics(styledFont(&effective))
                                     .horizontalAdvance(text.mid(from, to - from)) *
-                            runScaleX(&run));
+                            runScaleX(&effective));
             cursor = to;
         }
         if (cursor < end)
@@ -789,8 +876,11 @@ void UcodecGLWidget::paintSubtitle(QPainter &painter, const media::SubtitleCue &
             const int to = qMin(line.end, run.start + run.length);
             if (to <= from)
                 continue;
-            const QFontMetrics fm(styledFont(&run));
-            const double sy = run.scaleY != 0.0 ? qAbs(run.scaleY / 100.0) : 1.0;
+            const media::SubtitleStyleRun effective =
+                    effectiveStyle(&run, from);
+            const QFontMetrics fm(styledFont(&effective));
+            const double sy = effective.scaleY != 0.0
+                    ? qAbs(effective.scaleY / 100.0) : 1.0;
             metrics.ascent = qMax(metrics.ascent, qRound(fm.ascent() * sy));
             metrics.height = qMax(metrics.height, qRound(fm.lineSpacing() * sy));
         }
@@ -801,11 +891,11 @@ void UcodecGLWidget::paintSubtitle(QPainter &painter, const media::SubtitleCue &
     const int alignV = (alignment - 1) / 3; // 0 bottom, 1 middle, 2 top
     const int alignH = (alignment - 1) % 3; // 0 left, 1 center, 2 right
     int anchorX = 0;
+    int anchorY = 0;
     int boxTop = 0;
     if (layout.hasPosition && layout.playResX > 0 && layout.playResY > 0) {
         anchorX = qRound(layout.posX * double(canvas.width()) / layout.playResX);
-        const int anchorY =
-                qRound(layout.posY * double(canvas.height()) / layout.playResY);
+        anchorY = qRound(layout.posY * double(canvas.height()) / layout.playResY);
         if (alignV == 0)
             boxTop = anchorY - totalHeight;
         else if (alignV == 1)
@@ -865,6 +955,15 @@ void UcodecGLWidget::paintSubtitle(QPainter &painter, const media::SubtitleCue &
                              boxColor);
         }
 
+        // Rotation uses the alignment anchor as pivot so a rotated line stays
+        // centered on its \pos point instead of shearing around each run.
+        const double pivotX = layout.hasPosition ? double(anchorX)
+                : (alignH == 0 ? double(x)
+                               : alignH == 2 ? double(x + lineWidth)
+                                             : x + lineWidth / 2.0);
+        const double pivotY = layout.hasPosition ? double(anchorY)
+                : double(y - metrics.ascent / 2);
+
         int cursor = line.start;
         auto drawRange = [&](int from, int to, const media::SubtitleStyleRun *run,
                              const media::SubtitleKaraoke *syllable) {
@@ -903,15 +1002,22 @@ void UcodecGLWidget::paintSubtitle(QPainter &painter, const media::SubtitleCue &
             const double glyphScaleY = run && run->scaleY != 0.0
                     ? run->scaleY / 100.0 : 1.0;
             const double rotation = run ? run->rotation : 0.0;
+            // Rotate the run origin around the line anchor, then rotate the
+            // glyphs around that new origin.
+            const double radians = rotation * 3.14159265358979323846 / 180.0;
+            const double cosA = std::cos(radians);
+            const double sinA = std::sin(radians);
+            const double dx = x - pivotX;
+            const double dy = y - pivotY;
+            const double rotatedX = pivotX + dx * cosA - dy * sinA;
+            const double rotatedY = pivotY + dx * sinA + dy * cosA;
             QTransform glyphTransform;
-            if (glyphScaleX != 1.0 || glyphScaleY != 1.0 || rotation != 0.0) {
-                glyphTransform.translate(x, y);
-                glyphTransform.rotate(rotation);
-                glyphTransform.scale(glyphScaleX, glyphScaleY);
-                glyphTransform.translate(-x, -y);
-            }
+            glyphTransform.translate(rotatedX, rotatedY);
+            glyphTransform.rotate(rotation);
+            glyphTransform.scale(glyphScaleX, glyphScaleY);
+            glyphTransform.translate(-rotatedX, -rotatedY);
             QPainterPath path;
-            path.addText(QPointF(x, y), drawFont, part);
+            path.addText(QPointF(rotatedX, rotatedY), drawFont, part);
             if (!glyphTransform.isIdentity())
                 path = glyphTransform.map(path);
             if (!boxMode && (shadowX > 0.0 || shadowY > 0.0)) {
@@ -922,8 +1028,8 @@ void UcodecGLWidget::paintSubtitle(QPainter &painter, const media::SubtitleCue &
                     shadowColor.setAlpha(qBound(0, run->shadowAlpha, 255));
                 }
                 QPainterPath shadowPath;
-                shadowPath.addText(QPointF(x + shadowX * scaleX,
-                                           y + shadowY * scaleY),
+                shadowPath.addText(QPointF(rotatedX + shadowX * scaleX,
+                                           rotatedY + shadowY * scaleY),
                                    drawFont, part);
                 if (!glyphTransform.isIdentity())
                     shadowPath = glyphTransform.map(shadowPath);
@@ -978,9 +1084,15 @@ void UcodecGLWidget::paintSubtitle(QPainter &painter, const media::SubtitleCue &
                         }
                     }
                 }
+                for (const media::SubtitleTransition &transition : cue.transitions) {
+                    if (transition.start > position)
+                        end = qMin(end, transition.start);
+                }
                 if (end <= position)
                     end = position + 1;
-                drawRange(position, end, run, syllable);
+                const media::SubtitleStyleRun effective =
+                        effectiveStyle(run, position);
+                drawRange(position, end, &effective, syllable);
                 position = end;
             }
         };
