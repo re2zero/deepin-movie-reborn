@@ -53,6 +53,25 @@ struct SubtitleFade {
     }
 };
 
+// ASS \move(x1,y1,x2,y2[,t1,t2]); times are relative to the cue start.
+// endMs == 0 means the move spans the whole cue.
+struct SubtitleMove {
+    bool enabled = false;
+    double x1 = 0.0;
+    double y1 = 0.0;
+    double x2 = 0.0;
+    double y2 = 0.0;
+    int startMs = 0;
+    int endMs = 0;
+
+    bool operator==(const SubtitleMove &other) const
+    {
+        return enabled == other.enabled && x1 == other.x1 && y1 == other.y1 &&
+               x2 == other.x2 && y2 == other.y2 && startMs == other.startMs &&
+               endMs == other.endMs;
+    }
+};
+
 // Layout information carried by ASS cues. Sizes and coordinates are in script
 // pixels (PlayResX/PlayResY) and get scaled to the render canvas.
 struct SubtitleLayout {
@@ -65,6 +84,7 @@ struct SubtitleLayout {
     bool hasPosition = false;
     double posX = 0.0;
     double posY = 0.0;
+    SubtitleMove move;
     SubtitleFade fade;
     int opacity = 255; // 0..255, filled in for the current playback position
 
@@ -74,7 +94,7 @@ struct SubtitleLayout {
                marginL == other.marginL && marginR == other.marginR &&
                marginV == other.marginV && fontSize == other.fontSize &&
                hasPosition == other.hasPosition && posX == other.posX &&
-               posY == other.posY && fade == other.fade &&
+               posY == other.posY && move == other.move && fade == other.fade &&
                opacity == other.opacity;
     }
 };
@@ -89,6 +109,8 @@ struct SubtitleCue {
 
     // Painter opacity (0..255) at an absolute playback position.
     int opacityAt(qint64 positionUs) const;
+    // Layout with fade opacity and \move position applied for that position.
+    SubtitleLayout layoutAt(qint64 positionUs) const;
 };
 
 class SubtitleParser

@@ -129,6 +129,7 @@ private slots:
     void subtitleFormats();
     void assLayout();
     void subtitleFades();
+    void subtitleMoves();
 };
 
 void TestUcodecMedia::mixerBypassKeepsFrameCount()
@@ -700,6 +701,65 @@ void TestUcodecMedia::subtitleFades()
     // Tags are case insensitive.
     QCOMPARE(cues[2].layout.fade.inMs, 100);
     QCOMPARE(cues[2].layout.fade.outMs, 100);
+}
+
+void TestUcodecMedia::subtitleMoves()
+{
+    const QString ass =
+            "[Script Info]\n"
+            "PlayResX: 1280\n"
+            "PlayResY: 720\n"
+            "[Events]\n"
+            "Format: Layer, Start, End, Style, Name, MarginL, MarginR, "
+            "MarginV, Effect, Text\n"
+            "Dialogue: 0,0:00:02.00,0:00:08.00,Default,,0,0,0,,"
+            "{\\move(100,200,900,600)}Move\n"
+            "Dialogue: 0,0:00:10.00,0:00:20.00,Default,,0,0,0,,"
+            "{\\MOVE(0,0,1000,500,1000,3000)}Timed\n"
+            "Dialogue: 0,0:00:20.00,0:00:30.00,Default,,0,0,0,,"
+            "{\\move(0,0,100,100,0,10000)\\fad(2000,0)}Combo\n";
+
+    QVector<SubtitleCue> cues;
+    QVERIFY(SubtitleParser::parseAss(ass, &cues));
+    QCOMPARE(cues.size(), 3);
+
+    // Without explicit times the movement spans the whole cue.
+    QVERIFY(cues[0].layout.move.enabled);
+    QCOMPARE(cues[0].layout.move.endMs, 0);
+    SubtitleLayout layout = cues[0].layoutAt(2000000);
+    QVERIFY(layout.hasPosition);
+    QCOMPARE(layout.posX, 100.0);
+    QCOMPARE(layout.posY, 200.0);
+    layout = cues[0].layoutAt(5000000);
+    QCOMPARE(layout.posX, 500.0);
+    QCOMPARE(layout.posY, 400.0);
+    layout = cues[0].layoutAt(8000000);
+    QCOMPARE(layout.posX, 900.0);
+    QCOMPARE(layout.posY, 600.0);
+
+    // Explicit times hold at both ends and interpolate in between.
+    layout = cues[1].layoutAt(10000000);
+    QCOMPARE(layout.posX, 0.0);
+    QCOMPARE(layout.posY, 0.0);
+    layout = cues[1].layoutAt(12000000);
+    QCOMPARE(layout.posX, 500.0);
+    QCOMPARE(layout.posY, 250.0);
+    layout = cues[1].layoutAt(14000000);
+    QCOMPARE(layout.posX, 1000.0);
+    QCOMPARE(layout.posY, 500.0);
+
+    // layoutAt combines movement with fade opacity.
+    layout = cues[2].layoutAt(21000000);
+    QCOMPARE(layout.posX, 10.0);
+    QCOMPARE(layout.posY, 10.0);
+    QCOMPARE(layout.opacity, 127);
+    layout = cues[2].layoutAt(25000000);
+    QCOMPARE(layout.posX, 50.0);
+    QCOMPARE(layout.posY, 50.0);
+    QCOMPARE(layout.opacity, 255);
+
+    // The cue's own layout is not modified by evaluation.
+    QVERIFY(!cues[0].layout.hasPosition);
 }
 
 QTEST_GUILESS_MAIN(TestUcodecMedia)

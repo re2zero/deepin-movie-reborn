@@ -274,6 +274,47 @@ QString stripAssTags(const QString &text, int *alignment,
                 }
             }
 
+            // \move(x1,y1,x2,y2[,t1,t2]) animates the anchor point. Without
+            // times the movement spans the whole cue.
+            if (layout) {
+                const int moveAt = lowerTag.indexOf(QLatin1String("\\move("));
+                if (moveAt >= 0) {
+                    const int open = tag.indexOf(QLatin1Char('('), moveAt);
+                    const int close = tag.indexOf(QLatin1Char(')'), open + 1);
+                    if (open > moveAt && close > open) {
+                        const QStringList args =
+                                tag.mid(open + 1, close - open - 1)
+                                        .split(QLatin1Char(','));
+                        if (args.size() >= 4) {
+                            bool okX1 = false, okY1 = false;
+                            bool okX2 = false, okY2 = false;
+                            const double x1 = args.at(0).trimmed().toDouble(&okX1);
+                            const double y1 = args.at(1).trimmed().toDouble(&okY1);
+                            const double x2 = args.at(2).trimmed().toDouble(&okX2);
+                            const double y2 = args.at(3).trimmed().toDouble(&okY2);
+                            if (okX1 && okY1 && okX2 && okY2) {
+                                SubtitleMove move;
+                                move.enabled = true;
+                                move.x1 = x1;
+                                move.y1 = y1;
+                                move.x2 = x2;
+                                move.y2 = y2;
+                                if (args.size() >= 6) {
+                                    bool okT1 = false, okT2 = false;
+                                    const int t1 = args.at(4).trimmed().toInt(&okT1);
+                                    const int t2 = args.at(5).trimmed().toInt(&okT2);
+                                    if (okT1 && okT2) {
+                                        move.startMs = qMax(0, t1);
+                                        move.endMs = qMax(move.startMs, t2);
+                                    }
+                                }
+                                layout->move = move;
+                            }
+                        }
+                    }
+                }
+            }
+
             // \fad(in,out) and \fade(a1,a2,a3,t1,t2,t3,t4); times are in
             // milliseconds relative to the cue start.
             if (layout) {
@@ -1033,6 +1074,37 @@ int SubtitleCue::opacityAt(qint64 positionUs) const
         opacity = qMin(opacity, out);
     }
     return qBound(0, opacity, 255);
+}
+
+SubtitleLayout SubtitleCue::layoutAt(qint64 positionUs) const
+{
+    SubtitleLayout result = layout;
+    result.opacity = opacityAt(positionUs);
+    if (!result.move.enabled)
+        return result;
+
+    const qint64 elapsedUs = qMax<qint64>(0, positionUs - startUs);
+    const int elapsedMs = int(qMin<qint64>(elapsedUs / 1000, 1000000000));
+    const int cueMs = int(qMin<qint64>(
+            qMax<qint64>(0, endUs - startUs) / 1000, 1000000000));
+    const SubtitleMove &move = result.move;
+    const int endMs = move.endMs > 0 ? move.endMs : cueMs;
+
+    double x = move.x2;
+    double y = move.y2;
+    if (elapsedMs <= move.startMs) {
+        x = move.x1;
+        y = move.y1;
+    } else if (elapsedMs < endMs) {
+        const double progress =
+                double(elapsedMs - move.startMs) / double(endMs - move.startMs);
+        x = move.x1 + (move.x2 - move.x1) * progress;
+        y = move.y1 + (move.y2 - move.y1) * progress;
+    }
+    result.hasPosition = true;
+    result.posX = x;
+    result.posY = y;
+    return result;
 }
 
 void SubtitleParser::sortCues(QVector<SubtitleCue> *cues)
