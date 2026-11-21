@@ -1043,6 +1043,159 @@ private:
     int m_channels = 2;
 };
 
+// ---------------------------------------------------------------- DTS
+
+// libdca (dca.h) loads at runtime. The API is GPL-2+ compatible with the
+// application, and the library ships as libdca0 in the distribution, so DTS
+// support does not add a build dependency.
+class DtsDecoderImpl : public AudioDecoder
+{
+public:
+    ~DtsDecoderImpl() override
+    {
+        if (m_state && m_free)
+            m_free(m_state);
+    }
+
+    bool open(const AudioInfo &info, QString *error) override
+    {
+        if (m_state && m_free) {
+            m_free(m_state);
+            m_state = nullptr;
+        }
+        m_pending.clear();
+        m_rate = info.sampleRate > 0 ? info.sampleRate : 48000;
+        m_channels = 2;
+
+        if (!m_lib.open({QStringLiteral("libdca.so.0"), QStringLiteral("libdca.so")})) {
+            if (error)
+                *error = QStringLiteral("libdca.so.0 not found");
+            return false;
+        }
+        m_init = m_lib.sym<void *(*)(uint32_t)>("dca_init");
+        m_syncInfo = m_lib.sym<int (*)(void *, uint8_t *, int *, int *, int *, int *)>(
+                "dca_syncinfo");
+        m_frame = m_lib.sym<int (*)(void *, uint8_t *, int *, float *, float)>("dca_frame");
+        m_blocksNum = m_lib.sym<int (*)(void *)>("dca_blocks_num");
+        m_block = m_lib.sym<int (*)(void *)>("dca_block");
+        m_samples = m_lib.sym<float *(*)(void *)>("dca_samples");
+        m_free = m_lib.sym<void (*)(void *)>("dca_free");
+        if (!m_init || !m_syncInfo || !m_frame || !m_blocksNum || !m_block ||
+                !m_samples || !m_free) {
+            if (error)
+                *error = QStringLiteral("libdca symbols missing");
+            return false;
+        }
+        m_state = m_init(0);
+        if (!m_state) {
+            if (error)
+                *error = QStringLiteral("dca_init failed");
+            return false;
+        }
+        return true;
+    }
+
+    bool decode(const QByteArray &packet, QByteArray &pcm, int *rate,
+                int *channels) override
+    {
+        *rate = m_rate;
+        *channels = m_channels;
+        if (!m_state)
+            return false;
+        if (!packet.isEmpty())
+            m_pending.append(packet);
+
+        // DTS frames may span packets (PES payloads) or be packed several per
+        // packet (MP4/AVI chunks). Keep the tail until the next complete frame.
+        int pos = 0;
+        while (m_pending.size() - pos >= 14) {
+            uint8_t *frame = reinterpret_cast<uint8_t *>(m_pending.data() + pos);
+            int flags = 0;
+            int rateHz = 0;
+            int bitrate = 0;
+            int samplesPerFrame = 0;
+            const int frameBytes = m_syncInfo(m_state, frame, &flags, &rateHz,
+                                              &bitrate, &samplesPerFrame);
+            if (frameBytes <= 0 || frameBytes > 32768) {
+                ++pos; // resync: DTS headers are 14 bits, scan byte by byte
+                continue;
+            }
+            if (m_pending.size() - pos < frameBytes)
+                break;
+
+            int outFlags = DcaStereo | DcaAdjustLevel;
+            float level = 1.0f;
+            if (m_frame(m_state, frame, &outFlags, &level, 0.0f) == 0) {
+                if (rateHz > 0)
+                    m_rate = rateHz;
+                const int blocks = m_blocksNum(m_state);
+                for (int b = 0; b < blocks; ++b) {
+                    if (m_block(m_state) != 0)
+                        break;
+                    const float *samples = m_samples(m_state);
+                    if (!samples)
+                        continue;
+                    // libdca stores each block channel-major (256 samples for
+                    // the left channel followed by 256 for the right one).
+                    const int offset = pcm.size();
+                    pcm.resize(offset + 256 * 2 * int(sizeof(float)));
+                    float *dst = reinterpret_cast<float *>(pcm.data() + offset);
+                    for (int i = 0; i < 256; ++i) {
+                        dst[i * 2] = samples[i];
+                        dst[i * 2 + 1] = samples[256 + i];
+                    }
+                }
+            }
+            pos += frameBytes;
+        }
+        if (pos > 0)
+            m_pending.remove(0, pos);
+        if (m_pending.size() > 65536)
+            m_pending.clear(); // garbage between frames must not grow forever
+        return true;
+    }
+
+    void flush(QByteArray &pcm, int *rate, int *channels) override
+    {
+        Q_UNUSED(pcm)
+        if (m_state && m_free) {
+            m_free(m_state);
+            m_state = nullptr;
+        }
+        if (m_init)
+            m_state = m_init(0);
+        m_pending.clear();
+        if (rate)
+            *rate = m_rate;
+        if (channels)
+            *channels = m_channels;
+    }
+
+    int sampleRate() const override { return m_rate; }
+    int channels() const override { return m_channels; }
+
+private:
+    // libdca dca.h speaker flags: request a stereo downmix with the library's
+    // level adjustment. The mixer still clamps peaks before S16 conversion.
+    enum {
+        DcaStereo = 2,
+        DcaAdjustLevel = 0x100,
+    };
+
+    SharedLib m_lib;
+    void *m_state = nullptr;
+    void *(*m_init)(uint32_t) = nullptr;
+    int (*m_syncInfo)(void *, uint8_t *, int *, int *, int *, int *) = nullptr;
+    int (*m_frame)(void *, uint8_t *, int *, float *, float) = nullptr;
+    int (*m_blocksNum)(void *) = nullptr;
+    int (*m_block)(void *) = nullptr;
+    float *(*m_samples)(void *) = nullptr;
+    void (*m_free)(void *) = nullptr;
+    QByteArray m_pending;
+    int m_rate = 48000;
+    int m_channels = 2;
+};
+
 // ---------------------------------------------------------------- Vorbis
 
 class VorbisDecoderImpl : public AudioDecoder
@@ -1489,6 +1642,8 @@ AudioDecoder *AudioDecoder::create(Codec codec)
         return new OpusDecoderImpl();
     case Codec::AC3:
         return new Ac3Decoder();
+    case Codec::DTS:
+        return new DtsDecoderImpl();
     case Codec::VORBIS:
         return new VorbisDecoderImpl();
     case Codec::FLAC:
@@ -1521,6 +1676,7 @@ bool AudioDecoder::isSupported(Codec codec)
     case Codec::MP2:
     case Codec::OPUS:
     case Codec::AC3:
+    case Codec::DTS:
     case Codec::VORBIS:
     case Codec::FLAC:
         return true;

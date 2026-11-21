@@ -51,6 +51,7 @@ buildext:
       - libfaad2               # AAC 解码（链接）
       - libsamplerate0         # 音频重采样（链接）
       - libpulse0              # PulseAudio 输出
+      - libdca0                # dlopen libdca.so.0（DTS 解码）
       - deepin-event-log       # dlopen libdeepin-event-log.so
       - libmpris-qt6
       - pciutils               # lspci（GPU 信息）

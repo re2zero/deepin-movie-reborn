@@ -2342,6 +2342,11 @@ void UcodecProxy::recreateAudioDecoder()
         delete m_audioDecoder;
         m_audioDecoder = nullptr;
         m_hasAudio = false;
+    } else {
+        qCInfo(dmrUcodec) << "Audio decoder:"
+                          << media::codecName(m_audioInfo.audio.codec)
+                          << m_audioDecoder->sampleRate() << "Hz"
+                          << m_audioDecoder->channels() << "ch";
     }
 }
 

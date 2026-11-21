@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+#include "audiodecoder.h"
 #include "audiomixer.h"
 #include "audiodemuxer.h"
 #include "dvbsubdecoder.h"
@@ -486,6 +487,8 @@ private slots:
     void factoryRejectsAdtsAac();
     void factoryDetects204ByteTs();
     void elementaryAudioDemuxers();
+    void dtsDemuxer();
+    void dtsDecoder();
     void rawVideoDemuxers();
     void subtitleFormats();
     void assLayout();
@@ -724,6 +727,114 @@ void TestUcodecMedia::elementaryAudioDemuxers()
     QVERIFY(ac3->seek(32000));
     QVERIFY(ac3->readPacket(packet));
     QCOMPARE(packet.pts, qint64(32000));
+}
+
+void TestUcodecMedia::dtsDemuxer()
+{
+    const QString path = QFINDTESTDATA("data/dts-core-5.1.dts");
+    QVERIFY(!path.isEmpty());
+    QCOMPARE(sniffFormatName(path), QStringLiteral("DTS"));
+
+    QString error;
+    std::unique_ptr<MediaSource> source(createMediaSource(path, &error));
+    QVERIFY2(source != nullptr, qPrintable(error));
+    QCOMPARE(source->formatName(), QStringLiteral("DTS"));
+    QCOMPARE(source->durationUs(), qint64(53333));
+
+    const QList<StreamInfo> streams = source->streams();
+    QCOMPARE(streams.size(), 1);
+    QCOMPARE(streams.first().audio.codec, Codec::DTS);
+    QCOMPARE(streams.first().audio.sampleRate, 48000);
+    QCOMPARE(streams.first().audio.channels, 6);
+    QVERIFY(streams.first().audio.bitrate >= 1500000);
+
+    source->selectStreams(-1, streams.first().index, -1);
+    Packet packet;
+    QVERIFY(source->readPacket(packet));
+    QCOMPARE(packet.stream, streams.first().index);
+    QCOMPARE(packet.data.size(), 2048);
+    QCOMPARE(packet.pts, qint64(0));
+    QCOMPARE(packet.duration, qint64(10666));
+
+    QVERIFY(source->seek(21333));
+    QVERIFY(source->readPacket(packet));
+    QCOMPARE(packet.pts, qint64(21333));
+    QCOMPARE(packet.data.size(), 2048);
+
+    int count = 1;
+    qint64 lastPts = packet.pts;
+    while (source->readPacket(packet)) {
+        lastPts = packet.pts;
+        ++count;
+    }
+    QCOMPARE(count, 3); // frames 2, 3 and 4 remain after the seek
+    QCOMPARE(lastPts, qint64(42666));
+}
+
+void TestUcodecMedia::dtsDecoder()
+{
+    QVERIFY(AudioDecoder::isSupported(Codec::DTS));
+
+    const QString path = QFINDTESTDATA("data/dts-core-5.1.dts");
+    QVERIFY(!path.isEmpty());
+    QFile file(path);
+    QVERIFY(file.open(QIODevice::ReadOnly));
+    const QByteArray dts = file.readAll();
+    QCOMPARE(dts.size(), 10240); // five 2048-byte core frames
+
+    AudioInfo info;
+    info.codec = Codec::DTS;
+    info.sampleRate = 48000;
+    info.channels = 6;
+
+    std::unique_ptr<AudioDecoder> decoder(AudioDecoder::create(Codec::DTS));
+    QVERIFY(decoder);
+    QString error;
+    if (!decoder->open(info, &error))
+        QSKIP(qPrintable(QStringLiteral("libdca unavailable: %1").arg(error)));
+
+    QByteArray pcm;
+    int rate = 0;
+    int channels = 0;
+    QVERIFY(decoder->decode(dts, pcm, &rate, &channels));
+    QCOMPARE(rate, 48000);
+    QCOMPARE(channels, 2);
+    QCOMPARE(pcm.size(), 5 * 512 * 2 * int(sizeof(float)));
+
+    const float *samples = reinterpret_cast<const float *>(pcm.constData());
+    const int total = pcm.size() / int(sizeof(float));
+    float peak = 0.0f;
+    for (int i = 0; i < total; ++i) {
+        QVERIFY(std::isfinite(samples[i]));
+        peak = qMax(peak, std::fabs(samples[i]));
+    }
+    QVERIFY(peak > 0.01f);
+    QVERIFY(peak <= 1.0001f);
+
+    // The same frames split across packets must decode identically; the
+    // decoder keeps the partial frame in its pending buffer.
+    std::unique_ptr<AudioDecoder> split(AudioDecoder::create(Codec::DTS));
+    QVERIFY(split);
+    QVERIFY(split->open(info, &error));
+    QByteArray splitPcm;
+    for (int offset = 0; offset < dts.size(); offset += 1000) {
+        QVERIFY(split->decode(dts.mid(offset, 1000), splitPcm, &rate, &channels));
+    }
+    QCOMPARE(splitPcm, pcm);
+
+    // Leading garbage (e.g. a PES header remainder after a seek) is skipped.
+    std::unique_ptr<AudioDecoder> resync(AudioDecoder::create(Codec::DTS));
+    QVERIFY(resync);
+    QVERIFY(resync->open(info, &error));
+    QByteArray resyncPcm;
+    QVERIFY(resync->decode(QByteArray("\x00\x11\x22\x33\x44\x55\x66", 7) + dts,
+                           resyncPcm, &rate, &channels));
+    QCOMPARE(resyncPcm, pcm);
+
+    // Flushing drops buffered bytes and inter-frame decoder state.
+    decoder->flush(pcm, &rate, &channels);
+    QCOMPARE(rate, 48000);
+    QCOMPARE(channels, 2);
 }
 
 void TestUcodecMedia::rawVideoDemuxers()

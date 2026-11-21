@@ -16,6 +16,7 @@ set(UCODEC_MEDIA_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../../src/backends/ucodec/media
 
 add_executable(ucodec-media-test
     test_ucodec_media.cpp
+    ${UCODEC_MEDIA_DIR}/audiodecoder.cpp
     ${UCODEC_MEDIA_DIR}/audiomixer.cpp
     ${UCODEC_MEDIA_DIR}/audiodemuxer.cpp
     ${UCODEC_MEDIA_DIR}/mediasource.cpp
@@ -33,6 +34,7 @@ add_executable(ucodec-media-test
 
 target_include_directories(ucodec-media-test PRIVATE
     ${UCODEC_MEDIA_DIR}
+    ${UCODEC_MEDIA_DIR}/../third_party/include
     ${SAMPLERATE_INCLUDE_DIRS}
 )
 target_link_libraries(ucodec-media-test PRIVATE

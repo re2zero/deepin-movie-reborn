@@ -548,6 +548,72 @@ bool parseAdtsHeader(const uchar *h, int avail, int *headerSize, int *frameSize,
     return true;
 }
 
+bool parseDtsHeader(const uchar *h, int avail, int *frameSize, int *rate,
+                    int *channels, int *blocks)
+{
+    if (avail < 14)
+        return false;
+    const quint32 sync = qFromBigEndian<quint32>(h);
+    const bool littleEndian = sync == 0xFE7F0180u;
+    if (!littleEndian && sync != 0x7FFE8001u)
+        return false; // 14-bit core streams are not indexed by this demuxer
+
+    // DTS packs header fields MSB-first into 16-bit words. Little-endian core
+    // streams only swap the bytes inside each word.
+    auto wordAt = [&](int index) -> quint32 {
+        const uchar *p = h + index * 2;
+        return littleEndian
+                ? quint32(quint32(p[0]) | (quint32(p[1]) << 8))
+                : quint32((quint32(p[0]) << 8) | quint32(p[1]));
+    };
+    int bitPos = 32;
+    auto get = [&](int count) -> quint32 {
+        quint32 value = 0;
+        while (count-- > 0) {
+            const int word = bitPos / 16;
+            const int offset = bitPos % 16;
+            value = (value << 1) | ((wordAt(word) >> (15 - offset)) & 1);
+            ++bitPos;
+        }
+        return value;
+    };
+
+    const int frameType = int(get(1));
+    get(5); // samples deficit
+    get(1); // CRC present
+    const int nblks = int(get(7)) + 1; // PCM blocks of 32 samples
+    const int size = int(get(14)) + 1;
+    const int amode = int(get(6));
+    const int rateIndex = int(get(4));
+    get(5); // bit rate index
+    // downmix, dynrange, timestamp, aux_data, hdcd, ext_descr, ext_coding, aspf
+    get(1 + 1 + 1 + 1 + 1 + 3 + 1 + 1);
+    const int lfe = int(get(2));
+
+    // DTS sample rate codes are not a contiguous table.
+    static const int rates[16] = {
+        0, 8000, 16000, 32000, 0, 0, 11025, 22050,
+        44100, 0, 0, 12000, 24000, 48000, 96000, 192000,
+    };
+    static const quint8 channelCounts[16] = {
+        1, 2, 2, 2, 2, 3, 3, 4, 4, 5, 6, 6, 6, 7, 8, 8,
+    };
+    if (frameType != 1 || size < 96 || size > 16384 || nblks < 1 || nblks > 128 ||
+            rateIndex < 0 || rateIndex >= 16 || rates[rateIndex] == 0 ||
+            amode < 0 || amode >= 16) {
+        return false;
+    }
+    if (frameSize)
+        *frameSize = size;
+    if (rate)
+        *rate = rates[rateIndex];
+    if (channels)
+        *channels = channelCounts[amode] + (lfe ? 1 : 0);
+    if (blocks)
+        *blocks = nblks;
+    return true;
+}
+
 bool parseAc3Header(const uchar *h, int avail, int *frameSize, int *rate, int *channels)
 {
     if (avail < 7 || h[0] != 0x0B || h[1] != 0x77)
@@ -600,18 +666,20 @@ bool ElementaryAudioDemuxer::open(const QString &path, QString *error)
     const qint64 start = skipId3v2(m_file, fileSize);
     qint64 pos = start;
     qint64 ptsUs = 0;
+    qint64 dtsSamples = 0;
     int firstRate = 0;
     int firstChannels = 0;
     int firstBitrate = 0;
     QByteArray buffer;
     qint64 bufferStart = -1;
+    const int headerBytes = m_kind == Dts ? 14 : 7;
 
-    while (pos + 7 <= fileSize) {
+    while (pos + headerBytes <= fileSize) {
         if (bufferStart < 0 || pos < bufferStart ||
-                pos + 7 > bufferStart + buffer.size()) {
+                pos + headerBytes > bufferStart + buffer.size()) {
             bufferStart = pos;
             buffer = m_file.readAt(pos, 1 << 20);
-            if (buffer.size() < 7)
+            if (buffer.size() < headerBytes)
                 break;
         }
         const uchar *p = reinterpret_cast<const uchar *>(buffer.constData()) +
@@ -626,17 +694,31 @@ bool ElementaryAudioDemuxer::open(const QString &path, QString *error)
             int headerSize = 0;
             ok = parseAdtsHeader(p, avail, &headerSize, &frameSize, &rate,
                                  &channels, &blocks);
-        } else {
+        } else if (m_kind == Ac3) {
             ok = parseAc3Header(p, avail, &frameSize, &rate, &channels);
+        } else {
+            ok = parseDtsHeader(p, avail, &frameSize, &rate, &channels, &blocks);
         }
         if (!ok || frameSize <= 0 || pos + frameSize > fileSize) {
             ++pos;
             continue;
         }
 
-        const qint64 durationUs = m_kind == Adts
-                ? qint64(blocks) * 1024LL * 1000000LL / rate
-                : 1536LL * 1000000LL / rate;
+        qint64 durationUs = 0;
+        qint64 framePtsUs = ptsUs;
+        if (m_kind == Dts) {
+            // DTS PTS must be derived from the cumulative sample count: the
+            // per-frame duration is fractional at 48 kHz and would drift.
+            const qint64 samples = qint64(blocks) * 32;
+            framePtsUs = dtsSamples * 1000000LL / rate;
+            durationUs = (dtsSamples + samples) * 1000000LL / rate - framePtsUs;
+            dtsSamples += samples;
+        } else {
+            durationUs = m_kind == Adts
+                    ? qint64(blocks) * 1024LL * 1000000LL / rate
+                    : 1536LL * 1000000LL / rate;
+            ptsUs += durationUs;
+        }
         if (firstRate == 0) {
             firstRate = rate;
             firstChannels = channels;
@@ -647,33 +729,34 @@ bool ElementaryAudioDemuxer::open(const QString &path, QString *error)
 
         Frame frame;
         frame.offset = pos;
-        frame.ptsUs = ptsUs;
+        frame.ptsUs = framePtsUs;
         frame.durationUs = durationUs;
         frame.size = frameSize;
         m_frames.append(frame);
-        ptsUs += durationUs;
         pos += frameSize;
     }
 
     if (m_frames.isEmpty() || firstRate <= 0) {
         m_error = m_kind == Adts ? QStringLiteral("AAC: no ADTS frames found")
-                                 : QStringLiteral("AC-3: no syncframes found");
+                : m_kind == Ac3 ? QStringLiteral("AC-3: no syncframes found")
+                                : QStringLiteral("DTS: no core frames found");
         if (error)
             *error = m_error;
         return false;
     }
 
-    m_durationUs = ptsUs;
+    m_durationUs = m_frames.last().ptsUs + m_frames.last().durationUs;
 
     StreamInfo stream;
     stream.type = StreamInfo::Audio;
     stream.index = 0;
-    stream.audio.codec = m_kind == Adts ? Codec::AAC : Codec::AC3;
+    stream.audio.codec = m_kind == Adts ? Codec::AAC
+            : m_kind == Ac3 ? Codec::AC3 : Codec::DTS;
     stream.audio.sampleRate = firstRate;
     stream.audio.channels = firstChannels > 0 ? firstChannels : 2;
     stream.audio.bitrate = firstBitrate;
     stream.audio.codecName = m_kind == Adts ? QStringLiteral("AAC")
-                                            : QStringLiteral("AC-3");
+            : m_kind == Ac3 ? QStringLiteral("AC-3") : QStringLiteral("DTS");
     m_streams.append(stream);
     m_streamIndex = 0;
     selectStreams(-1, 0, -1);

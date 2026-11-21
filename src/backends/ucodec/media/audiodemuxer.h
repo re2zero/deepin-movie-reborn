@@ -71,13 +71,14 @@ private:
     QString m_error;
 };
 
-// Raw ADTS AAC / AC-3 elementary streams with a frame index.
+// Raw ADTS AAC / AC-3 / DTS elementary streams with a frame index.
 class ElementaryAudioDemuxer : public MediaSource
 {
 public:
     enum Kind {
         Adts, // AAC with ADTS headers
         Ac3,  // AC-3 syncframes
+        Dts,  // DTS core syncframes (16-bit big/little endian)
     };
 
     explicit ElementaryAudioDemuxer(Kind kind) : m_kind(kind) {}
@@ -87,7 +88,9 @@ public:
     qint64 durationUs() const override { return m_durationUs; }
     QString formatName() const override
     {
-        return m_kind == Adts ? QStringLiteral("AAC (ADTS)") : QStringLiteral("AC-3");
+        return m_kind == Adts ? QStringLiteral("AAC (ADTS)")
+                : m_kind == Ac3 ? QStringLiteral("AC-3")
+                                : QStringLiteral("DTS");
     }
     bool readPacket(Packet &packet) override;
     bool seek(qint64 targetUs) override;

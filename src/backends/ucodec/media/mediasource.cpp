@@ -13,6 +13,7 @@
 
 #include <QFile>
 #include <QFileInfo>
+#include <QtEndian>
 
 namespace dmr {
 namespace media {
@@ -101,6 +102,17 @@ bool looksLikeAc3(const QByteArray &head)
            quint8(head.at(1)) == 0x77;
 }
 
+bool looksLikeDts(const QByteArray &head)
+{
+    if (head.size() < 4)
+        return false;
+    const quint32 sync = qFromBigEndian<quint32>(
+            reinterpret_cast<const uchar *>(head.constData()));
+    // 16-bit big/little endian DTS core. 14-bit core streams are left to
+    // containers that carry a proper codec header.
+    return sync == 0x7FFE8001u || sync == 0xFE7F0180u;
+}
+
 bool looksLikeMp3(const QByteArray &head)
 {
     if (head.size() >= 3 && head.left(3) == "ID3")
@@ -149,6 +161,8 @@ QString sniffFormatName(const QString &path)
         return QStringLiteral("AAC (ADTS)");
     if (looksLikeAc3(head))
         return QStringLiteral("AC-3");
+    if (looksLikeDts(head))
+        return QStringLiteral("DTS");
     if (looksLikeMp3(head))
         return QStringLiteral("MPEG audio");
     if (looksLikeMp4(head))
@@ -196,6 +210,8 @@ MediaSource *createMediaSource(const QString &path, QString *error)
         source = new ElementaryAudioDemuxer(ElementaryAudioDemuxer::Adts);
     } else if (looksLikeAc3(head)) {
         source = new ElementaryAudioDemuxer(ElementaryAudioDemuxer::Ac3);
+    } else if (looksLikeDts(head)) {
+        source = new ElementaryAudioDemuxer(ElementaryAudioDemuxer::Dts);
     } else if (looksLikeOgg(head)) {
         source = new OggDemuxer();
     } else if (looksLikeMp3(head)) {
@@ -220,6 +236,8 @@ MediaSource *createMediaSource(const QString &path, QString *error)
         source = new ElementaryAudioDemuxer(ElementaryAudioDemuxer::Adts);
     } else if (suffix == QLatin1String("ac3")) {
         source = new ElementaryAudioDemuxer(ElementaryAudioDemuxer::Ac3);
+    } else if (suffix == QLatin1String("dts")) {
+        source = new ElementaryAudioDemuxer(ElementaryAudioDemuxer::Dts);
     } else if (suffix == QLatin1String("ogg") || suffix == QLatin1String("oga") ||
                suffix == QLatin1String("opus")) {
         source = new OggDemuxer();

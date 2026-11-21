@@ -34,6 +34,7 @@ _The **master** branch is current development branch, build dependencies may cha
   - libvorbis0a / libvorbisfile3
   - libflac
   - liba52-0.7.4
+  - libdca0（DTS core）
 * Qt5(>= 5.6) with modules:
   - qtbase5-dev
   - qtbase5-private-dev

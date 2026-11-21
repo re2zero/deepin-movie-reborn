@@ -703,6 +703,12 @@ bool Mp4Demuxer::parseStsd(Track &track, const QByteArray &data, qint64 begin,
         } else if (type == fourcc("ec-3")) {
             ai.codec = Codec::EAC3;
             ai.codecName = QStringLiteral("E-AC-3");
+        } else if (type == fourcc("dtsc") || type == fourcc("dtsh") ||
+                   type == fourcc("dtsl") || type == fourcc("dtse")) {
+            // DTS core / DTS-HD HRA / DTS-HD MA / DTS Express. libdca decodes
+            // the core substream carried by all of these sample entries.
+            ai.codec = Codec::DTS;
+            ai.codecName = QStringLiteral("DTS");
         } else if (type == fourcc("Opus") || type == fourcc("opus")) {
             ai.codec = Codec::OPUS;
             ai.codecName = QStringLiteral("Opus");
