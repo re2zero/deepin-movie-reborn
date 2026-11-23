@@ -8,6 +8,7 @@
 
 #include "media/mediasource.h"
 
+#include <cstring>
 #include <memory>
 
 extern "C" {
@@ -49,12 +50,19 @@ bool HwdecProbe::isFileCanHwdec(const QUrl& url, QList<QString>& hwList)
         if (stream.type != media::StreamInfo::Video)
             continue;
         if (media::isVideoCodec(stream.video.codec)) {
-            if (probe.has_vaapi &&
-                    ((stream.video.codec == media::Codec::H264 && probe.has_vaapi_h264_dec) ||
-                     (stream.video.codec == media::Codec::HEVC && probe.has_vaapi_hevc_dec))) {
-                hwList.append(QStringLiteral("vaapi"));
+            /* ucodec 0.2.0+ reports capabilities as a per-codec matrix
+             * instead of the retired has_vaapi_<codec>_dec fields. */
+            const ucodec_codec_caps *caps = nullptr;
+            const char *name = media::codecName(stream.video.codec);
+            for (int i = 0; i < probe.n_codec_caps; ++i) {
+                if (std::strcmp(probe.codec_caps[i].codec, name) == 0) {
+                    caps = &probe.codec_caps[i];
+                    break;
+                }
             }
-            if (probe.has_nvdec)
+            if (probe.has_vaapi && caps && caps->vaapi_dec)
+                hwList.append(QStringLiteral("vaapi"));
+            if (probe.has_nvdec && caps && caps->nvdec)
                 hwList.append(QStringLiteral("nvdec"));
         }
         break;
