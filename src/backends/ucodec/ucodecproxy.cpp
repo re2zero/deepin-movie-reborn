@@ -46,6 +46,11 @@ const int kFrameQueueSize = 8;
 const int kFrameHistorySize = 8;
 const int kSubtitleDefaultDurationUs = 3000000;
 const int kFirstExternalSubtitleId = 1000000;
+// Packets a decoder may consume without producing one picture before
+// playback is declared failed (longest reorder chains stay far below this).
+const int kNoFramePacketLimit = 120;
+// Upper bound on the keyframe wait after a ucodec path fallback.
+const int kFallbackKeyWaitMax = 300;
 
 bool isTextSubtitleFormat(const QString &format)
 {
@@ -1808,6 +1813,7 @@ bool UcodecProxy::createVideoDecoder()
         return false;
     }
     ucodec_decoder_set_ram_cb(m_decoder, &UcodecProxy::ramFrameCallback, this);
+    m_decoderPath = int(ucodec_decoder_get_path(m_decoder));
     // A seek can land after the in-band SPS/PPS, so feed the container's
     // parameter sets with the first packet of the new decoder session.
     m_needVideoHeaders = !m_videoHeaders.isEmpty();
@@ -1834,6 +1840,11 @@ void UcodecProxy::startThreads()
     m_videoDone = !m_hasVideo;
     m_audioDone = !m_hasAudio;
     m_consecutiveDecodeErrors = 0;
+    m_videoPacketsFed = 0;
+    m_videoFramesDelivered = 0;
+    m_invalidVideoFrames = 0;
+    m_waitKeyframeAfterFallback = false;
+    m_fallbackKeyWait = 0;
     m_rawDisplayPtsUs = -1;
 
     m_videoPackets.reset(new PacketQueue(kVideoPacketQueueSize));
@@ -1916,6 +1927,20 @@ void UcodecProxy::videoLoop()
         if (packet.data.isEmpty())
             continue;
 
+        // ucodec rebuilds a failed hardware session on its software engine
+        // and expects the caller to resume on a keyframe; the software DPB
+        // also needs the parameter sets back. Stay bounded in case a demuxer
+        // does not flag keyframes reliably.
+        if (m_waitKeyframeAfterFallback.load()) {
+            if (!packet.key && m_fallbackKeyWait < kFallbackKeyWaitMax) {
+                ++m_fallbackKeyWait;
+                continue;
+            }
+            if (m_waitKeyframeAfterFallback.exchange(false))
+                m_needVideoHeaders = !m_videoHeaders.isEmpty();
+            m_fallbackKeyWait = 0;
+        }
+
         // Raw streams: seed the display clock from the first packet (the
         // keyframe after a seek), then ignore packet timestamps in
         // onDecodedFrame.
@@ -1925,25 +1950,57 @@ void UcodecProxy::videoLoop()
         QByteArray payload = packet.data;
         if (m_needVideoHeaders.exchange(false))
             payload = m_videoHeaders + payload;
+        const int fed = m_videoPacketsFed.fetch_add(1) + 1;
         ucodec_status status = ucodec_decoder_decode(m_decoder,
                                                      reinterpret_cast<const uint8_t *>(payload.constData()),
                                                      payload.size(), packet.pts);
         if (status != UCODEC_OK) {
-            const int errors = ++m_consecutiveDecodeErrors;
-            if (errors == 1 || errors % 16 == 0)
-                qCWarning(dmrUcodec) << "Video decode error" << status << "count" << errors;
-            if (errors >= 32) {
-                qCCritical(dmrUcodec) << "Too many video decode errors, aborting playback";
-                m_fatalError = true;
-                break;
+            // A path switch is ucodec's own recovery (consecutive-error or
+            // density-window fallback): do not count that packet against the
+            // player's abort budget, which is what made playback die exactly
+            // when the library was about to recover.
+            const int path = m_decoder ? int(ucodec_decoder_get_path(m_decoder))
+                                       : int(UCODEC_PATH_SW);
+            if (m_decoder && path != m_decoderPath.exchange(path)) {
+                qCWarning(dmrUcodec) << "Video decoder switched to path" << path
+                                     << ucodec_decoder_get_path_reason(m_decoder);
+                m_consecutiveDecodeErrors = 0;
+                m_waitKeyframeAfterFallback = true;
+                m_fallbackKeyWait = 0;
+            } else {
+                const int errors = ++m_consecutiveDecodeErrors;
+                if (errors == 1 || errors % 16 == 0)
+                    qCWarning(dmrUcodec) << "Video decode error" << status << "count" << errors;
+                if (errors >= 32) {
+                    qCCritical(dmrUcodec) << "Too many video decode errors, aborting playback";
+                    m_fatalError = true;
+                    break;
+                }
             }
         } else {
             m_consecutiveDecodeErrors = 0;
+        }
+
+        // A decoder can accept every packet and still deliver nothing (e.g.
+        // a profile/chroma the software engine silently drops). Fail visibly
+        // instead of playing black video under audio, and catch short clips
+        // at EOF below.
+        if (m_videoFramesDelivered.load() == 0 && fed >= kNoFramePacketLimit) {
+            qCCritical(dmrUcodec) << "Video decoder produced no frames in the first"
+                                  << fed << "packets (unsupported profile or bit depth?)";
+            m_fatalError = true;
+            break;
         }
     }
 
     if (!m_abort.load() && m_decoder && !m_fatalError.load())
         ucodec_decoder_flush(m_decoder);
+    if (!m_abort.load() && !m_fatalError.load() && m_videoPacketsFed.load() > 0 &&
+            m_videoFramesDelivered.load() == 0) {
+        qCCritical(dmrUcodec) << "Video decoder produced no frames from"
+                              << m_videoPacketsFed.load() << "packets; aborting playback";
+        m_fatalError = true;
+    }
     m_videoDone = true;
 }
 
@@ -2027,6 +2084,15 @@ void UcodecProxy::onDecodedFrame(const ucodec_frame *frame)
             m_rawDisplayPtsUs += qint64(1000000.0 / fps + 0.5);
         }
         m_frames->push(videoFrame);
+        m_videoFramesDelivered.fetch_add(1);
+    } else {
+        // Unknown layout (UCODEC_FMT_NONE and friends): the decode itself
+        // "succeeded" but the picture cannot be rendered. Counted so the
+        // zero-frame watchdog can explain the black screen.
+        const int invalid = m_invalidVideoFrames.fetch_add(1) + 1;
+        if (invalid == 1 || invalid % 60 == 0)
+            qCWarning(dmrUcodec) << "Dropped decoded frame with unsupported format"
+                                 << int(frame->format) << "count" << invalid;
     }
 }
 

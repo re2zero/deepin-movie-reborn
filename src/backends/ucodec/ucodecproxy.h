@@ -233,6 +233,17 @@ private:
     std::atomic<qint64> m_lastPresentedPts{-1};
     std::atomic<qint64> m_lastElapsedUs{0};
     std::atomic<int> m_consecutiveDecodeErrors{0};
+    // Decoder health. ucodec can switch a hardware session to its software
+    // engine mid-stream, and some profiles decode "successfully" without ever
+    // producing a picture; both need player-side accounting.
+    std::atomic<int> m_decoderPath{UCODEC_PATH_SW};
+    std::atomic<int> m_videoPacketsFed{0};
+    std::atomic<int> m_videoFramesDelivered{0};
+    std::atomic<int> m_invalidVideoFrames{0};
+    std::atomic<bool> m_waitKeyframeAfterFallback{false};
+    // Bounded keyframe wait: a fallback resumes on a keyframe, but demuxers
+    // without reliable key flags must not stall the feed forever.
+    int m_fallbackKeyWait = 0;
     // Raw elementary streams have no display timestamps. Frames get a
     // monotonic cadence in decoder output (display) order instead of the
     // demuxer's decode-order packet timestamps. Video thread only.
