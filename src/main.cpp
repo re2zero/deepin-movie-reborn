@@ -41,8 +41,11 @@
 #include <unistd.h>
 #include <fcntl.h>
 #include <pthread.h>
-#include <va/va_x11.h>
 #include <X11/Xlib.h>
+
+extern "C" {
+#include <ucodec/ucodec.h>
+}
 
 static Display *g_qtDisplay = nullptr;
 
@@ -109,35 +112,17 @@ bool runSingleInstance()
 }
 
 #ifdef __x86_64__
-//进程检测是否支持硬解
-void checkIsCanHwdec(int argc, char *argv[])
+// 进程检测是否支持硬解（`deepin-movie hwdec`，供外部脚本调用）。
+// 走 ucodec 的能力探测，与播放器实际使用的解码链一致，不再直接依赖 libva。
+void checkIsCanHwdec()
 {
-    qCDebug(appMovie) << "checkIsCanHwdec";
-    QApplication a(argc, argv);
-
-    Display *x11 = QX11Info::display();
-    if (!x11) {
-        qCDebug(appMovie) << "checkIsCanHwdec: x11 display is null";
-        exit(-1);
-    }
-
-    VADisplay display = vaGetDisplay(x11);
-    if (!display) {
-        qCDebug(appMovie) << "checkIsCanHwdec: VA display is null";
-        exit(-1);
-    }
-
-    int major, minor;
-    int status = 0;
-    try {
-        status = vaInitialize(display, &major, &minor);
-    } catch (...) {
-        qCDebug(appMovie) << "checkIsCanHwdec: catch exception";
-        status = -1;
-    }
-
-    qCDebug(appMovie) << "checkIsCanHwdec end";
-    exit(status);
+    ucodec_probe_result probe;
+    const bool probed = ucodec_probe(&probe) == UCODEC_OK;
+    const bool supported = probed && (probe.has_vaapi || probe.has_nvdec);
+    qCDebug(appMovie) << "checkIsCanHwdec:"
+                      << (supported ? "supported" : "unsupported")
+                      << (probed ? ucodec_probe_last_reason() : "probe failed");
+    exit(supported ? 0 : -1);
 }
 #endif
 //UOS_AI调用函数
@@ -311,7 +296,7 @@ int main(int argc, char *argv[])
     qCDebug(appMovie) << "__x86_64__ defined.";
     if (!dmr::utils::first_check_wayland_env() && argc == 2 && strcmp(argv[1],"hwdec") == 0) {
         qCDebug(appMovie) << "Hardware decoding check requested with argc:" << argc << ", argv[1]:" << argv[1];
-        checkIsCanHwdec(argc, argv);
+        checkIsCanHwdec();
         qCDebug(appMovie) << "checkIsCanHwdec() completed.";
     } else {
         qCDebug(appMovie) << "Hardware decoding check not requested or invalid arguments.";

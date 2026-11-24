@@ -20,9 +20,6 @@ Q_DECLARE_LOGGING_CATEGORY(appMovie)
 // libdmr 共享库（libdmr.so，可被其他程序链接加载）
 Q_DECLARE_LOGGING_CATEGORY(dmrLib)
 
-// mpv 后端（同时编入主程序与 libdmr）
-Q_DECLARE_LOGGING_CATEGORY(dmrMpv)
-
 // ucodec 后端（同时编入主程序与 libdmr）
 Q_DECLARE_LOGGING_CATEGORY(dmrUcodec)
 

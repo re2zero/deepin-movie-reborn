@@ -74,7 +74,7 @@ if (Qt6_FOUND)
 
     target_include_directories(${CMD_NAME} PUBLIC ${PROJECT_INCLUDE})
 
-    set(TARGET_LIBS X11 Xtst PkgConfig::Xcb Qt6::Widgets Qt6::Network Qt6::DBus Qt6::Sql Qt6::Svg Dtk6::Core Dtk6::Widget Dtk6::Gui PkgConfig::MPRIS PkgConfig::DRM GL va va-x11
+    set(TARGET_LIBS X11 Xtst PkgConfig::Xcb Qt6::Widgets Qt6::Network Qt6::DBus Qt6::Sql Qt6::Svg Dtk6::Core Dtk6::Widget Dtk6::Gui PkgConfig::MPRIS PkgConfig::DRM GL
         Qt6::Concurrent Qt6::Xml Qt6::SvgWidgets Qt6::OpenGL Qt6::Core Qt6::Gui Qt6::GuiPrivate Qt6::OpenGLWidgets
         ucodec::ucodec PkgConfig::Samplerate PkgConfig::PulseSimple)
 
@@ -174,7 +174,7 @@ else()
 
     target_include_directories(${CMD_NAME} PUBLIC ${PROJECT_INCLUDE})
 
-    set(TARGET_LIBS X11 Xtst PkgConfig::Xcb Qt5::Widgets Qt5::X11Extras Qt5::Network Qt5::DBus Qt5::Sql Qt5::Svg Dtk::Core Dtk::Widget PkgConfig::MPRIS PkgConfig::DBusextended PkgConfig::DRM GL va va-x11
+    set(TARGET_LIBS X11 Xtst PkgConfig::Xcb Qt5::Widgets Qt5::X11Extras Qt5::Network Qt5::DBus Qt5::Sql Qt5::Svg Dtk::Core Dtk::Widget PkgConfig::MPRIS PkgConfig::DBusextended PkgConfig::DRM GL
         Qt5::Concurrent Qt5::Xml ucodec::ucodec PkgConfig::Samplerate PkgConfig::PulseSimple)
 
     target_link_libraries(${CMD_NAME} ${TARGET_LIBS} ${Other_LIBRARIES})

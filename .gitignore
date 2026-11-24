@@ -9,7 +9,15 @@ debian/debhelper-build-stamp
 debian/deepin-movie-reborn.debhelper.log
 debian/deepin-movie-reborn.substvars
 debian/deepin-movie-reborn/
+debian/deepin-movie/
+debian/libdmr/
+debian/libdmr-dev/
+debian/.debhelper/
+debian/tmp/
+debian/*.substvars
+debian/*.debhelper.log
 debian/files
+obj-*/
 
 CMakeLists.txt.user
 

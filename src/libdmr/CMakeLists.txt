@@ -31,8 +31,7 @@ target_include_directories(${CMD_NAME} PUBLIC
     ${PROJECT_SOURCE_DIR}/../common
     ${PROJECT_SOURCE_DIR}/../backends/ucodec
     ${PROJECT_SOURCE_DIR}/../backends/ucodec/media
-    ${PROJECT_SOURCE_DIR}/../backends/ucodec/third_party/include
-    drm)
+    ${PROJECT_SOURCE_DIR}/../backends/ucodec/third_party/include)
 
 find_package(Qt6 QUIET)
 
