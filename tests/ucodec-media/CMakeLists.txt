@@ -30,6 +30,7 @@ add_executable(ucodec-media-test
     ${UCODEC_MEDIA_DIR}/dvbsubdecoder.cpp
     ${UCODEC_MEDIA_DIR}/pgsdecoder.cpp
     ${UCODEC_MEDIA_DIR}/suptrack.cpp
+    ${UCODEC_MEDIA_DIR}/videoframe.cpp
 )
 
 target_include_directories(ucodec-media-test PRIVATE

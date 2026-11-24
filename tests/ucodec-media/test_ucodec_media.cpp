@@ -12,6 +12,7 @@
 #include "subtitle.h"
 #include "suptrack.h"
 #include "tsdemuxer.h"
+#include "videoframe.h"
 
 #include <QDir>
 #include <QFile>
@@ -504,6 +505,7 @@ private slots:
     void supTrack();
     void dvbSubDecoder();
     void tsDvbPesCompletes();
+    void tenBitFramesDownconvert();
 };
 
 void TestUcodecMedia::mixerBypassKeepsFrameCount()
@@ -2025,6 +2027,93 @@ void TestUcodecMedia::tsDvbPesCompletes()
     }
     QVERIFY(seenSubtitle);
     QVERIFY(subtitleReadIndex <= 2);
+}
+
+void TestUcodecMedia::tenBitFramesDownconvert()
+{
+    const auto put16 = [](QByteArray &buf, int index, quint16 v) {
+        qToLittleEndian(v, reinterpret_cast<uchar *>(buf.data() + index));
+    };
+
+    // 4x2 luma + 2x1 chroma, 10-bit sample values.
+    const quint16 luma[8] = {0, 1023, 512, 1020, 256, 768, 64, 960};
+
+    // P010: 2 planes, 10 bits left-aligned in 16-bit words, interleaved UV.
+    QByteArray p010y(4 * 2 * 2, '\0');
+    QByteArray p010uv(2 * 1 * 4, '\0');
+    for (int i = 0; i < 8; ++i)
+        put16(p010y, i * 2, quint16(luma[i] << 6));
+    put16(p010uv, 0, quint16(512 << 6));  // U0
+    put16(p010uv, 2, quint16(1020 << 6)); // V0
+    put16(p010uv, 4, quint16(256 << 6));  // U1
+    put16(p010uv, 6, quint16(1023 << 6)); // V1
+
+    ucodec_frame frame{};
+    frame.data[0] = reinterpret_cast<uint8_t *>(p010y.data());
+    frame.data[1] = reinterpret_cast<uint8_t *>(p010uv.data());
+    frame.linesize[0] = 8;
+    frame.linesize[1] = 8;
+    frame.format = UCODEC_FMT_P010;
+    frame.width = 4;
+    frame.height = 2;
+    frame.pts = 42;
+
+    VideoFrame out = videoFrameFromUcodec(&frame, ColorSpace::BT2020, true);
+    QVERIFY(out.isValid());
+    QCOMPARE(out.format, int(UCODEC_FMT_YUV420P));
+    QCOMPARE(out.width, 4);
+    QCOMPARE(out.height, 2);
+    QCOMPARE(out.chromaWidth, 2);
+    QCOMPARE(out.chromaHeight, 1);
+    QCOMPARE(out.fullRange, true);
+    QCOMPARE(out.pts, qint64(42));
+    const quint8 wantY[8] = {0, 255, 128, 255, 64, 192, 16, 240};
+    for (int i = 0; i < 8; ++i)
+        QCOMPARE(static_cast<quint8>(out.y.at(i)), wantY[i]);
+    QCOMPARE(static_cast<quint8>(out.u.at(0)), quint8(128));
+    QCOMPARE(static_cast<quint8>(out.v.at(0)), quint8(255));
+    QCOMPARE(static_cast<quint8>(out.u.at(1)), quint8(64));
+    QCOMPARE(static_cast<quint8>(out.v.at(1)), quint8(255));
+
+    // YUV420P10LE: 3 planes, sample in the low bits.
+    QByteArray p10y(4 * 2 * 2, '\0');
+    QByteArray p10u(2 * 1 * 2, '\0');
+    QByteArray p10v(2 * 1 * 2, '\0');
+    for (int i = 0; i < 8; ++i)
+        put16(p10y, i * 2, luma[i]);
+    put16(p10u, 0, 512);
+    put16(p10u, 2, 256);
+    put16(p10v, 0, 1020);
+    put16(p10v, 2, 1023);
+
+    ucodec_frame frame10{};
+    frame10.data[0] = reinterpret_cast<uint8_t *>(p10y.data());
+    frame10.data[1] = reinterpret_cast<uint8_t *>(p10u.data());
+    frame10.data[2] = reinterpret_cast<uint8_t *>(p10v.data());
+    frame10.linesize[0] = 8;
+    frame10.linesize[1] = 4;
+    frame10.linesize[2] = 4;
+    frame10.format = UCODEC_FMT_YUV420P10;
+    frame10.width = 4;
+    frame10.height = 2;
+    frame10.pts = 43;
+
+    VideoFrame out10 = videoFrameFromUcodec(&frame10, ColorSpace::BT709, false);
+    QVERIFY(out10.isValid());
+    QCOMPARE(out10.format, int(UCODEC_FMT_YUV420P));
+    QCOMPARE(out10.chromaWidth, 2);
+    QCOMPARE(out10.chromaHeight, 1);
+    QCOMPARE(out10.fullRange, false);
+    for (int i = 0; i < 8; ++i)
+        QCOMPARE(static_cast<quint8>(out10.y.at(i)), wantY[i]);
+    QCOMPARE(static_cast<quint8>(out10.u.at(0)), quint8(128));
+    QCOMPARE(static_cast<quint8>(out10.u.at(1)), quint8(64));
+    QCOMPARE(static_cast<quint8>(out10.v.at(0)), quint8(255));
+    QCOMPARE(static_cast<quint8>(out10.v.at(1)), quint8(255));
+
+    // Screenshot/thumbnail CPU path accepts the converted frame too.
+    const QImage image = videoFrameToImage(out, 0);
+    QCOMPARE(image.size(), QSize(4, 2));
 }
 
 QTEST_GUILESS_MAIN(TestUcodecMedia)

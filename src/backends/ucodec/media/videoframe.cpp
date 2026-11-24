@@ -23,6 +23,49 @@ void copyPlane(const quint8 *src, int stride, int width, int height, QByteArray 
     }
 }
 
+// 16-bit planar -> 8-bit planar. `shift` maps the stored word onto the
+// high 8 bits (2 for yuv420p10le's low-bit samples, 8 for P010's
+// left-aligned 10-bit samples).
+void copyPlane16(const quint8 *src, int stride, int width, int height, int shift,
+                 QByteArray &dst)
+{
+    if (!src || width <= 0 || height <= 0)
+        return;
+    dst.resize(width * height);
+    char *out = dst.data();
+    for (int row = 0; row < height; ++row) {
+        const quint8 *line = src + row * stride;
+        char *o = out + row * width;
+        for (int x = 0; x < width; ++x) {
+            quint16 v = 0;
+            std::memcpy(&v, line + x * 2, sizeof(v));
+            o[x] = char(v >> shift);
+        }
+    }
+}
+
+// P010 chroma: interleaved U/V 16-bit words, top 10 bits significant.
+void splitUv16(const quint8 *src, int stride, int width, int height,
+               QByteArray &u, QByteArray &v)
+{
+    if (!src || width <= 0 || height <= 0)
+        return;
+    u.resize(width * height);
+    v.resize(width * height);
+    char *pu = u.data();
+    char *pv = v.data();
+    for (int row = 0; row < height; ++row) {
+        const quint8 *line = src + row * stride;
+        for (int x = 0; x < width; ++x) {
+            quint16 uu = 0, vv = 0;
+            std::memcpy(&uu, line + x * 4, sizeof(uu));
+            std::memcpy(&vv, line + x * 4 + 2, sizeof(vv));
+            pu[row * width + x] = char(uu >> 8);
+            pv[row * width + x] = char(vv >> 8);
+        }
+    }
+}
+
 void splitUv(const quint8 *src, int stride, int width, int height, QByteArray &u,
              QByteArray &v)
 {
@@ -89,6 +132,33 @@ VideoFrame videoFrameFromUcodec(const ucodec_frame *frame, ColorSpace color, boo
         copyPlane(frame->data[0], frame->linesize[0], frame->width, frame->height, out.y);
         splitUv(frame->data[1], frame->linesize[1], frame->width, out.chromaHeight, out.u, out.v);
         out.format = UCODEC_FMT_YUV422P;
+        break;
+    case UCODEC_FMT_P010:
+        // 10-bit VAAPI delivery: Y + interleaved UV, top 10 bits. The GL
+        // renderer and screenshot path are 8-bit; downconvert by keeping
+        // the high 8 bits (word >> 8). Range/colorspace still come from
+        // the container, so limited/full and BT.2020 remain correct.
+        out.chromaWidth = (frame->width + 1) / 2;
+        out.chromaHeight = (frame->height + 1) / 2;
+        copyPlane16(frame->data[0], frame->linesize[0], frame->width, frame->height,
+                    8, out.y);
+        splitUv16(frame->data[1], frame->linesize[1], out.chromaWidth, out.chromaHeight,
+                  out.u, out.v);
+        out.format = UCODEC_FMT_YUV420P;
+        break;
+    case UCODEC_FMT_YUV420P10:
+        // Software 10-bit delivery (yuv420p10le): three planar 16-bit
+        // planes with the sample in the low bits; >> 2 gives the 8-bit
+        // display value.
+        out.chromaWidth = (frame->width + 1) / 2;
+        out.chromaHeight = (frame->height + 1) / 2;
+        copyPlane16(frame->data[0], frame->linesize[0], frame->width, frame->height,
+                    2, out.y);
+        copyPlane16(frame->data[1], frame->linesize[1], out.chromaWidth, out.chromaHeight,
+                    2, out.u);
+        copyPlane16(frame->data[2], frame->linesize[2], out.chromaWidth, out.chromaHeight,
+                    2, out.v);
+        out.format = UCODEC_FMT_YUV420P;
         break;
     case UCODEC_FMT_BGRA:
         out.format = UCODEC_FMT_BGRA;
