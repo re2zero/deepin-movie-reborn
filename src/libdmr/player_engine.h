@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2022 UnionTech Software Technology Co., Ltd.
+// SPDX-FileCopyrightText: 2022 - 2026 UnionTech Software Technology Co., Ltd.
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
@@ -79,6 +79,14 @@ public:
      * @return 返回已添加成功的文件
      */
     QList<QUrl> addPlayFiles(const QList<QString> &lstFile);
+    /**
+     * @brief addPlayFilesForPlayback Add the files and play the first one as
+     *        soon as possible. The first file is probed without thumbnail
+     *        generation so a restored playlist cannot delay playback.
+     * @param 文件集合
+     * @return 返回已添加成功的文件
+     */
+    QList<QUrl> addPlayFilesForPlayback(const QList<QString> &lstFile);
     /**
      * @brief addPlayFs 在线程中运行添加文件
      * @param 文件集合

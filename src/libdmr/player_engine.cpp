@@ -828,8 +828,38 @@ void PlayerEngine::makeCurrent()
 void PlayerEngine::play()
 {
     qCDebug(dmrLib) << "Play requested";
-    if (!_current || !_playlist->count()) {
-        qCWarning(dmrLib) << "Cannot play: no backend or empty playlist";
+    if (!_current) {
+        qCWarning(dmrLib) << "Cannot play: no backend";
+        return;
+    }
+
+    // A file requested by openFile()/the command line may still be appending
+    // to the playlist. Play that file instead of the current playlist item:
+    // during startup the current item is usually a restored old entry, and
+    // playing it is not what the user asked for.
+    if (_pendingPlayReq.isValid()) {
+        const int pendingId = _playlist->indexOf(_pendingPlayReq);
+        if (pendingId >= 0) {
+            qCDebug(dmrLib) << "Playing pending request at" << pendingId;
+            _pendingPlayReq = QUrl();
+            _playlist->changeCurrent(pendingId);
+            qCDebug(dmrLib) << "Exiting PlayerEngine::play().";
+            return;
+        }
+        if (_playlist->hasPendingAppends()) {
+            qCDebug(dmrLib) << "Pending play request is still loading:" << _pendingPlayReq;
+            qCDebug(dmrLib) << "Exiting PlayerEngine::play().";
+            return;
+        }
+        // The append finished without producing a playlist item (invalid or
+        // unsupported file). Drop the stale request and fall back to normal
+        // playback instead of blocking the play button forever.
+        qCWarning(dmrLib) << "Pending play request was not appended:" << _pendingPlayReq;
+        _pendingPlayReq = QUrl();
+    }
+
+    if (!_playlist->count()) {
+        qCWarning(dmrLib) << "Cannot play: empty playlist";
         return;
     }
     if (_playingRequest) return;
@@ -1165,6 +1195,47 @@ QList<QUrl> PlayerEngine::addPlayFiles(const QList<QString> &lstFile)
     }
 
     return addPlayFiles(valids);
+}
+
+QList<QUrl> PlayerEngine::addPlayFilesForPlayback(const QList<QString> &lstFile)
+{
+    qCDebug(dmrLib) << "Enter addPlayFilesForPlayback function";
+    QList<QUrl> urls;
+    QUrl realUrl;
+
+    for (const QString &strFile : lstFile) {
+        realUrl = FileFilter::instance()->fileTransfer(strFile);
+        if (QFileInfo(realUrl.path()).isDir()) {
+            if (realUrl.isLocalFile())          // 保证不是网络路径
+                urls << FileFilter::instance()->filterDir(QDir(realUrl.path()));
+        } else {
+            urls << realUrl;
+        }
+    }
+
+    QList<QUrl> valids;
+    for (const QUrl &url : urls) {
+        if (m_stopRunningThread)
+            break;
+        if (isPlayableFile(url))
+            valids << url;
+    }
+
+    if (valids.isEmpty())
+        return valids;
+
+    // Queue the first file on its own without thumbnail generation: it is about
+    // to be played, and decoding a thumbnail first only delays the first frame.
+    // The remaining files keep the normal thumbnail behaviour and are appended
+    // behind it.
+    const QUrl first = valids.first();
+    const QList<QUrl> rest = valids.mid(1);
+    _playlist->appendAsync({first}, true);
+    if (!rest.isEmpty())
+        _playlist->appendAsync(rest);
+
+    qCDebug(dmrLib) << "Playback append queued, first:" << first << "rest:" << rest.size();
+    return valids;
 }
 
 void PlayerEngine::addPlayFs(const QList<QString> &lstFile)

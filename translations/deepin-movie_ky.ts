@@ -42,8 +42,8 @@ Please do not exit the Movie app during the process.</source>
 <context>
     <name>QObject</name>
     <message>
-        <location filename="../src/main.cpp" line="460"/>
-        <location filename="../src/main.cpp" line="570"/>
+        <location filename="../src/main.cpp" line="447"/>
+        <location filename="../src/main.cpp" line="557"/>
         <location filename="../src/widgets/volumeslider.cpp" line="124"/>
         <location filename="../src/widgets/platform/platform_volumeslider.cpp" line="131"/>
         <location filename="../src/libdmr/utils.cpp" line="830"/>
@@ -53,7 +53,7 @@ Please do not exit the Movie app during the process.</source>
         <translation>Мови</translation>
     </message>
     <message>
-        <location filename="../src/main.cpp" line="461"/>
+        <location filename="../src/main.cpp" line="448"/>
         <source>Movie is a full-featured video player, supporting playing local and streaming media in multiple video formats.</source>
         <translation>Мови - бүтән үзгәрештәге виҙио ҡатырып, үзгәртән виҙио форматларында үзгәреш һәм стриминг медиа ҡатырып ҡуйыу өсөн ҡына ҡатырып.</translation>
     </message>
@@ -372,17 +372,17 @@ Please do not exit the Movie app during the process.</source>
         <translation>Папка ачылтын</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3414"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3444"/>
-        <location filename="../src/common/mainwindow.cpp" line="3343"/>
-        <location filename="../src/common/mainwindow.cpp" line="3371"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3417"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3447"/>
+        <location filename="../src/common/mainwindow.cpp" line="3344"/>
+        <location filename="../src/common/mainwindow.cpp" line="3372"/>
         <source>The custom decoding method needs to be restarted before it can take effect,
 and whether to restart it?</source>
         <translation>Касылайтын декодлау үзгөртүүсү үйлөшүүсүз, үзгөртүүсүн үйлөшүүгө өтө алатын, үйлөшүүсүн үйлөшүүгө өтөшү керек бе?</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3833"/>
-        <location filename="../src/common/mainwindow.cpp" line="3853"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3836"/>
+        <location filename="../src/common/mainwindow.cpp" line="3854"/>
         <source>Network disconnected</source>
         <translation>Телекоммуникациялык байланыш өчүн</translation>
     </message>
@@ -722,282 +722,287 @@ and whether to restart it?</source>
     <name>dmr::MainWindow</name>
     <message>
         <location filename="../src/common/mainwindow.cpp" line="1153"/>
-        <location filename="../src/common/mainwindow.cpp" line="2994"/>
-        <location filename="../src/common/mainwindow.cpp" line="5631"/>
+        <location filename="../src/common/mainwindow.cpp" line="2995"/>
+        <location filename="../src/common/mainwindow.cpp" line="5632"/>
         <source>Load successfully</source>
         <translation>Жүктеу мүмкін емес</translation>
     </message>
     <message>
         <location filename="../src/common/mainwindow.cpp" line="1153"/>
-        <location filename="../src/common/mainwindow.cpp" line="2994"/>
-        <location filename="../src/common/mainwindow.cpp" line="2998"/>
-        <location filename="../src/common/mainwindow.cpp" line="5631"/>
+        <location filename="../src/common/mainwindow.cpp" line="2995"/>
+        <location filename="../src/common/mainwindow.cpp" line="2999"/>
+        <location filename="../src/common/mainwindow.cpp" line="5632"/>
         <source>Load failed</source>
         <translation>Жүктеу қате</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="2117"/>
-        <location filename="../src/common/mainwindow.cpp" line="3552"/>
+        <location filename="../src/common/mainwindow.cpp" line="2118"/>
+        <location filename="../src/common/mainwindow.cpp" line="3553"/>
         <source>Cannot play the disc</source>
         <translation>Диск ойнау мүмкін емес</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="2137"/>
-        <location filename="../src/common/mainwindow.cpp" line="4262"/>
+        <location filename="../src/common/mainwindow.cpp" line="2138"/>
+        <location filename="../src/common/mainwindow.cpp" line="4263"/>
         <source>Parse failed</source>
         <translation>Анализ қате</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="2145"/>
+        <location filename="../src/common/mainwindow.cpp" line="2146"/>
         <source>Open folder</source>
         <translation>Папканы ашу</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="2674"/>
-        <location filename="../src/common/mainwindow.cpp" line="2684"/>
-        <location filename="../src/common/mainwindow.cpp" line="2694"/>
-        <location filename="../src/common/mainwindow.cpp" line="2704"/>
-        <location filename="../src/common/mainwindow.cpp" line="2714"/>
-        <location filename="../src/common/mainwindow.cpp" line="2963"/>
-        <location filename="../src/common/mainwindow.cpp" line="5865"/>
+        <location filename="../src/common/mainwindow.cpp" line="2675"/>
+        <location filename="../src/common/mainwindow.cpp" line="2685"/>
+        <location filename="../src/common/mainwindow.cpp" line="2695"/>
+        <location filename="../src/common/mainwindow.cpp" line="2705"/>
+        <location filename="../src/common/mainwindow.cpp" line="2715"/>
+        <location filename="../src/common/mainwindow.cpp" line="2964"/>
+        <location filename="../src/common/mainwindow.cpp" line="5866"/>
         <source>Speed: %1x</source>
         <translation>Тездік: %1x</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="2722"/>
+        <location filename="../src/common/mainwindow.cpp" line="2723"/>
         <source>Stereo</source>
         <translation>Стерео</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="2728"/>
+        <location filename="../src/common/mainwindow.cpp" line="2729"/>
         <source>Left channel</source>
         <translation>Сол канал</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="2734"/>
+        <location filename="../src/common/mainwindow.cpp" line="2735"/>
         <source>Right channel</source>
         <translation>Оң канал</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="2862"/>
+        <location filename="../src/common/mainwindow.cpp" line="2863"/>
         <source>Track: %1</source>
         <translation>Жол: %1</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="2914"/>
-        <location filename="../src/common/mainwindow.cpp" line="2934"/>
+        <location filename="../src/common/mainwindow.cpp" line="2915"/>
+        <location filename="../src/common/mainwindow.cpp" line="2935"/>
         <source>Unable to adjust the subtitle</source>
         <translation>Субтитрді реттеу мүмкін емес</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="2919"/>
-        <location filename="../src/common/mainwindow.cpp" line="2939"/>
+        <location filename="../src/common/mainwindow.cpp" line="2920"/>
+        <location filename="../src/common/mainwindow.cpp" line="2940"/>
         <source>Subtitle %1: %2s</source>
         <translation>Субтитр %1: %2s</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="2920"/>
-        <location filename="../src/common/mainwindow.cpp" line="2940"/>
+        <location filename="../src/common/mainwindow.cpp" line="2921"/>
+        <location filename="../src/common/mainwindow.cpp" line="2941"/>
         <source>delayed</source>
         <translation>кешікті</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="2920"/>
-        <location filename="../src/common/mainwindow.cpp" line="2940"/>
+        <location filename="../src/common/mainwindow.cpp" line="2921"/>
+        <location filename="../src/common/mainwindow.cpp" line="2941"/>
         <source>advanced</source>
         <translation>құрама</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="3109"/>
+        <location filename="../src/common/mainwindow.cpp" line="2974"/>
+        <source>Subtitle (*.ass *.aqt *.jss *.gsub *.ssf *.srt *.sub *.ssa *.smi *.usf *.idx *.sup *.pgs)</source>
+        <comment>All (*)</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/common/mainwindow.cpp" line="3110"/>
         <source>View</source>
         <translation>Көру</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="3118"/>
+        <location filename="../src/common/mainwindow.cpp" line="3119"/>
         <source>Film screenshot</source>
         <translation>Фильм сүреті</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="3119"/>
+        <location filename="../src/common/mainwindow.cpp" line="3120"/>
         <source>Saved to</source>
         <translation>Сақталған</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="3140"/>
-        <location filename="../src/common/mainwindow.cpp" line="3296"/>
+        <location filename="../src/common/mainwindow.cpp" line="3141"/>
+        <location filename="../src/common/mainwindow.cpp" line="3297"/>
         <source>The screenshot is saved</source>
         <translation>Сүрет сақталды</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="3144"/>
-        <location filename="../src/common/mainwindow.cpp" line="3301"/>
+        <location filename="../src/common/mainwindow.cpp" line="3145"/>
+        <location filename="../src/common/mainwindow.cpp" line="3302"/>
         <source>Failed to save the screenshot</source>
         <translation>Сүрет сақталмады</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="3247"/>
+        <location filename="../src/common/mainwindow.cpp" line="3248"/>
         <source>Taking the screenshots, please wait...</source>
         <translation>Сүрет алу үшін күтіңіз...</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="3344"/>
-        <location filename="../src/common/mainwindow.cpp" line="3372"/>
+        <location filename="../src/common/mainwindow.cpp" line="3345"/>
+        <location filename="../src/common/mainwindow.cpp" line="3373"/>
         <source>Cancel</source>
         <translation type="unfinished">Cancel</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="3345"/>
-        <location filename="../src/common/mainwindow.cpp" line="3373"/>
+        <location filename="../src/common/mainwindow.cpp" line="3346"/>
+        <location filename="../src/common/mainwindow.cpp" line="3374"/>
         <source>Restart</source>
         <translation>Қайта басып шығару</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="3472"/>
+        <location filename="../src/common/mainwindow.cpp" line="3473"/>
         <source>Professional mode is only for professionals to use</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="3473"/>
+        <location filename="../src/common/mainwindow.cpp" line="3474"/>
         <source>During the adaptation process, there may be issues such as screen distortion, freezing, stuttering, torn images,
 unsynchronized audio and video, and player crashes. Please use with caution.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="3558"/>
+        <location filename="../src/common/mainwindow.cpp" line="3559"/>
         <source>Reading DVD files...</source>
         <translation>DVD файлдарын оқу...</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="5983"/>
+        <location filename="../src/common/mainwindow.cpp" line="5984"/>
         <source>Invalid file: %1</source>
         <translation>Қате файл: %1</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="6019"/>
+        <location filename="../src/common/mainwindow.cpp" line="6020"/>
         <source>Miracast disconnected</source>
         <translation>Miracast бөлінді</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="3862"/>
+        <location filename="../src/common/mainwindow.cpp" line="3863"/>
         <source>No matching online subtitles</source>
         <translation>Әзірше онлайн субтитрлер жоқ</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="2192"/>
-        <location filename="../src/common/mainwindow.cpp" line="2244"/>
+        <location filename="../src/common/mainwindow.cpp" line="2193"/>
+        <location filename="../src/common/mainwindow.cpp" line="2245"/>
         <source>All (*)</source>
         <translation>Бардыҡ (*)</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="3880"/>
+        <location filename="../src/common/mainwindow.cpp" line="3881"/>
         <source>4K video may be stuck</source>
         <translation>4K видео ҡапланып ҡалған</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="3475"/>
-        <location filename="../src/common/mainwindow.cpp" line="3881"/>
+        <location filename="../src/common/mainwindow.cpp" line="3476"/>
+        <location filename="../src/common/mainwindow.cpp" line="3882"/>
         <source>OK</source>
         <translation>Түгел</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="3915"/>
-        <location filename="../src/common/mainwindow.cpp" line="5135"/>
+        <location filename="../src/common/mainwindow.cpp" line="3916"/>
+        <location filename="../src/common/mainwindow.cpp" line="5136"/>
         <source>Order play</source>
         <translation>Тәртипле ойнау</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="3919"/>
-        <location filename="../src/common/mainwindow.cpp" line="5139"/>
+        <location filename="../src/common/mainwindow.cpp" line="3920"/>
+        <location filename="../src/common/mainwindow.cpp" line="5140"/>
         <source>Shuffle play</source>
         <translation>Тәртипсез ойнау</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="3923"/>
-        <location filename="../src/common/mainwindow.cpp" line="5143"/>
+        <location filename="../src/common/mainwindow.cpp" line="3924"/>
+        <location filename="../src/common/mainwindow.cpp" line="5144"/>
         <source>Single play</source>
         <translation>Берән ойнау</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="3927"/>
-        <location filename="../src/common/mainwindow.cpp" line="5147"/>
+        <location filename="../src/common/mainwindow.cpp" line="3928"/>
+        <location filename="../src/common/mainwindow.cpp" line="5148"/>
         <source>Single loop</source>
         <translation>Берән ҡайта ойнау</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="3931"/>
-        <location filename="../src/common/mainwindow.cpp" line="5151"/>
+        <location filename="../src/common/mainwindow.cpp" line="3932"/>
+        <location filename="../src/common/mainwindow.cpp" line="5152"/>
         <source>List loop</source>
         <translation>Саҡылыш ҡайта ойнау</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="4102"/>
+        <location filename="../src/common/mainwindow.cpp" line="4103"/>
         <source>Buffering...</source>
         <translation>Буферлау...</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="4143"/>
-        <location filename="../src/common/mainwindow.cpp" line="4170"/>
+        <location filename="../src/common/mainwindow.cpp" line="4144"/>
+        <location filename="../src/common/mainwindow.cpp" line="4171"/>
         <source>Mute</source>
         <translation>Күңелдәсәк</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="4146"/>
-        <location filename="../src/common/mainwindow.cpp" line="4172"/>
+        <location filename="../src/common/mainwindow.cpp" line="4147"/>
+        <location filename="../src/common/mainwindow.cpp" line="4173"/>
         <source>Volume: %1%</source>
         <translation>Температура: %1%</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="4189"/>
-        <location filename="../src/common/mainwindow.cpp" line="4251"/>
+        <location filename="../src/common/mainwindow.cpp" line="4190"/>
+        <location filename="../src/common/mainwindow.cpp" line="4252"/>
         <source>Cannot open file or stream</source>
         <translation>Файл әки стريم акрыуға мөмкин булмай</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="5971"/>
+        <location filename="../src/common/mainwindow.cpp" line="5972"/>
         <source>The action is not supported in this video</source>
         <translation>Был әмәл видео өсөн ҡабул ителмәй</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="6011"/>
+        <location filename="../src/common/mainwindow.cpp" line="6012"/>
         <source>Connection failed</source>
         <translation>Тамыҡланыу ҡабул ителмәй</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="4272"/>
-        <location filename="../src/common/mainwindow.cpp" line="4278"/>
+        <location filename="../src/common/mainwindow.cpp" line="4273"/>
+        <location filename="../src/common/mainwindow.cpp" line="4279"/>
         <source>Invalid file</source>
         <translation>Түгел ҡабул ителгән файл</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="2973"/>
         <source>Subtitle (*.ass *.aqt *.jss *.gsub *.ssf *.srt *.sub *.ssa *.smi *.usf *.idx)</source>
         <comment>All (*)</comment>
-        <translation>Субтитлар (*.ass *.aqt *.jss *.gsub *.ssf *.srt *.sub *.ssa *.smi *.usf
+        <translation type="vanished">Субтитлар (*.ass *.aqt *.jss *.gsub *.ssf *.srt *.sub *.ssa *.smi *.usf
  *.idx)</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="4281"/>
+        <location filename="../src/common/mainwindow.cpp" line="4282"/>
         <source>Please insert a CD/DVD</source>
         <translation>CD/DVD ҡуйыныз</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="4288"/>
+        <location filename="../src/common/mainwindow.cpp" line="4289"/>
         <source>No video file found</source>
         <translation>Видео файлы табылмады</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="5125"/>
+        <location filename="../src/common/mainwindow.cpp" line="5126"/>
         <source>Please load the video first</source>
         <translation>Беренсе видео ҡабул итең</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="5291"/>
-        <location filename="../src/common/mainwindow.cpp" line="5301"/>
+        <location filename="../src/common/mainwindow.cpp" line="5292"/>
+        <location filename="../src/common/mainwindow.cpp" line="5302"/>
         <source>Please exit smart dock</source>
         <translation>Smart dockтан чығыныз</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="5684"/>
+        <location filename="../src/common/mainwindow.cpp" line="5685"/>
         <source>The CD/DVD has been ejected</source>
         <translation>CD/DVD ҡытылып ҡалды</translation>
     </message>
@@ -1157,283 +1162,288 @@ unsynchronized audio and video, and player crashes. Please use with caution.</so
     <name>dmr::Platform_MainWindow</name>
     <message>
         <location filename="../src/common/platform/platform_mainwindow.cpp" line="1198"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3050"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5563"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3053"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5566"/>
         <source>Load successfully</source>
         <translation>Жүкленди</translation>
     </message>
     <message>
         <location filename="../src/common/platform/platform_mainwindow.cpp" line="1198"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3050"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3054"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5563"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3053"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3057"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5566"/>
         <source>Load failed</source>
         <translation>Жүкленбедي</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2219"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3565"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2222"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3568"/>
         <source>Cannot play the disc</source>
         <translation>Дискти ойнаштырып булмай</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2240"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="4247"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2243"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="4250"/>
         <source>Parse failed</source>
         <translation>Аныктау өтпөй</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2249"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2252"/>
         <source>Open folder</source>
         <translation>Капыгын ачу</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2289"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2341"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2292"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2344"/>
         <source>All (*)</source>
         <translation>Барлыгы (*)</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2728"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2738"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2748"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2758"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2768"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3019"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5789"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2731"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2741"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2751"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2761"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2771"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3022"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5792"/>
         <source>Speed: %1x</source>
         <translation>Тезләгә: %1x</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2776"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2779"/>
         <source>Stereo</source>
         <translation>Стерео</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2782"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2785"/>
         <source>Left channel</source>
         <translation>Сол канал</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2788"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2791"/>
         <source>Right channel</source>
         <translation>Оң канал</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2918"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2921"/>
         <source>Track: %1</source>
         <translation>Трак: %1</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2970"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2990"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2973"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2993"/>
         <source>Unable to adjust the subtitle</source>
         <translation>Субтильтурын үзгәртә алмай</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2975"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2995"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2978"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2998"/>
         <source>Subtitle %1: %2s</source>
         <translation>Субтильтур %1: %2с</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2976"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2996"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2979"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2999"/>
         <source>delayed</source>
         <translation>кешеләп</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2976"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2996"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2979"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2999"/>
         <source>advanced</source>
         <translation>күп үйләтә</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3029"/>
         <source>Subtitle (*.ass *.aqt *.jss *.gsub *.ssf *.srt *.sub *.ssa *.smi *.usf *.idx)</source>
         <comment>All (*)</comment>
-        <translation>Субтитлар (*.ass *.aqt *.jss *.gsub *.ssf *.srt *.sub *.ssa *.smi *.usf *.idx)</translation>
+        <translation type="vanished">Субтитлар (*.ass *.aqt *.jss *.gsub *.ssf *.srt *.sub *.ssa *.smi *.usf *.idx)</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3180"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3183"/>
         <source>View</source>
         <translation>Көчөнө күрсөт</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3189"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3192"/>
         <source>Film screenshot</source>
         <translation>Фильм сүрөнө</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3190"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3193"/>
         <source>Saved to</source>
         <translation>Сақлана өткөн</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3211"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3365"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3214"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3368"/>
         <source>The screenshot is saved</source>
         <translation>Сүрө сақлана өткөн</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3215"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3370"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3218"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3373"/>
         <source>Failed to save the screenshot</source>
         <translation>Сүрө сақлау өткөн</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3318"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3321"/>
         <source>Taking the screenshots, please wait...</source>
         <translation>Сүрөлөр алынулы, күтүү...</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3415"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3445"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3418"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3448"/>
         <source>Cancel</source>
         <translation type="unfinished">Cancel</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3416"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3446"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3419"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3449"/>
         <source>Restart</source>
         <translation>Тактала</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3519"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3522"/>
         <source>Professional mode is only for professionals to use</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3520"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3523"/>
         <source>During the adaptation process, there may be issues such as screen distortion, freezing, stuttering, torn images,
 unsynchronized audio and video, and player crashes. Please use with caution.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3571"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3574"/>
         <source>Reading DVD files...</source>
         <translation>DVD файлдарын оку...</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3843"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3846"/>
         <source>No matching online subtitles</source>
         <translation>Күчергән интернет субтитлары юк</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3862"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3865"/>
         <source>4K video may be stuck</source>
         <translation>4K видео түгел өткөн</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3522"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3863"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3525"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3866"/>
         <source>OK</source>
         <translation>Тамам</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3906"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5161"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3032"/>
+        <source>Subtitle (*.ass *.aqt *.jss *.gsub *.ssf *.srt *.sub *.ssa *.smi *.usf *.idx *.sup *.pgs)</source>
+        <comment>All (*)</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3909"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5164"/>
         <source>Order play</source>
         <translation>Тәртип бойынча</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3910"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5165"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3913"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5168"/>
         <source>Shuffle play</source>
         <translation>Шаффл бойынча</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3914"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5169"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3917"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5172"/>
         <source>Single play</source>
         <translation>Берәнче</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3918"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5173"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3921"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5176"/>
         <source>Single loop</source>
         <translation>Берәнче үткөн</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3922"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5177"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3925"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5180"/>
         <source>List loop</source>
         <translation>Список үткөн</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="4101"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="4104"/>
         <source>Buffering...</source>
         <translation>Буферле...</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="4140"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="4172"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="4180"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="4143"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="4175"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="4183"/>
         <source>Mute</source>
         <translation>Тыңдым</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="4143"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="4174"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="4182"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="4146"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="4177"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="4185"/>
         <source>Volume: %1%</source>
         <translation>Дәрәҗә: %1%</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="4236"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="4239"/>
         <source>Cannot open file or stream</source>
         <translation>Файлды һыҙыҡты өкөтү өйрөн</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="4258"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="4264"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="4271"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="4261"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="4267"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="4274"/>
         <source>Invalid file</source>
         <translation>Дөрөөлө файл</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="4267"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="4270"/>
         <source>Please insert a CD/DVD</source>
         <translation>CD/DVD өйрөн</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="4276"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="4279"/>
         <source>No video file found</source>
         <translation>Видео файлы түгел</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5150"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5153"/>
         <source>Please load the video first</source>
         <translation>Алдын-ала видео өйрөн</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5311"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5322"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5314"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5325"/>
         <source>Please exit smart dock</source>
         <translation>Smart dockтан чыгыңыз</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5620"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5623"/>
         <source>The CD/DVD has been ejected</source>
         <translation>CD/DVD өйрөн</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5905"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5908"/>
         <source>The action is not supported in this video</source>
         <translation>Бул әрәкет видео өйрөн үзгәрте</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5917"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5920"/>
         <source>Invalid file: %1</source>
         <translation>Дөрөөлө файл: %1</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5946"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5949"/>
         <source>Connection failed</source>
         <translation>Байланыс үйлөнөн</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5954"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5957"/>
         <source>Miracast disconnected</source>
         <translation>Miracast үйлөнөн</translation>
     </message>
@@ -1668,7 +1678,7 @@ unsynchronized audio and video, and player crashes. Please use with caution.</so
 <context>
     <name>dmr::UcodecProxy</name>
     <message>
-        <location filename="../src/backends/ucodec/ucodecproxy.cpp" line="62"/>
+        <location filename="../src/backends/ucodec/ucodecproxy.cpp" line="97"/>
         <source>Internal</source>
         <translation type="unfinished">Ичкелик</translation>
     </message>

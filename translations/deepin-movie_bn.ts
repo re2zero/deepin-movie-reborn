@@ -54,8 +54,8 @@ Please do not exit the Movie app during the process.</source>
         <translation>ফোল্ডার খুলুন</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3833"/>
-        <location filename="../src/common/mainwindow.cpp" line="3853"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3836"/>
+        <location filename="../src/common/mainwindow.cpp" line="3854"/>
         <source>Network disconnected</source>
         <translation>নেটওয়ার্ক ছিন্ন</translation>
     </message>
@@ -268,8 +268,8 @@ Please do not exit the Movie app during the process.</source>
         <translation>ফুলস্ক্রিন/মিনি মোড থেকে বের হন</translation>
     </message>
     <message>
-        <location filename="../src/main.cpp" line="460"/>
-        <location filename="../src/main.cpp" line="570"/>
+        <location filename="../src/main.cpp" line="447"/>
+        <location filename="../src/main.cpp" line="557"/>
         <location filename="../src/widgets/volumeslider.cpp" line="124"/>
         <location filename="../src/widgets/platform/platform_volumeslider.cpp" line="131"/>
         <location filename="../src/libdmr/utils.cpp" line="830"/>
@@ -317,7 +317,7 @@ Please do not exit the Movie app during the process.</source>
         <translation>সাইজ</translation>
     </message>
     <message>
-        <location filename="../src/main.cpp" line="461"/>
+        <location filename="../src/main.cpp" line="448"/>
         <source>Movie is a full-featured video player, supporting playing local and streaming media in multiple video formats.</source>
         <translation>মুভিস একটি পূর্ণ ফিচার ভিডিও প্লেয়ার, বিভিন্ন ভিডিও ফরম্যাটে স্থানীয় এবং স্ট্রিমিং মিডিয়া প্লে করার জন্য সমর্থন করে।</translation>
     </message>
@@ -373,10 +373,10 @@ Please do not exit the Movie app during the process.</source>
         <translation>ভিডিও আউট</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3414"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3444"/>
-        <location filename="../src/common/mainwindow.cpp" line="3343"/>
-        <location filename="../src/common/mainwindow.cpp" line="3371"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3417"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3447"/>
+        <location filename="../src/common/mainwindow.cpp" line="3344"/>
+        <location filename="../src/common/mainwindow.cpp" line="3372"/>
         <source>The custom decoding method needs to be restarted before it can take effect,
 and whether to restart it?</source>
         <translation>কাস্টম ডিকোডিং পদ্ধতিটি কাজে লাগানোর আগে পুনরায় চালু করতে হবে,
@@ -724,281 +724,286 @@ and whether to restart it?</source>
     <name>dmr::MainWindow</name>
     <message>
         <location filename="../src/common/mainwindow.cpp" line="1153"/>
-        <location filename="../src/common/mainwindow.cpp" line="2994"/>
-        <location filename="../src/common/mainwindow.cpp" line="5631"/>
+        <location filename="../src/common/mainwindow.cpp" line="2995"/>
+        <location filename="../src/common/mainwindow.cpp" line="5632"/>
         <source>Load successfully</source>
         <translation>সফলভাবে লোড হয়েছে</translation>
     </message>
     <message>
         <location filename="../src/common/mainwindow.cpp" line="1153"/>
-        <location filename="../src/common/mainwindow.cpp" line="2994"/>
-        <location filename="../src/common/mainwindow.cpp" line="2998"/>
-        <location filename="../src/common/mainwindow.cpp" line="5631"/>
+        <location filename="../src/common/mainwindow.cpp" line="2995"/>
+        <location filename="../src/common/mainwindow.cpp" line="2999"/>
+        <location filename="../src/common/mainwindow.cpp" line="5632"/>
         <source>Load failed</source>
         <translation>লোড করতে বার্থ হয়েছে</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="4102"/>
+        <location filename="../src/common/mainwindow.cpp" line="4103"/>
         <source>Buffering...</source>
         <translation>বাফারিং...</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="2145"/>
+        <location filename="../src/common/mainwindow.cpp" line="2146"/>
         <source>Open folder</source>
         <translation>ফোল্ডার খুলুন</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="2722"/>
+        <location filename="../src/common/mainwindow.cpp" line="2723"/>
         <source>Stereo</source>
         <translation>স্টেরিও</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="2728"/>
+        <location filename="../src/common/mainwindow.cpp" line="2729"/>
         <source>Left channel</source>
         <translation>বামদিকের চ্যানেল</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="2734"/>
+        <location filename="../src/common/mainwindow.cpp" line="2735"/>
         <source>Right channel</source>
         <translation>ডানদিকের চ্যানেল</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="2137"/>
-        <location filename="../src/common/mainwindow.cpp" line="4262"/>
+        <location filename="../src/common/mainwindow.cpp" line="2138"/>
+        <location filename="../src/common/mainwindow.cpp" line="4263"/>
         <source>Parse failed</source>
         <translation>প্যার্স ফেল</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="4143"/>
-        <location filename="../src/common/mainwindow.cpp" line="4170"/>
+        <location filename="../src/common/mainwindow.cpp" line="4144"/>
+        <location filename="../src/common/mainwindow.cpp" line="4171"/>
         <source>Mute</source>
         <translation>নীরব</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="4146"/>
-        <location filename="../src/common/mainwindow.cpp" line="4172"/>
+        <location filename="../src/common/mainwindow.cpp" line="4147"/>
+        <location filename="../src/common/mainwindow.cpp" line="4173"/>
         <source>Volume: %1%</source>
         <translation>শব্দ: %1%</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="2862"/>
+        <location filename="../src/common/mainwindow.cpp" line="2863"/>
         <source>Track: %1</source>
         <translation>ট্র্যাক: %1</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="2919"/>
-        <location filename="../src/common/mainwindow.cpp" line="2939"/>
+        <location filename="../src/common/mainwindow.cpp" line="2920"/>
+        <location filename="../src/common/mainwindow.cpp" line="2940"/>
         <source>Subtitle %1: %2s</source>
         <translation>সাবটাইটেল %1: %2s</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="2920"/>
-        <location filename="../src/common/mainwindow.cpp" line="2940"/>
+        <location filename="../src/common/mainwindow.cpp" line="2921"/>
+        <location filename="../src/common/mainwindow.cpp" line="2941"/>
         <source>delayed</source>
         <translation>বিলম্ব করা হয়েছে</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="2920"/>
-        <location filename="../src/common/mainwindow.cpp" line="2940"/>
+        <location filename="../src/common/mainwindow.cpp" line="2921"/>
+        <location filename="../src/common/mainwindow.cpp" line="2941"/>
         <source>advanced</source>
         <translation>অ্যাডভান্সড</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="2674"/>
-        <location filename="../src/common/mainwindow.cpp" line="2684"/>
-        <location filename="../src/common/mainwindow.cpp" line="2694"/>
-        <location filename="../src/common/mainwindow.cpp" line="2704"/>
-        <location filename="../src/common/mainwindow.cpp" line="2714"/>
-        <location filename="../src/common/mainwindow.cpp" line="2963"/>
-        <location filename="../src/common/mainwindow.cpp" line="5865"/>
+        <location filename="../src/common/mainwindow.cpp" line="2675"/>
+        <location filename="../src/common/mainwindow.cpp" line="2685"/>
+        <location filename="../src/common/mainwindow.cpp" line="2695"/>
+        <location filename="../src/common/mainwindow.cpp" line="2705"/>
+        <location filename="../src/common/mainwindow.cpp" line="2715"/>
+        <location filename="../src/common/mainwindow.cpp" line="2964"/>
+        <location filename="../src/common/mainwindow.cpp" line="5866"/>
         <source>Speed: %1x</source>
         <translation>গতি: %1x</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="3109"/>
+        <location filename="../src/common/mainwindow.cpp" line="3110"/>
         <source>View</source>
         <translation>দেখুন</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="3119"/>
+        <location filename="../src/common/mainwindow.cpp" line="3120"/>
         <source>Saved to</source>
         <translation>এখানে সংরক্ষণ করুন</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="3140"/>
-        <location filename="../src/common/mainwindow.cpp" line="3296"/>
+        <location filename="../src/common/mainwindow.cpp" line="3141"/>
+        <location filename="../src/common/mainwindow.cpp" line="3297"/>
         <source>The screenshot is saved</source>
         <translation>স্ক্রিনশটটি সংরক্ষণ করা হয়েছে</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="3144"/>
-        <location filename="../src/common/mainwindow.cpp" line="3301"/>
+        <location filename="../src/common/mainwindow.cpp" line="3145"/>
+        <location filename="../src/common/mainwindow.cpp" line="3302"/>
         <source>Failed to save the screenshot</source>
         <translation>স্ক্রিনশট সংরক্ষণ করতে বার্থ হয়েছে</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="5983"/>
+        <location filename="../src/common/mainwindow.cpp" line="5984"/>
         <source>Invalid file: %1</source>
         <translation>অবধৈ ফাইল: %1</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="3862"/>
+        <location filename="../src/common/mainwindow.cpp" line="3863"/>
         <source>No matching online subtitles</source>
         <translation>মেচার অনলাইন সাবটাইটেল খুঁজে পাওয়া যায়নি</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="4189"/>
-        <location filename="../src/common/mainwindow.cpp" line="4251"/>
+        <location filename="../src/common/mainwindow.cpp" line="4190"/>
+        <location filename="../src/common/mainwindow.cpp" line="4252"/>
         <source>Cannot open file or stream</source>
         <translation>ফাইল বা স্ট্রিম খুলতে পারেনি</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="4272"/>
-        <location filename="../src/common/mainwindow.cpp" line="4278"/>
+        <location filename="../src/common/mainwindow.cpp" line="4273"/>
+        <location filename="../src/common/mainwindow.cpp" line="4279"/>
         <source>Invalid file</source>
         <translation>অবৈধ ফাইল</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="4288"/>
+        <location filename="../src/common/mainwindow.cpp" line="4289"/>
         <source>No video file found</source>
         <translation>ভিডিও ফাইল খুঁজে পাওয়া যায়নি</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="3118"/>
+        <location filename="../src/common/mainwindow.cpp" line="3119"/>
         <source>Film screenshot</source>
         <translation>ফিল্ম স্ক্রিনশট</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="3247"/>
+        <location filename="../src/common/mainwindow.cpp" line="3248"/>
         <source>Taking the screenshots, please wait...</source>
         <translation>ছবি তুলছি, অপেক্ষা করুন...</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="3475"/>
-        <location filename="../src/common/mainwindow.cpp" line="3881"/>
+        <location filename="../src/common/mainwindow.cpp" line="3476"/>
+        <location filename="../src/common/mainwindow.cpp" line="3882"/>
         <source>OK</source>
         <translation>ঠিক আছে</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="4281"/>
+        <location filename="../src/common/mainwindow.cpp" line="4282"/>
         <source>Please insert a CD/DVD</source>
         <translation>একটি সিডি/ডিভিডি প্রবেশ করান</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="3558"/>
+        <location filename="../src/common/mainwindow.cpp" line="3559"/>
         <source>Reading DVD files...</source>
         <translation>ডিভিডি ফাইল পড়ছি...</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="3472"/>
-        <source>Professional mode is only for professionals to use</source>
+        <location filename="../src/common/mainwindow.cpp" line="2974"/>
+        <source>Subtitle (*.ass *.aqt *.jss *.gsub *.ssf *.srt *.sub *.ssa *.smi *.usf *.idx *.sup *.pgs)</source>
+        <comment>All (*)</comment>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../src/common/mainwindow.cpp" line="3473"/>
+        <source>Professional mode is only for professionals to use</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/common/mainwindow.cpp" line="3474"/>
         <source>During the adaptation process, there may be issues such as screen distortion, freezing, stuttering, torn images,
 unsynchronized audio and video, and player crashes. Please use with caution.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="3880"/>
+        <location filename="../src/common/mainwindow.cpp" line="3881"/>
         <source>4K video may be stuck</source>
         <translation>4K ভিডিও আটকে থাকতে পারে</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="3915"/>
-        <location filename="../src/common/mainwindow.cpp" line="5135"/>
+        <location filename="../src/common/mainwindow.cpp" line="3916"/>
+        <location filename="../src/common/mainwindow.cpp" line="5136"/>
         <source>Order play</source>
         <translation>অর্ডার প্লে</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="3919"/>
-        <location filename="../src/common/mainwindow.cpp" line="5139"/>
+        <location filename="../src/common/mainwindow.cpp" line="3920"/>
+        <location filename="../src/common/mainwindow.cpp" line="5140"/>
         <source>Shuffle play</source>
         <translation>শাফল প্লে</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="3923"/>
-        <location filename="../src/common/mainwindow.cpp" line="5143"/>
+        <location filename="../src/common/mainwindow.cpp" line="3924"/>
+        <location filename="../src/common/mainwindow.cpp" line="5144"/>
         <source>Single play</source>
         <translation>সিঙ্গেল প্লে</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="3927"/>
-        <location filename="../src/common/mainwindow.cpp" line="5147"/>
+        <location filename="../src/common/mainwindow.cpp" line="3928"/>
+        <location filename="../src/common/mainwindow.cpp" line="5148"/>
         <source>Single loop</source>
         <translation>সিঙ্গেল লুপ</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="3931"/>
-        <location filename="../src/common/mainwindow.cpp" line="5151"/>
+        <location filename="../src/common/mainwindow.cpp" line="3932"/>
+        <location filename="../src/common/mainwindow.cpp" line="5152"/>
         <source>List loop</source>
         <translation>লিস্ট লুপ</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="5684"/>
+        <location filename="../src/common/mainwindow.cpp" line="5685"/>
         <source>The CD/DVD has been ejected</source>
         <translation>সিডি/ডিভিডি বার করে দেওয়া হয়েছে</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="5125"/>
+        <location filename="../src/common/mainwindow.cpp" line="5126"/>
         <source>Please load the video first</source>
         <translation>প্রথমে ভিডিও লোড করুন</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="5291"/>
-        <location filename="../src/common/mainwindow.cpp" line="5301"/>
+        <location filename="../src/common/mainwindow.cpp" line="5292"/>
+        <location filename="../src/common/mainwindow.cpp" line="5302"/>
         <source>Please exit smart dock</source>
         <translation>স্মার্ট ডক থেকে বাইরে যান</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="2117"/>
-        <location filename="../src/common/mainwindow.cpp" line="3552"/>
+        <location filename="../src/common/mainwindow.cpp" line="2118"/>
+        <location filename="../src/common/mainwindow.cpp" line="3553"/>
         <source>Cannot play the disc</source>
         <translation>ডিস্ক প্লে করতে পারেনি</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="2914"/>
-        <location filename="../src/common/mainwindow.cpp" line="2934"/>
+        <location filename="../src/common/mainwindow.cpp" line="2915"/>
+        <location filename="../src/common/mainwindow.cpp" line="2935"/>
         <source>Unable to adjust the subtitle</source>
         <translation>সাবটাইটেল সাজানো যায়নি</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="5971"/>
+        <location filename="../src/common/mainwindow.cpp" line="5972"/>
         <source>The action is not supported in this video</source>
         <translation>এই ভিডিওতে কোনও ক্রিয়া সমর্থিত নয়</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="2192"/>
-        <location filename="../src/common/mainwindow.cpp" line="2244"/>
+        <location filename="../src/common/mainwindow.cpp" line="2193"/>
+        <location filename="../src/common/mainwindow.cpp" line="2245"/>
         <source>All (*)</source>
         <translation>সব (*), </translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="2973"/>
         <source>Subtitle (*.ass *.aqt *.jss *.gsub *.ssf *.srt *.sub *.ssa *.smi *.usf *.idx)</source>
         <comment>All (*)</comment>
-        <translation type="unfinished">সাবটাইটেল (*.ass *.aqt *.jss *.gsub *.ssf *.srt *.sub *.ssa *.smi *.usf *.idx)</translation>
+        <translation type="obsolete">সাবটাইটেল (*.ass *.aqt *.jss *.gsub *.ssf *.srt *.sub *.ssa *.smi *.usf *.idx)</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="6011"/>
+        <location filename="../src/common/mainwindow.cpp" line="6012"/>
         <source>Connection failed</source>
         <translation>সংযোগ ব্যর্থ</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="6019"/>
+        <location filename="../src/common/mainwindow.cpp" line="6020"/>
         <source>Miracast disconnected</source>
         <translation>মিরাকাস্ট ছিন্ন হয়েছে</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="3344"/>
-        <location filename="../src/common/mainwindow.cpp" line="3372"/>
+        <location filename="../src/common/mainwindow.cpp" line="3345"/>
+        <location filename="../src/common/mainwindow.cpp" line="3373"/>
         <source>Cancel</source>
         <translation type="unfinished">বাতিল</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="3345"/>
-        <location filename="../src/common/mainwindow.cpp" line="3373"/>
+        <location filename="../src/common/mainwindow.cpp" line="3346"/>
+        <location filename="../src/common/mainwindow.cpp" line="3374"/>
         <source>Restart</source>
         <translation>পুনরায় চালান</translation>
     </message>
@@ -1158,283 +1163,288 @@ unsynchronized audio and video, and player crashes. Please use with caution.</so
     <name>dmr::Platform_MainWindow</name>
     <message>
         <location filename="../src/common/platform/platform_mainwindow.cpp" line="1198"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3050"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5563"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3053"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5566"/>
         <source>Load successfully</source>
         <translation type="unfinished">সফলভাবে লোড হয়েছে</translation>
     </message>
     <message>
         <location filename="../src/common/platform/platform_mainwindow.cpp" line="1198"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3050"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3054"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5563"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3053"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3057"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5566"/>
         <source>Load failed</source>
         <translation type="unfinished">লোড করতে বার্থ হয়েছে</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2219"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3565"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2222"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3568"/>
         <source>Cannot play the disc</source>
         <translation>ডিস্ক প্লে করা যাবে না</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2240"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="4247"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2243"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="4250"/>
         <source>Parse failed</source>
         <translation>পার্স ফেল</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2249"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2252"/>
         <source>Open folder</source>
         <translation type="unfinished">ফোল্ডার খুলুন</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2289"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2341"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2292"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2344"/>
         <source>All (*)</source>
         <translation>সব (*)</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2728"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2738"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2748"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2758"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2768"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3019"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5789"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2731"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2741"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2751"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2761"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2771"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3022"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5792"/>
         <source>Speed: %1x</source>
         <translation type="unfinished">গতি: %1x</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2776"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2779"/>
         <source>Stereo</source>
         <translation type="unfinished">স্টেরিও</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2782"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2785"/>
         <source>Left channel</source>
         <translation type="unfinished">বামদিকের চ্যানেল</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2788"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2791"/>
         <source>Right channel</source>
         <translation type="unfinished">ডানদিকের চ্যানেল</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2918"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2921"/>
         <source>Track: %1</source>
         <translation>&apos;ট্র্যাক: %1&apos;</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2970"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2990"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2973"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2993"/>
         <source>Unable to adjust the subtitle</source>
         <translation>সাবটাইটেল পরিবর্তন করা সম্ভব নয়</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2975"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2995"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2978"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2998"/>
         <source>Subtitle %1: %2s</source>
         <translation type="unfinished">সাবটাইটেল %1: %2s</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2976"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2996"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2979"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2999"/>
         <source>delayed</source>
         <translation type="unfinished">বিলম্ব করা হয়েছে</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2976"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2996"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2979"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2999"/>
         <source>advanced</source>
         <translation type="unfinished">অ্যাডভান্সড</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3029"/>
         <source>Subtitle (*.ass *.aqt *.jss *.gsub *.ssf *.srt *.sub *.ssa *.smi *.usf *.idx)</source>
         <comment>All (*)</comment>
-        <translation type="unfinished">সাবটাইটেল (*.ass *.aqt *.jss *.gsub *.ssf *.srt *.sub *.ssa *.smi *.usf *.idx)</translation>
+        <translation type="obsolete">সাবটাইটেল (*.ass *.aqt *.jss *.gsub *.ssf *.srt *.sub *.ssa *.smi *.usf *.idx)</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3180"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3183"/>
         <source>View</source>
         <translation type="unfinished">দেখুন</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3189"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3192"/>
         <source>Film screenshot</source>
         <translation type="unfinished">ফিল্ম স্ক্রিনশট</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3190"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3193"/>
         <source>Saved to</source>
         <translation type="unfinished">এখানে সংরক্ষণ করুন</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3211"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3365"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3214"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3368"/>
         <source>The screenshot is saved</source>
         <translation type="unfinished">স্ক্রিনশটটি সংরক্ষণ করা হয়েছে</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3215"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3370"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3218"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3373"/>
         <source>Failed to save the screenshot</source>
         <translation type="unfinished">স্ক্রিনশট সংরক্ষণ করতে বার্থ হয়েছে</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3318"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3321"/>
         <source>Taking the screenshots, please wait...</source>
         <translation>স্ক্রিনশট নেওয়া হচ্ছে, অবারত অপেক্ষা করুন...</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3519"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3522"/>
         <source>Professional mode is only for professionals to use</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3520"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3523"/>
         <source>During the adaptation process, there may be issues such as screen distortion, freezing, stuttering, torn images,
 unsynchronized audio and video, and player crashes. Please use with caution.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3571"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3574"/>
         <source>Reading DVD files...</source>
         <translation>ডিভি ফাইল পড়া হচ্ছে...</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3843"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3846"/>
         <source>No matching online subtitles</source>
         <translation>কোনও মেলে না অনলাইন সাবটাইটেল</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3862"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3865"/>
         <source>4K video may be stuck</source>
         <translation>4K ভিডিও বাঁধা হতে পারে</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3522"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3863"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3525"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3866"/>
         <source>OK</source>
         <translation type="unfinished">ঠিক আছে</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3906"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5161"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3032"/>
+        <source>Subtitle (*.ass *.aqt *.jss *.gsub *.ssf *.srt *.sub *.ssa *.smi *.usf *.idx *.sup *.pgs)</source>
+        <comment>All (*)</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3909"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5164"/>
         <source>Order play</source>
         <translation>অর্ডার প্লে</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3910"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5165"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3913"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5168"/>
         <source>Shuffle play</source>
         <translation>বার বার প্লে করুন</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3914"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5169"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3917"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5172"/>
         <source>Single play</source>
         <translation>একটি প্লে করুন</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3918"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5173"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3921"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5176"/>
         <source>Single loop</source>
         <translation>একটি লুপ করুন</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3922"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5177"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3925"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5180"/>
         <source>List loop</source>
         <translation>তালিকা লুপ করুন</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="4101"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="4104"/>
         <source>Buffering...</source>
         <translation>বাফারিং...</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="4140"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="4172"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="4180"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="4143"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="4175"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="4183"/>
         <source>Mute</source>
         <translation type="unfinished">নীরব</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="4143"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="4174"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="4182"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="4146"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="4177"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="4185"/>
         <source>Volume: %1%</source>
         <translation type="unfinished">শব্দ: %1%</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="4236"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="4239"/>
         <source>Cannot open file or stream</source>
         <translation>ফাইল বা স্ট্রিম খুলতে পারেনি</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="4258"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="4264"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="4271"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="4261"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="4267"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="4274"/>
         <source>Invalid file</source>
         <translation>অবৈধ ফাইল</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="4267"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="4270"/>
         <source>Please insert a CD/DVD</source>
         <translation>অনুগ্রহ করে একটি সিডি/ডিভি বসান</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="4276"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="4279"/>
         <source>No video file found</source>
         <translation>কোনো ভিডিও ফাইল পাওয়া যায়নি</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5150"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5153"/>
         <source>Please load the video first</source>
         <translation>প্রথমে ভিডিওটি লোড করুন</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5311"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5322"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5314"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5325"/>
         <source>Please exit smart dock</source>
         <translation>অনুগ্রহ করে স্মার্ট ডক থেকে বের হন</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5620"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5623"/>
         <source>The CD/DVD has been ejected</source>
         <translation>সিডি/ডিভিটি বার করে দেওয়া হয়েছে</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5905"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5908"/>
         <source>The action is not supported in this video</source>
         <translation>এই ভিডিওতে এই ক্রিয়া সমর্থিত নয়</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5917"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5920"/>
         <source>Invalid file: %1</source>
         <translation type="unfinished">অবধৈ ফাইল: %1</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5946"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5949"/>
         <source>Connection failed</source>
         <translation>যোগাযোগ বিফল</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5954"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5957"/>
         <source>Miracast disconnected</source>
         <translation>মিরাকাস্ট ছাঁটা হয়েছে</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3415"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3445"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3418"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3448"/>
         <source>Cancel</source>
         <translation type="unfinished">বাতিল</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3416"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3446"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3419"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3449"/>
         <source>Restart</source>
         <translation>পুনরায় শুরু করুন</translation>
     </message>
@@ -1669,7 +1679,7 @@ unsynchronized audio and video, and player crashes. Please use with caution.</so
 <context>
     <name>dmr::UcodecProxy</name>
     <message>
-        <location filename="../src/backends/ucodec/ucodecproxy.cpp" line="62"/>
+        <location filename="../src/backends/ucodec/ucodecproxy.cpp" line="97"/>
         <source>Internal</source>
         <translation type="unfinished">অভ্যন্তরীণ</translation>
     </message>

@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2022 UnionTech Software Technology Co., Ltd.
+// SPDX-FileCopyrightText: 2022 - 2026 UnionTech Software Technology Co., Ltd.
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
@@ -137,6 +137,14 @@ using AppendJob = QPair<QUrl, QFileInfo>; // async job
 using PlayItemInfoList = QList<PlayItemInfo>;
 using UrlList = QList<QUrl>;
 
+// A queued asynchronous append request. skipThumbnail is used for files that
+// are about to be played immediately: parsing their metadata is required, but
+// decoding a thumbnail first would only delay playback.
+struct AppendRequest {
+    QList<QUrl> urls;
+    bool skipThumbnail {false};
+};
+
 
 class PlaylistModel: public QObject
 {
@@ -175,7 +183,7 @@ public:
     void remove(int pos);
     void append(const QUrl &);
 
-    void appendAsync(const QList<QUrl> &);
+    void appendAsync(const QList<QUrl> &, bool skipThumbnail = false);
     void collectionJob(const QList<QUrl> &, QList<QUrl> &);
 
     void playNext(bool fromUser);
@@ -201,7 +209,8 @@ public:
 
 //    bool hasPendingAppends();
     void handleAsyncAppendResults(QList<PlayItemInfo> &pil);
-    struct PlayItemInfo calculatePlayInfo(const QUrl &, const QFileInfo &fi, bool isDvd = false);
+    struct PlayItemInfo calculatePlayInfo(const QUrl &, const QFileInfo &fi, bool isDvd = false,
+                                          bool skipThumbnail = false);
     bool getthreadstate();
     void savePlaylist();
     void clearPlaylist();
@@ -216,6 +225,12 @@ public:
      */
     bool getThumbnailRunning();
 
+    /**
+     * @brief hasPendingAppends 是否还有追加任务（含排队与正在执行）未完成
+     * @return 有任务未完成返回 true
+     */
+    bool hasPendingAppends();
+
     //获取视频信息
     MovieInfo getMovieInfo(const QUrl &url, bool *is);
 
@@ -224,7 +239,7 @@ public:
 
 public slots:
     void changeCurrent(int);
-    void delayedAppendAsync(const QList<QUrl> &);
+    void delayedAppendAsync(const QList<QUrl> &, bool skipThumbnail = false);
 //    void deleteThread();
     void clearLoad();
 
@@ -269,7 +284,7 @@ private:
     QList<AppendJob> _pendingJob; // async job
     QSet<QString> _urlsInJob;  // url list
 
-    QQueue<UrlList> _pendingAppendReq;
+    QQueue<AppendRequest> _pendingAppendReq;
 
     bool _userRequestingItem {false};
 
@@ -281,7 +296,7 @@ private:
     GetThumbnail *m_getThumbnail {nullptr};
     QMutex *m_pdataMutex;
     bool m_brunning;
-    QList<QUrl> m_tempList;
+    QList<AppendRequest> m_tempList;
     QList<QUrl> m_loadFile;
     bool m_initFFmpeg {false};
     bool m_bInitThumb {false};
@@ -315,7 +330,8 @@ class GetThumbnail : public QThread
 {
     Q_OBJECT
 public:
-    GetThumbnail(PlaylistModel *model, const QList<QUrl> &urls): m_model(model), m_urls(urls)
+    GetThumbnail(PlaylistModel *model, const QList<QUrl> &urls, bool skipThumbnail = false)
+        : m_model(model), m_urls(urls), m_skipThumbnail(skipThumbnail)
     {
 //        m_model = model;
 //        m_urls = urls;
@@ -332,10 +348,11 @@ public:
     {
         m_stop = true;
     };
-    void setUrls(QList<QUrl> urls)
+    void setUrls(const QList<QUrl> &urls, bool skipThumbnail)
     {
         m_mutex->lock();
         m_urls = urls;
+        m_skipThumbnail = skipThumbnail;
         m_mutex->unlock();
     };
     void clearItem()
@@ -350,11 +367,12 @@ public:
     {
         m_mutex->lock();
         QList<QUrl> urls = m_urls;
+        const bool skipThumbnail = m_skipThumbnail;
         m_mutex->unlock();
         foreach (QUrl url, urls) {
             QFileInfo info(url.path());
             //m_itemInfo.append();
-            emit updateItem(m_model->calculatePlayInfo(url, info, false));
+            emit updateItem(m_model->calculatePlayInfo(url, info, false, skipThumbnail));
             if (m_stop)
                 break;
         }
@@ -365,6 +383,7 @@ signals:
 private:
     PlaylistModel *m_model;
     QList<QUrl> m_urls;
+    bool m_skipThumbnail {false};
     //QList<PlayItemInfo> m_itemInfo;
     QMutex *m_mutex;
     bool m_stop {false};

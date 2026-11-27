@@ -42,8 +42,8 @@ Please do not exit the Movie app during the process.</source>
 <context>
     <name>QObject</name>
     <message>
-        <location filename="../src/main.cpp" line="460"/>
-        <location filename="../src/main.cpp" line="570"/>
+        <location filename="../src/main.cpp" line="447"/>
+        <location filename="../src/main.cpp" line="557"/>
         <location filename="../src/widgets/volumeslider.cpp" line="124"/>
         <location filename="../src/widgets/platform/platform_volumeslider.cpp" line="131"/>
         <location filename="../src/libdmr/utils.cpp" line="830"/>
@@ -53,7 +53,7 @@ Please do not exit the Movie app during the process.</source>
         <translation>ფილმის აპლიკაცია</translation>
     </message>
     <message>
-        <location filename="../src/main.cpp" line="461"/>
+        <location filename="../src/main.cpp" line="448"/>
         <source>Movie is a full-featured video player, supporting playing local and streaming media in multiple video formats.</source>
         <translation>ფილმის აპლიკაცია სრული ფუნქციონალის ვიდეო მომხმარებელია, რომელიც მხარდაჭერის ადგილობრივ და სტრიმინგის მედიას რამდენიმე ვიდეო ფორმატში.</translation>
     </message>
@@ -372,10 +372,10 @@ Please do not exit the Movie app during the process.</source>
         <translation>საქაღალდეს გახსნა</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3414"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3444"/>
-        <location filename="../src/common/mainwindow.cpp" line="3343"/>
-        <location filename="../src/common/mainwindow.cpp" line="3371"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3417"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3447"/>
+        <location filename="../src/common/mainwindow.cpp" line="3344"/>
+        <location filename="../src/common/mainwindow.cpp" line="3372"/>
         <source>The custom decoding method needs to be restarted before it can take effect,
 and whether to restart it?</source>
         <translation>გადასახადი დეკოდინგის მეთოდს საჭიროა ხელახლა გახსნა იმ მიზნით, რომ მისი მოქმედება გამოჩნდეს,
@@ -383,8 +383,8 @@ and whether to restart it?</source>
  და გახსნას თუ არა ხელახლა?</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3833"/>
-        <location filename="../src/common/mainwindow.cpp" line="3853"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3836"/>
+        <location filename="../src/common/mainwindow.cpp" line="3854"/>
         <source>Network disconnected</source>
         <translation>ქსელი გამორთულია</translation>
     </message>
@@ -724,281 +724,286 @@ and whether to restart it?</source>
     <name>dmr::MainWindow</name>
     <message>
         <location filename="../src/common/mainwindow.cpp" line="1153"/>
-        <location filename="../src/common/mainwindow.cpp" line="2994"/>
-        <location filename="../src/common/mainwindow.cpp" line="5631"/>
+        <location filename="../src/common/mainwindow.cpp" line="2995"/>
+        <location filename="../src/common/mainwindow.cpp" line="5632"/>
         <source>Load successfully</source>
         <translation>ჩატვირთვა წარმატებულია</translation>
     </message>
     <message>
         <location filename="../src/common/mainwindow.cpp" line="1153"/>
-        <location filename="../src/common/mainwindow.cpp" line="2994"/>
-        <location filename="../src/common/mainwindow.cpp" line="2998"/>
-        <location filename="../src/common/mainwindow.cpp" line="5631"/>
+        <location filename="../src/common/mainwindow.cpp" line="2995"/>
+        <location filename="../src/common/mainwindow.cpp" line="2999"/>
+        <location filename="../src/common/mainwindow.cpp" line="5632"/>
         <source>Load failed</source>
         <translation>ჩატვირთვა ვერ მოხდა</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="2117"/>
-        <location filename="../src/common/mainwindow.cpp" line="3552"/>
+        <location filename="../src/common/mainwindow.cpp" line="2118"/>
+        <location filename="../src/common/mainwindow.cpp" line="3553"/>
         <source>Cannot play the disc</source>
         <translation>დისკს არ შეუძლია თავს დაუმატოს</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="2137"/>
-        <location filename="../src/common/mainwindow.cpp" line="4262"/>
+        <location filename="../src/common/mainwindow.cpp" line="2138"/>
+        <location filename="../src/common/mainwindow.cpp" line="4263"/>
         <source>Parse failed</source>
         <translation>განაalyzირება ვერ მოხდა</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="2145"/>
+        <location filename="../src/common/mainwindow.cpp" line="2146"/>
         <source>Open folder</source>
         <translation>საქაღალდეს გახსნა</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="2674"/>
-        <location filename="../src/common/mainwindow.cpp" line="2684"/>
-        <location filename="../src/common/mainwindow.cpp" line="2694"/>
-        <location filename="../src/common/mainwindow.cpp" line="2704"/>
-        <location filename="../src/common/mainwindow.cpp" line="2714"/>
-        <location filename="../src/common/mainwindow.cpp" line="2963"/>
-        <location filename="../src/common/mainwindow.cpp" line="5865"/>
+        <location filename="../src/common/mainwindow.cpp" line="2675"/>
+        <location filename="../src/common/mainwindow.cpp" line="2685"/>
+        <location filename="../src/common/mainwindow.cpp" line="2695"/>
+        <location filename="../src/common/mainwindow.cpp" line="2705"/>
+        <location filename="../src/common/mainwindow.cpp" line="2715"/>
+        <location filename="../src/common/mainwindow.cpp" line="2964"/>
+        <location filename="../src/common/mainwindow.cpp" line="5866"/>
         <source>Speed: %1x</source>
         <translation>Სიჩქარე: %1x</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="2722"/>
+        <location filename="../src/common/mainwindow.cpp" line="2723"/>
         <source>Stereo</source>
         <translation>სტერეო</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="2728"/>
+        <location filename="../src/common/mainwindow.cpp" line="2729"/>
         <source>Left channel</source>
         <translation>მარცხენა კანალი</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="2734"/>
+        <location filename="../src/common/mainwindow.cpp" line="2735"/>
         <source>Right channel</source>
         <translation>მარჯვენა კანალი</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="2862"/>
+        <location filename="../src/common/mainwindow.cpp" line="2863"/>
         <source>Track: %1</source>
         <translation>ტრაქტი: %1</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="2914"/>
-        <location filename="../src/common/mainwindow.cpp" line="2934"/>
+        <location filename="../src/common/mainwindow.cpp" line="2915"/>
+        <location filename="../src/common/mainwindow.cpp" line="2935"/>
         <source>Unable to adjust the subtitle</source>
         <translation>სუპერტექსტს არ შეუძლია შეცვალოს</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="2919"/>
-        <location filename="../src/common/mainwindow.cpp" line="2939"/>
+        <location filename="../src/common/mainwindow.cpp" line="2920"/>
+        <location filename="../src/common/mainwindow.cpp" line="2940"/>
         <source>Subtitle %1: %2s</source>
         <translation>სუპერტექსტი %1: %2s</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="2920"/>
-        <location filename="../src/common/mainwindow.cpp" line="2940"/>
+        <location filename="../src/common/mainwindow.cpp" line="2921"/>
+        <location filename="../src/common/mainwindow.cpp" line="2941"/>
         <source>delayed</source>
         <translation>დასაყო დროს</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="2920"/>
-        <location filename="../src/common/mainwindow.cpp" line="2940"/>
+        <location filename="../src/common/mainwindow.cpp" line="2921"/>
+        <location filename="../src/common/mainwindow.cpp" line="2941"/>
         <source>advanced</source>
         <translation>უფრო მაღალი დონის</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="3109"/>
+        <location filename="../src/common/mainwindow.cpp" line="2974"/>
+        <source>Subtitle (*.ass *.aqt *.jss *.gsub *.ssf *.srt *.sub *.ssa *.smi *.usf *.idx *.sup *.pgs)</source>
+        <comment>All (*)</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/common/mainwindow.cpp" line="3110"/>
         <source>View</source>
         <translation>ხედვა</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="3118"/>
+        <location filename="../src/common/mainwindow.cpp" line="3119"/>
         <source>Film screenshot</source>
         <translation>ფილმის სკრინშოტი</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="3119"/>
+        <location filename="../src/common/mainwindow.cpp" line="3120"/>
         <source>Saved to</source>
         <translation>შენახულია</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="3140"/>
-        <location filename="../src/common/mainwindow.cpp" line="3296"/>
+        <location filename="../src/common/mainwindow.cpp" line="3141"/>
+        <location filename="../src/common/mainwindow.cpp" line="3297"/>
         <source>The screenshot is saved</source>
         <translation>სკრინშოტი შენახულია</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="3144"/>
-        <location filename="../src/common/mainwindow.cpp" line="3301"/>
+        <location filename="../src/common/mainwindow.cpp" line="3145"/>
+        <location filename="../src/common/mainwindow.cpp" line="3302"/>
         <source>Failed to save the screenshot</source>
         <translation>სკრინშოტის შენახვა ვერ მოხდა</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="3247"/>
+        <location filename="../src/common/mainwindow.cpp" line="3248"/>
         <source>Taking the screenshots, please wait...</source>
         <translation>სკრინშოტების მიღება, გთხოვთ მოიერიდეთ...</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="3344"/>
-        <location filename="../src/common/mainwindow.cpp" line="3372"/>
+        <location filename="../src/common/mainwindow.cpp" line="3345"/>
+        <location filename="../src/common/mainwindow.cpp" line="3373"/>
         <source>Cancel</source>
         <translation type="unfinished">Cancel</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="3345"/>
-        <location filename="../src/common/mainwindow.cpp" line="3373"/>
+        <location filename="../src/common/mainwindow.cpp" line="3346"/>
+        <location filename="../src/common/mainwindow.cpp" line="3374"/>
         <source>Restart</source>
         <translation>გასატარებელი</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="3472"/>
+        <location filename="../src/common/mainwindow.cpp" line="3473"/>
         <source>Professional mode is only for professionals to use</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="3473"/>
+        <location filename="../src/common/mainwindow.cpp" line="3474"/>
         <source>During the adaptation process, there may be issues such as screen distortion, freezing, stuttering, torn images,
 unsynchronized audio and video, and player crashes. Please use with caution.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="3558"/>
+        <location filename="../src/common/mainwindow.cpp" line="3559"/>
         <source>Reading DVD files...</source>
         <translation>DVD ფეილების კითხვა...</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="5983"/>
+        <location filename="../src/common/mainwindow.cpp" line="5984"/>
         <source>Invalid file: %1</source>
         <translation>ულიარი ფაილი: %1</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="6019"/>
+        <location filename="../src/common/mainwindow.cpp" line="6020"/>
         <source>Miracast disconnected</source>
         <translation>მირაკასტი გამოკატებულია</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="3862"/>
+        <location filename="../src/common/mainwindow.cpp" line="3863"/>
         <source>No matching online subtitles</source>
         <translation>არ არსებობს მატჩის ჰაბიტის სუპერტექსტი</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="2192"/>
-        <location filename="../src/common/mainwindow.cpp" line="2244"/>
+        <location filename="../src/common/mainwindow.cpp" line="2193"/>
+        <location filename="../src/common/mainwindow.cpp" line="2245"/>
         <source>All (*)</source>
         <translation>ყველა (*</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="3880"/>
+        <location filename="../src/common/mainwindow.cpp" line="3881"/>
         <source>4K video may be stuck</source>
         <translation>4K ვიდეო შეიძლება გაჩერდეს</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="3475"/>
-        <location filename="../src/common/mainwindow.cpp" line="3881"/>
+        <location filename="../src/common/mainwindow.cpp" line="3476"/>
+        <location filename="../src/common/mainwindow.cpp" line="3882"/>
         <source>OK</source>
         <translation>კარგად</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="3915"/>
-        <location filename="../src/common/mainwindow.cpp" line="5135"/>
+        <location filename="../src/common/mainwindow.cpp" line="3916"/>
+        <location filename="../src/common/mainwindow.cpp" line="5136"/>
         <source>Order play</source>
         <translation>მიმდევრი დასათვალისწინებელი</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="3919"/>
-        <location filename="../src/common/mainwindow.cpp" line="5139"/>
+        <location filename="../src/common/mainwindow.cpp" line="3920"/>
+        <location filename="../src/common/mainwindow.cpp" line="5140"/>
         <source>Shuffle play</source>
         <translation>შავშული დასათვალისწინებელი</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="3923"/>
-        <location filename="../src/common/mainwindow.cpp" line="5143"/>
+        <location filename="../src/common/mainwindow.cpp" line="3924"/>
+        <location filename="../src/common/mainwindow.cpp" line="5144"/>
         <source>Single play</source>
         <translation>ერთობრივი დასათვალისწინებელი</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="3927"/>
-        <location filename="../src/common/mainwindow.cpp" line="5147"/>
+        <location filename="../src/common/mainwindow.cpp" line="3928"/>
+        <location filename="../src/common/mainwindow.cpp" line="5148"/>
         <source>Single loop</source>
         <translation>ერთობრივი დამკვიდრება</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="3931"/>
-        <location filename="../src/common/mainwindow.cpp" line="5151"/>
+        <location filename="../src/common/mainwindow.cpp" line="3932"/>
+        <location filename="../src/common/mainwindow.cpp" line="5152"/>
         <source>List loop</source>
         <translation>სიად დამკვიდრება</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="4102"/>
+        <location filename="../src/common/mainwindow.cpp" line="4103"/>
         <source>Buffering...</source>
         <translation>ბუფერიზაცია...</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="4143"/>
-        <location filename="../src/common/mainwindow.cpp" line="4170"/>
+        <location filename="../src/common/mainwindow.cpp" line="4144"/>
+        <location filename="../src/common/mainwindow.cpp" line="4171"/>
         <source>Mute</source>
         <translation>გასაუქმება</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="4146"/>
-        <location filename="../src/common/mainwindow.cpp" line="4172"/>
+        <location filename="../src/common/mainwindow.cpp" line="4147"/>
+        <location filename="../src/common/mainwindow.cpp" line="4173"/>
         <source>Volume: %1%</source>
         <translation>ხმა: %1%</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="4189"/>
-        <location filename="../src/common/mainwindow.cpp" line="4251"/>
+        <location filename="../src/common/mainwindow.cpp" line="4190"/>
+        <location filename="../src/common/mainwindow.cpp" line="4252"/>
         <source>Cannot open file or stream</source>
         <translation>ფაილის ან სტრეამის გახსნა შეუძლებელია</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="5971"/>
+        <location filename="../src/common/mainwindow.cpp" line="5972"/>
         <source>The action is not supported in this video</source>
         <translation>ამ ვიდეოში ამ მოქმედებას არ არის მხარდაჭერილი</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="6011"/>
+        <location filename="../src/common/mainwindow.cpp" line="6012"/>
         <source>Connection failed</source>
         <translation>შეიძლება შეკვეთა</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="4272"/>
-        <location filename="../src/common/mainwindow.cpp" line="4278"/>
+        <location filename="../src/common/mainwindow.cpp" line="4273"/>
+        <location filename="../src/common/mainwindow.cpp" line="4279"/>
         <source>Invalid file</source>
         <translation>დამარცხებული ფაილი</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="2973"/>
         <source>Subtitle (*.ass *.aqt *.jss *.gsub *.ssf *.srt *.sub *.ssa *.smi *.usf *.idx)</source>
         <comment>All (*)</comment>
-        <translation>სუბტიტლი (*.ass *.aqt *.jss *.gsub *.ssf *.srt *.sub *.ssa *.smi *.usf *.idx)</translation>
+        <translation type="vanished">სუბტიტლი (*.ass *.aqt *.jss *.gsub *.ssf *.srt *.sub *.ssa *.smi *.usf *.idx)</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="4281"/>
+        <location filename="../src/common/mainwindow.cpp" line="4282"/>
         <source>Please insert a CD/DVD</source>
         <translation>გთხოვთ ჩასასვა სდის ან დისკი</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="4288"/>
+        <location filename="../src/common/mainwindow.cpp" line="4289"/>
         <source>No video file found</source>
         <translation>ვიდეო ფაილი არ მოიძლევა</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="5125"/>
+        <location filename="../src/common/mainwindow.cpp" line="5126"/>
         <source>Please load the video first</source>
         <translation>გთხოვთ დაიტვირთო ვიდეო პირველად</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="5291"/>
-        <location filename="../src/common/mainwindow.cpp" line="5301"/>
+        <location filename="../src/common/mainwindow.cpp" line="5292"/>
+        <location filename="../src/common/mainwindow.cpp" line="5302"/>
         <source>Please exit smart dock</source>
         <translation>გთხოვთ დატოვო ინტელიგენტური დოკი</translation>
     </message>
     <message>
-        <location filename="../src/common/mainwindow.cpp" line="5684"/>
+        <location filename="../src/common/mainwindow.cpp" line="5685"/>
         <source>The CD/DVD has been ejected</source>
         <translation>სდის ან დისკი გაუქმდა</translation>
     </message>
@@ -1158,283 +1163,288 @@ unsynchronized audio and video, and player crashes. Please use with caution.</so
     <name>dmr::Platform_MainWindow</name>
     <message>
         <location filename="../src/common/platform/platform_mainwindow.cpp" line="1198"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3050"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5563"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3053"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5566"/>
         <source>Load successfully</source>
         <translation>ჩატვირთვა წარმა成功的</translation>
     </message>
     <message>
         <location filename="../src/common/platform/platform_mainwindow.cpp" line="1198"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3050"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3054"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5563"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3053"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3057"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5566"/>
         <source>Load failed</source>
         <translation>ჩატვირთვა ვერ მოხდა</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2219"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3565"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2222"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3568"/>
         <source>Cannot play the disc</source>
         <translation>დისკზე არ შეიძლება ჩატვირთოს</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2240"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="4247"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2243"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="4250"/>
         <source>Parse failed</source>
         <translation>განაalyse ვერ მოხდა</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2249"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2252"/>
         <source>Open folder</source>
         <translation>სარჩევის გახსნა</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2289"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2341"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2292"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2344"/>
         <source>All (*)</source>
         <translation>ყველა (*</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2728"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2738"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2748"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2758"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2768"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3019"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5789"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2731"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2741"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2751"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2761"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2771"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3022"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5792"/>
         <source>Speed: %1x</source>
         <translation>სიჩქარე: %1x</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2776"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2779"/>
         <source>Stereo</source>
         <translation>სტერეო</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2782"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2785"/>
         <source>Left channel</source>
         <translation>მარცხენა კანალი</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2788"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2791"/>
         <source>Right channel</source>
         <translation>უკანა კანალი</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2918"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2921"/>
         <source>Track: %1</source>
         <translation>ტრაქტი: %1</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2970"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2990"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2973"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2993"/>
         <source>Unable to adjust the subtitle</source>
         <translation>სუბტიტლის რეგულირება შეუძლებელია</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2975"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2995"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2978"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2998"/>
         <source>Subtitle %1: %2s</source>
         <translation>სუბტიტლი %1: %2s</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2976"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2996"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2979"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2999"/>
         <source>delayed</source>
         <translation>დახურული</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2976"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2996"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2979"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="2999"/>
         <source>advanced</source>
         <translation>უფლებები</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3029"/>
         <source>Subtitle (*.ass *.aqt *.jss *.gsub *.ssf *.srt *.sub *.ssa *.smi *.usf *.idx)</source>
         <comment>All (*)</comment>
-        <translation>სუბტიტლები (*.ass *.aqt *.jss *.gsub *.ssf *.srt *.sub *.ssa *.smi *.usf *.idx)</translation>
+        <translation type="vanished">სუბტიტლები (*.ass *.aqt *.jss *.gsub *.ssf *.srt *.sub *.ssa *.smi *.usf *.idx)</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3180"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3183"/>
         <source>View</source>
         <translation>ხილვა</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3189"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3192"/>
         <source>Film screenshot</source>
         <translation>ფილმის სკრენშოტი</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3190"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3193"/>
         <source>Saved to</source>
         <translation>შენახულია</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3211"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3365"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3214"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3368"/>
         <source>The screenshot is saved</source>
         <translation>სკრენშოტი შენახულია</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3215"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3370"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3218"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3373"/>
         <source>Failed to save the screenshot</source>
         <translation>სკრენშოტის შენახვა ვერ მოხდა</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3318"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3321"/>
         <source>Taking the screenshots, please wait...</source>
         <translation>სკრენშოტების მიღება, გთხოვთ მოიცავთ...</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3415"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3445"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3418"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3448"/>
         <source>Cancel</source>
         <translation type="unfinished">Cancel</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3416"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3446"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3419"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3449"/>
         <source>Restart</source>
         <translation>გადატვირთვა</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3519"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3522"/>
         <source>Professional mode is only for professionals to use</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3520"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3523"/>
         <source>During the adaptation process, there may be issues such as screen distortion, freezing, stuttering, torn images,
 unsynchronized audio and video, and player crashes. Please use with caution.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3571"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3574"/>
         <source>Reading DVD files...</source>
         <translation>DVD ფაილების წაკითხვა...</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3843"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3846"/>
         <source>No matching online subtitles</source>
         <translation>არ არსებობს მატჩინგის მიზეზის სუბტიტლები</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3862"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3865"/>
         <source>4K video may be stuck</source>
         <translation>4K ვიდეო შესაძლებლობით დამაგრებულია</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3522"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3863"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3525"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3866"/>
         <source>OK</source>
         <translation>კარგი</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3906"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5161"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3032"/>
+        <source>Subtitle (*.ass *.aqt *.jss *.gsub *.ssf *.srt *.sub *.ssa *.smi *.usf *.idx *.sup *.pgs)</source>
+        <comment>All (*)</comment>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3909"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5164"/>
         <source>Order play</source>
         <translation>სარგებლობის დროს თავდაპირველი თარგირთვა</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3910"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5165"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3913"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5168"/>
         <source>Shuffle play</source>
         <translation>შაფულის თარგირთვა</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3914"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5169"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3917"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5172"/>
         <source>Single play</source>
         <translation>ერთჯერ თარგირთვა</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3918"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5173"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3921"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5176"/>
         <source>Single loop</source>
         <translation>ერთჯერ მართვა</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3922"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5177"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="3925"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5180"/>
         <source>List loop</source>
         <translation>სიაში მართვა</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="4101"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="4104"/>
         <source>Buffering...</source>
         <translation>ბუფერიზაცია...</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="4140"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="4172"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="4180"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="4143"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="4175"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="4183"/>
         <source>Mute</source>
         <translation>გასამატარი</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="4143"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="4174"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="4182"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="4146"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="4177"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="4185"/>
         <source>Volume: %1%</source>
         <translation>ხმა: %1%</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="4236"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="4239"/>
         <source>Cannot open file or stream</source>
         <translation>ფაილის ან სტრეამის გახსნა შეუძლებელია</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="4258"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="4264"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="4271"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="4261"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="4267"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="4274"/>
         <source>Invalid file</source>
         <translation>ვერ გამოიყო ფაილი</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="4267"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="4270"/>
         <source>Please insert a CD/DVD</source>
         <translation>გთხოვთ ჩასახოთ CD/DVD</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="4276"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="4279"/>
         <source>No video file found</source>
         <translation>ვიდეო ფაილი ვერ მოიძებნა</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5150"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5153"/>
         <source>Please load the video first</source>
         <translation>გთხოვთ ჯერ ჩატვირთოთ ვიდეო</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5311"/>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5322"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5314"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5325"/>
         <source>Please exit smart dock</source>
         <translation>გთხოვთ გატარდეთ სმარტ დოკი</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5620"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5623"/>
         <source>The CD/DVD has been ejected</source>
         <translation>CD/DVD-ს გამოიტარა</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5905"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5908"/>
         <source>The action is not supported in this video</source>
         <translation>ამ ვიდეოში ამ მოქმედებას არ არსებობს</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5917"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5920"/>
         <source>Invalid file: %1</source>
         <translation>ვერ გამოიყო ფაილი: %1</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5946"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5949"/>
         <source>Connection failed</source>
         <translation>შემწოლი შესახვედი</translation>
     </message>
     <message>
-        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5954"/>
+        <location filename="../src/common/platform/platform_mainwindow.cpp" line="5957"/>
         <source>Miracast disconnected</source>
         <translation>Miracast გამორთულია</translation>
     </message>
@@ -1669,7 +1679,7 @@ unsynchronized audio and video, and player crashes. Please use with caution.</so
 <context>
     <name>dmr::UcodecProxy</name>
     <message>
-        <location filename="../src/backends/ucodec/ucodecproxy.cpp" line="62"/>
+        <location filename="../src/backends/ucodec/ucodecproxy.cpp" line="97"/>
         <source>Internal</source>
         <translation type="unfinished">შიდა</translation>
     </message>

@@ -31,6 +31,7 @@
 #include "dbus_adpator.h"
 #include "utils.h"
 #include "movie_configuration.h"
+#include "splash_window.h"
 #include "vendor/movieapp.h"
 #include "vendor/presenter.h"
 #include <QSettings>
@@ -40,6 +41,7 @@
 #include <stdio.h>
 #include <unistd.h>
 #include <fcntl.h>
+#include <memory>
 #include <pthread.h>
 #include <X11/Xlib.h>
 
@@ -557,6 +559,23 @@ int main(int argc, char *argv[])
     qCDebug(appMovie) << "Application display name and attributes set.";
 
 //    app.setApplicationVersion(DApplication::buildVersion("20190830"));
+
+    const bool composited = CompositingManager::get().composited();
+
+    // Show a lightweight splash before building the main window. Creating the
+    // native window and its theme/GL resources can take a while on a cold
+    // start; this gives immediate feedback while that work happens. Without a
+    // compositor the translucent window would render as an opaque black
+    // square, so keep the old behavior in that case.
+    std::unique_ptr<dmr::SplashWindow> splash;
+    if (composited) {
+        splash = std::make_unique<dmr::SplashWindow>();
+        Dtk::Widget::moveToCenter(splash.get());
+        splash->show();
+        QCoreApplication::processEvents();
+        qCInfo(appMovie) << "Splash shown";
+    }
+
     MovieConfiguration::get().init();
     qCDebug(appMovie) << "MovieConfiguration initialized.";
 
@@ -569,13 +588,15 @@ int main(int argc, char *argv[])
 #endif
     qCDebug(appMovie) << "URL regex initialized.";
 
-    if (CompositingManager::get().composited()) {
+    if (composited) {
         qCInfo(appMovie) << "Using composited window manager";
         dmr::MainWindow mw;
         qCDebug(appMovie) << "MainWindow created.";
         Presenter *presenter = new Presenter(&mw);
         mw.setPresenter(presenter);
         qCDebug(appMovie) << "Presenter set for MainWindow.";
+        if (splash)
+            splash->finish(&mw);
         if (CompositingManager::isPadSystem()) {
             qCInfo(appMovie) << "Running in tablet mode - maximizing window";
             mw.showMaximized();

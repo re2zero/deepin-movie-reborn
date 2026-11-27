@@ -1,5 +1,5 @@
 // Copyright (C) 2020 ~ 2021, Deepin Technology Co., Ltd. <support@deepin.org>
-// SPDX-FileCopyrightText: 2022 UnionTech Software Technology Co., Ltd.
+// SPDX-FileCopyrightText: 2022 - 2026 UnionTech Software Technology Co., Ltd.
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
@@ -614,6 +614,12 @@ void PlaylistModel::loadPlaylist()
     qCDebug(dmrLib) << "Exiting PlaylistModel::loadPlaylist()";
 }
 
+bool PlaylistModel::hasPendingAppends()
+{
+    return _pendingJob.size() > 0 || !_pendingAppendReq.isEmpty() || !m_tempList.isEmpty()
+           || (m_getThumbnail && m_getThumbnail->isRunning());
+}
+
 bool PlaylistModel::getThumbnailRunning()
 {
     qCDebug(dmrLib) << "Entering PlaylistModel::getThumbnailRunning()";
@@ -1188,7 +1194,7 @@ void PlaylistModel::collectionJob(const QList<QUrl> &urls, QList<QUrl> &inputUrl
             << "_pendingJob: " << _pendingJob.size();
 }
 
-void PlaylistModel::appendAsync(const QList<QUrl> &urls)
+void PlaylistModel::appendAsync(const QList<QUrl> &urls, bool skipThumbnail)
 {
     qCDebug(dmrLib) << "Entering PlaylistModel::appendAsync()";
     if (!m_initFFmpeg) {
@@ -1200,18 +1206,18 @@ void PlaylistModel::appendAsync(const QList<QUrl> &urls)
         initThumb();
     }
     qCDebug(dmrLib) << "Exiting PlaylistModel::appendAsync()";
-    delayedAppendAsync(urls);
+    delayedAppendAsync(urls, skipThumbnail);
     qCDebug(dmrLib) << "Exiting PlaylistModel::appendAsync()";
 }
 
-void PlaylistModel::delayedAppendAsync(const QList<QUrl> &urls)
+void PlaylistModel::delayedAppendAsync(const QList<QUrl> &urls, bool skipThumbnail)
 {
     qCDebug(dmrLib) << "Entering PlaylistModel::delayedAppendAsync()";
     if (_pendingJob.size() > 0) {
         //TODO: may be automatically schedule later
         qCWarning(dmrLib) << "there is a pending append going on, enqueue";
         m_pdataMutex->lock();
-        _pendingAppendReq.enqueue(urls);
+        _pendingAppendReq.enqueue({urls, skipThumbnail});
         m_pdataMutex->unlock();
         qCDebug(dmrLib) << "_pendingJob > 0, return";
         return;
@@ -1242,15 +1248,15 @@ void PlaylistModel::delayedAppendAsync(const QList<QUrl> &urls)
     qCInfo(dmrLib) << "not wayland";
     if (QThread::idealThreadCount() > 1) {
         if (!m_getThumbnail) {
-            m_getThumbnail = new GetThumbnail(this, t_urls);
+            m_getThumbnail = new GetThumbnail(this, t_urls, skipThumbnail);
             connect(m_getThumbnail, &GetThumbnail::finished, this, &PlaylistModel::onAsyncFinished);
             connect(m_getThumbnail, &GetThumbnail::updateItem, this, &PlaylistModel::onAsyncUpdate, Qt::BlockingQueuedConnection);
             m_getThumbnail->start();
         } else {
             if (m_getThumbnail->isRunning()) {
-                m_tempList.append(t_urls);
+                m_tempList.append({t_urls, skipThumbnail});
             } else {
-                m_getThumbnail->setUrls(t_urls);
+                m_getThumbnail->setUrls(t_urls, skipThumbnail);
                 m_getThumbnail->start();
             }
         }
@@ -1260,7 +1266,7 @@ void PlaylistModel::delayedAppendAsync(const QList<QUrl> &urls)
         PlayItemInfoList pil;
         for (const auto &a : _pendingJob) {
             qCInfo(dmrLib) << "sync mapping " << a.first.fileName();
-            pil.append(calculatePlayInfo(a.first, a.second));
+            pil.append(calculatePlayInfo(a.first, a.second, false, skipThumbnail));
             if (m_ploadThread && m_ploadThread->isRunning()) {
                 m_ploadThread->msleep(10);
             }
@@ -1319,8 +1325,8 @@ void PlaylistModel::onAsyncFinished()
     //handleAsyncAppendResults(fil);
     if (!m_tempList.isEmpty()) {
         qCDebug(dmrLib) << "m_tempList is not empty, set urls and start";
-        m_getThumbnail->setUrls(m_tempList);
-        m_tempList.clear();
+        const AppendRequest request = m_tempList.takeFirst();
+        m_getThumbnail->setUrls(request.urls, request.skipThumbnail);
         m_getThumbnail->start();
     }
     qCDebug(dmrLib) << "Exiting PlaylistModel::onAsyncFinished()";
@@ -1351,7 +1357,7 @@ void PlaylistModel::onAsyncUpdate(PlayItemInfo fil)
     if (_pendingAppendReq.size()) {
         qCDebug(dmrLib) << "_pendingAppendReq.size() is not 0, dequeue";
         auto job = _pendingAppendReq.dequeue();
-        delayedAppendAsync(job);
+        delayedAppendAsync(job.urls, job.skipThumbnail);
     }
     savePlaylist();
     qCDebug(dmrLib) << "Exiting PlaylistModel::onAsyncUpdate()";
@@ -1386,7 +1392,7 @@ void PlaylistModel::handleAsyncAppendResults(QList<PlayItemInfo> &fil)
     QTimer::singleShot(0, [&]() {
         if (_pendingAppendReq.size()) {
             auto job = _pendingAppendReq.dequeue();
-            delayedAppendAsync(job);
+            delayedAppendAsync(job.urls, job.skipThumbnail);
         }
     });
     savePlaylist();
@@ -1520,7 +1526,8 @@ bool PlaylistModel::getMusicPix(const QFileInfo &fi, QPixmap &rImg)
     return false;
 }
 
-struct PlayItemInfo PlaylistModel::calculatePlayInfo(const QUrl &url, const QFileInfo &fi, bool isDvd)
+struct PlayItemInfo PlaylistModel::calculatePlayInfo(const QUrl &url, const QFileInfo &fi,
+                                                    bool isDvd, bool skipThumbnail)
 {
     qCDebug(dmrLib) << "Entering PlaylistModel::calculatePlayInfo()";
     bool ok = false;
@@ -1569,7 +1576,7 @@ struct PlayItemInfo PlaylistModel::calculatePlayInfo(const QUrl &url, const QFil
         dark_pm = ci.thumb_dark;
 
         qCInfo(dmrLib) << "load cached thumb" << url;
-    } else if (ok) {
+    } else if (ok && !skipThumbnail) {
         //如果打开的是音乐就读取音乐缩略图
         bool isMusic = false;
         foreach (QString sf, _engine->audio_filetypes) {

@@ -1170,9 +1170,6 @@ MainWindow::MainWindow(QWidget *parent)
     m_pDVDHintWid->setAnchorPoint(QPoint(30, 58));
     m_pDVDHintWid->hide();
 
-    m_backgroundWidget = new QOpenGLWidget(this);
-    m_backgroundWidget->hide();
-
 #ifdef USE_DXCB
     m_pEventListener = new MainWindowEventListener(this);
     this->windowHandle()->installEventFilter(m_pEventListener);
@@ -1867,17 +1864,21 @@ void MainWindow::loadPlayList()
     m_pPlaylist = new PlaylistWidget(this, m_pEngine);
     m_pPlaylist->hide();
     m_pToolbox->setPlaylist(m_pPlaylist);
-    m_pEngine->getplaylist()->loadPlaylist();
 
     if(CompositingManager::isMpvExists()) {
         qCDebug(appMovie) << "Initializing thumbnail thread for mpv backend";
         m_pToolbox->initThumbThread();
     }
 
+    // Play the files this process was launched for before restoring the saved
+    // playlist. The restore runs through the same asynchronous append queue,
+    // so doing it first makes a long playlist delay the requested playback.
     if (!m_listOpenFiles.isEmpty()) {
         qCInfo(appMovie) << "Playing files from open files list, count:" << m_listOpenFiles.size();
         play(m_listOpenFiles);
     }
+
+    m_pEngine->getplaylist()->loadPlaylist();
 }
 
 void MainWindow::setOpenFiles(QStringList &list)
@@ -3575,7 +3576,7 @@ void MainWindow::play(const QList<QString> &listFiles)
         }
     }
 
-    lstValid = m_pEngine->addPlayFiles(lstFile);  // 先添加到播放列表再播放
+    lstValid = m_pEngine->addPlayFilesForPlayback(lstFile);  // 先添加到播放列表再播放，首项不等待缩略图
     qCDebug(appMovie) << "addPlayFiles returned:" << lstValid;
 
     m_bHaveFile = !lstValid.isEmpty();
@@ -6231,10 +6232,6 @@ MainWindow::~MainWindow()
         m_pShortcutViewProcess->deleteLater();
         m_pShortcutViewProcess = nullptr;
     }
-
-    qCDebug(appMovie) << "delete m_backgroundWidget";
-    delete m_backgroundWidget;
-    m_backgroundWidget = nullptr;
 }
 
 void MainWindow::saveWindowGeometry()

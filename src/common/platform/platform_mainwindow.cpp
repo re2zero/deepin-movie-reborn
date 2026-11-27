@@ -1978,10 +1978,13 @@ void Platform_MainWindow::loadPlayList()
     m_pPlaylist = new Platform_PlaylistWidget(this, m_pEngine);
     m_pPlaylist->hide();
     m_pToolbox->setPlaylist(m_pPlaylist);
-    m_pEngine->getplaylist()->loadPlaylist();
     m_pToolbox->initThumbThread();
 
+    // Play the requested files first; the saved playlist is restored behind
+    // them so a long playlist cannot delay the requested playback.
     play(m_listOpenFiles);
+
+    m_pEngine->getplaylist()->loadPlaylist();
     qCDebug(appMovie) << "Platform_MainWindow loadPlayList end";
 }
 
@@ -3584,7 +3587,7 @@ void Platform_MainWindow::play(const QList<QString> &listFiles)
         }
     }
 
-    lstValid = m_pEngine->addPlayFiles(lstFile);  // 先添加到播放列表再播放
+    lstValid = m_pEngine->addPlayFilesForPlayback(lstFile);  // 先添加到播放列表再播放，首项不等待缩略图
 
     m_pEngine->blockSignals(true);
     lstValid << m_pEngine->addPlayFiles(lstDir);

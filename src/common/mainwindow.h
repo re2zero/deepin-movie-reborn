@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2022 UnionTech Software Technology Co., Ltd.
+// SPDX-FileCopyrightText: 2022 - 2026 UnionTech Software Technology Co., Ltd.
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
@@ -15,7 +15,6 @@
 #include <DPushButton>
 #include <DFloatingMessage>
 #include <QDBusAbstractInterface>
-#include <QOpenGLWidget>
 
 #if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
 #include <QX11Info>
@@ -602,7 +601,6 @@ private:
     bool m_bMaximized;                                ///全屏前最大化窗口记录
     bool m_bHaveFile;                                 ///导入是否包含文件（用于导入文件或文件夹）
     DSettingsDialog *m_pDSettingDilog{nullptr};
-    QOpenGLWidget *m_backgroundWidget {nullptr};
     bool m_bMaxByScreenRemoved {false};
     QRect m_mwdRect;
     bool m_bShowTime {false};                         ///全屏显示影片时间信息
