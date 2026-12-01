@@ -247,6 +247,7 @@ MediaSource *createMediaSource(const QString &path, QString *error)
     } else if (suffix == QLatin1String("mp4") || suffix == QLatin1String("m4v") ||
                suffix == QLatin1String("mov") || suffix == QLatin1String("m4a") ||
                suffix == QLatin1String("3gp") || suffix == QLatin1String("3g2") ||
+               suffix == QLatin1String("3gpp") || suffix == QLatin1String("3gp2") ||
                suffix == QLatin1String("m4b") || suffix == QLatin1String("m4p") ||
                suffix == QLatin1String("qt")) {
         source = new Mp4Demuxer();

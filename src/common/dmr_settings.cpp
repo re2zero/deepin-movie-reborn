@@ -1,5 +1,5 @@
 // Copyright (C) 2020 ~ 2021, Deepin Technology Co., Ltd. <support@deepin.org>
-// SPDX-FileCopyrightText: 2022 UnionTech Software Technology Co., Ltd.
+// SPDX-FileCopyrightText: 2022 - 2026 UnionTech Software Technology Co., Ltd.
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
@@ -37,23 +37,21 @@ Settings::Settings()
     QSettingBackend *pBackend = new QSettingBackend(m_sConfigPath);
     qCDebug(appMovie) << "Created QSettingBackend for config path:" << m_sConfigPath;
 
-    if(!CompositingManager::isMpvExists()) {
-        qCDebug(appMovie) << "MPV not found. Loading GStreamer settings configuration from :/resources/data/GstSettings.json";
-        m_pSettings = DSettings::fromJsonFile(":/resources/data/GstSettings.json");
-    } else {
+    // The ucodec backend is always built in, so the old "no mpv -> GStreamer
+    // settings" fallback is gone; settings only depend on the platform and
+    // the compositing environment.
 #if !defined (__x86_64__)
-        qCDebug(appMovie) << "Non-x86_64 platform detected. Loading low effect settings from :/resources/data/lowEffectSettings.json";
-        m_pSettings = DSettings::fromJsonFile(":/resources/data/lowEffectSettings.json");
+    qCDebug(appMovie) << "Non-x86_64 platform detected. Loading low effect settings from :/resources/data/lowEffectSettings.json";
+    m_pSettings = DSettings::fromJsonFile(":/resources/data/lowEffectSettings.json");
 #else
-        if (CompositingManager::get().composited()) {
-            qCDebug(appMovie) << "Composited environment detected. Loading full settings from :/resources/data/settings.json";
-            m_pSettings = DSettings::fromJsonFile(":/resources/data/settings.json");
-        } else {
-            qCDebug(appMovie) << "Non-composited environment detected. Loading low effect settings from :/resources/data/lowEffectSettings.json";
-            m_pSettings = DSettings::fromJsonFile(":/resources/data/lowEffectSettings.json");
-        }
-#endif
+    if (CompositingManager::get().composited()) {
+        qCDebug(appMovie) << "Composited environment detected. Loading full settings from :/resources/data/settings.json";
+        m_pSettings = DSettings::fromJsonFile(":/resources/data/settings.json");
+    } else {
+        qCDebug(appMovie) << "Non-composited environment detected. Loading low effect settings from :/resources/data/lowEffectSettings.json";
+        m_pSettings = DSettings::fromJsonFile(":/resources/data/lowEffectSettings.json");
     }
+#endif
     m_pSettings->setBackend(pBackend);
     qCDebug(appMovie) << "DSettings backend set.";
 

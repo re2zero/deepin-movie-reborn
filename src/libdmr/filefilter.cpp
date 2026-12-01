@@ -1,5 +1,5 @@
 // Copyright (C) 2020 ~ 2021, Deepin Technology Co., Ltd. <support@deepin.org>
-// SPDX-FileCopyrightText: 2022 UnionTech Software Technology Co., Ltd.
+// SPDX-FileCopyrightText: 2022 - 2026 UnionTech Software Technology Co., Ltd.
 //
 // SPDX-License-Identifier: GPL-3.0-or-later
 
@@ -23,16 +23,18 @@ const QSet<QString> s_subtitleExts = {
     "usf", "idx", "webvtt"
 };
 
+// Keep these sets aligned with the in-tree demuxers and decoders: a file
+// classified here may reach the playback engine, so advertising a container
+// the ucodec backend cannot demux only produces late errors.
 const QSet<QString> s_audioExts = {
-    "mp3", "flac", "wav", "aac", "ac3", "eac3", "dts", "opus", "ogg", "oga",
-    "wma", "ape", "amr", "ra", "wv", "alac", "au", "aiff", "aif"
+    "mp3", "mp2", "mpga", "flac", "wav", "wave", "aac", "adts", "ac3",
+    "dts", "opus", "ogg", "oga", "m4a", "m4b", "m4p", "mka"
 };
 
 const QSet<QString> s_videoExts = {
-    "mp4", "m4v", "mov", "3gp", "3g2", "3gpp", "3gp2", "mkv", "webm",
-    "avi", "divx", "flv", "f4v", "ts", "m2ts", "mts", "m2t", "mpg", "mpeg",
-    "mpe", "mpv", "vob", "ogv", "rm", "rmvb", "wmv", "asf", "dat", "iso",
-    "mxf", "mqv", "ogm", "nsv", "nuv", "wtv", "dv"
+    "mp4", "m4v", "mov", "qt", "3gp", "3g2", "3gpp", "3gp2", "mkv",
+    "webm", "avi", "divx", "flv", "f4v", "ts", "m2ts", "mts", "m2t",
+    "h264", "264", "avc", "h265", "265", "hevc", "hev"
 };
 
 } // namespace

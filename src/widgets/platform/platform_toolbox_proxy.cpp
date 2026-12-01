@@ -2656,7 +2656,7 @@ void Platform_ToolboxProxy::updateTimeInfo(qint64 duration, qint64 pos, QLabel *
         qCDebug(appMovie) << "ThumbnailPreview updateTimeInfo Idle";
     } else {
         qCDebug(appMovie) << "ThumbnailPreview updateTimeInfo not Idle";
-        //mpv returns a slightly different duration from movieinfo.duration
+        // The backend duration can differ slightly from movieinfo.duration.
         //m_pTimeLabel->setText(QString("%2/%1").arg(utils::Time2str(duration))
         //.arg(utils::Time2str(pos)));
         if (1 == flag) {

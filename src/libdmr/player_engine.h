@@ -45,13 +45,13 @@ public:
     };
     Q_ENUM(CoreState)
 
-    // filetypes supported by mpv: https://github.com/mpv-player/mpv/blob/master/player/external_files.c
+    // Dialog/playlist file types, kept in sync with the in-tree demuxers.
     const static QStringList audio_filetypes;
     const static QStringList video_filetypes;
 
     const static QStringList subtitle_suffixs;
 
-    /* backend like mpv will asynchronously report end of playback.
+    /* the backend asynchronously reports end of playback.
      * there are situations when we need to see the end-event before
      * proceed (e.g playlist next)
      */
