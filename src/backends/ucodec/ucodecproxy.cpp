@@ -51,6 +51,8 @@ const int kFirstExternalSubtitleId = 1000000;
 const int kNoFramePacketLimit = 120;
 // Upper bound on the keyframe wait after a ucodec path fallback.
 const int kFallbackKeyWaitMax = 300;
+// Upper bound on the keyframe wait after a seek (packets, not frames).
+const int kSeekKeyWaitMax = 900;
 
 bool isTextSubtitleFormat(const QString &format)
 {
@@ -1641,6 +1643,10 @@ void UcodecProxy::openMedia()
     m_stallLastUs = -1;
     m_lastEmittedElapsedUs = -1;
     m_presentAfterSeek = m_pauseOnStart.load();
+    // Resume-from-last-position starts on a seeked demuxer; a fresh decoder
+    // must still begin on a keyframe.
+    m_waitKeyframeAfterSeek = startUs > 0;
+    m_seekKeyWait = 0;
     m_pendingStep = 0;
     m_pausedFlag = m_pauseOnStart.load();
 
@@ -1927,6 +1933,20 @@ void UcodecProxy::videoLoop()
         if (packet.data.isEmpty())
             continue;
 
+        // seekInternal() rebuilt the decoder for a new position. Do not feed
+        // it anything until the demuxer hands over a keyframe: containers
+        // that only index clusters (Matroska) may start mid-GOP, and a fresh
+        // decoder cannot decode those frames.
+        if (m_waitKeyframeAfterSeek.load()) {
+            if (!packet.key && m_seekKeyWait < kSeekKeyWaitMax) {
+                ++m_seekKeyWait;
+                continue;
+            }
+            if (m_waitKeyframeAfterSeek.exchange(false))
+                m_needVideoHeaders = !m_videoHeaders.isEmpty();
+            m_seekKeyWait = 0;
+        }
+
         // ucodec rebuilds a failed hardware session on its software engine
         // and expects the caller to resume on a keyframe; the software DPB
         // also needs the parameter sets back. Stay bounded in case a demuxer
@@ -2187,6 +2207,8 @@ void UcodecProxy::seekInternal(qint64 targetUs, bool keepPaused)
     m_allDone = false;
     m_stallLastUs = -1;
     m_presentAfterSeek = true;
+    m_waitKeyframeAfterSeek = true;
+    m_seekKeyWait = 0;
     m_pendingStep = 0;
     m_frameHistory.clear();
     m_pausedFlag = wasPaused;

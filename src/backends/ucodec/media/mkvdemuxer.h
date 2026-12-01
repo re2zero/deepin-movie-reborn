@@ -8,7 +8,9 @@
 #include "bytes.h"
 #include "mediasource.h"
 
+#include <QHash>
 #include <QMap>
+#include <QSet>
 #include <QVector>
 
 namespace dmr {
@@ -61,12 +63,26 @@ private:
     void selectDefaultStreams();
     qint64 timecodeToUs(qint64 timecode) const;
 
+    // Matroska only records cluster start times. A cluster may begin in the
+    // middle of a GOP (screen recorders do this), so seeking to the cluster
+    // start feeds non-key frames to a freshly created decoder. Scan block
+    // headers (without reading frame payloads) to find the video keyframes
+    // that precede the requested timestamp.
+    const QVector<qint64> &clusterKeyframes(int index);
+    static bool readBlockHeader(const QByteArray &data, int *pos, quint64 *track,
+                                qint16 *relTimecode, quint8 *flags);
+
     FileReader m_file;
     QMap<quint64, Track> m_tracks;
     QVector<Cluster> m_clusters;
     QVector<Packet> m_packets;
     int m_packetCursor = 0;
     int m_clusterIndex = 0;
+    // Cached video keyframe timestamps per cluster (empty: scanned, no key).
+    QHash<int, QVector<qint64>> m_clusterKeys;
+    QSet<int> m_scannedClusters;
+    // After a seek: timestamp the next loaded cluster must start from.
+    qint64 m_pendingSeekPts = -1;
     qint64 m_timecodeScaleNs = 1000000; // 1 ms
     qint64 m_durationUs = 0;
     QString m_formatName = QStringLiteral("Matroska");

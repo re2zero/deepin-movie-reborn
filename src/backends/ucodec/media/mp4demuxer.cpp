@@ -688,10 +688,10 @@ bool Mp4Demuxer::parseStsd(Track &track, const QByteArray &data, qint64 begin,
         track.info.video.codec = Codec::Unknown;
         track.info.video.codecName = QStringLiteral("MPEG-4 Visual");
     } else if (type == fourcc("av01")) {
-        track.info.video.codec = Codec::Unknown;
+        track.info.video.codec = Codec::AV1;
         track.info.video.codecName = QStringLiteral("AV1");
     } else if (type == fourcc("vp09")) {
-        track.info.video.codec = Codec::Unknown;
+        track.info.video.codec = Codec::VP9;
         track.info.video.codecName = QStringLiteral("VP9");
     }
 
@@ -1285,21 +1285,25 @@ bool Mp4Demuxer::readPacket(Packet &packet)
             packet.data = lengthPrefixedToAnnexB(data, t.info.video.nalLengthSize,
                                                  t.paramSets, prepend);
             // Refine the key flag from the bitstream when stss was absent.
+            // Without sync samples the table marks every sample as a sync
+            // point, so start from false and let the NAL type decide.
             if (!smp.keyKnown) {
+                bool key = false;
                 const QList<QByteArray> nals = splitAnnexB(packet.data);
                 for (const QByteArray &nal : nals) {
                     if (t.info.video.codec == Codec::H264 && h264NalType(nal) == 5) {
-                        packet.key = true;
+                        key = true;
                         break;
                     }
                     if (t.info.video.codec == Codec::HEVC) {
                         int type = hevcNalType(nal);
                         if (type >= 16 && type <= 23) {
-                            packet.key = true;
+                            key = true;
                             break;
                         }
                     }
                 }
+                packet.key = key;
             }
             t.needParams = false;
         } else {

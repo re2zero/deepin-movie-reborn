@@ -529,6 +529,9 @@ QString Time2str(qint64 seconds)
 QString videoIndex2str(int index)
 {
     qCDebug(dmrLib) << "Entering videoIndex2str() with index:" << index;
+    // AV1 has no slot in the positional FFmpeg table below.
+    if (index == 226)
+        return QStringLiteral("av1");
     QStringList videoList = {"none", "mpeg1video", "mpeg2video", "h261", "h263", "rv10", "rv20",
                              "mjpeg", "mjpegb", "ljpeg", "sp5x", "jpegls", "mpeg4", "rawvideo", "msmpeg4v1",
                              "msmpeg4v2", "msmpeg4v3", "wmv1", "wmv2", "h263p", "h263i", "flv1", "svq1",

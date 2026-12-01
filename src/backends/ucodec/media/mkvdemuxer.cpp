@@ -7,6 +7,7 @@
 
 #include <QDateTime>
 #include <QTimeZone>
+#include <algorithm>
 #include <cmath>
 #include <cstring>
 
@@ -242,6 +243,9 @@ bool MkvDemuxer::open(const QString &path, QString *error)
     m_packets.clear();
     m_packetCursor = 0;
     m_clusterIndex = 0;
+    m_clusterKeys.clear();
+    m_scannedClusters.clear();
+    m_pendingSeekPts = -1;
     m_durationUs = 0;
     m_metadata.clear();
     m_error.clear();
@@ -573,6 +577,13 @@ void MkvDemuxer::parseTrackEntry(const QByteArray &data, qint64 begin, qint64 en
                     track.info.video.height = ps.height;
                 }
             }
+        } else if (codecId == QLatin1String("V_VP9")) {
+            track.info.video.codec = Codec::VP9;
+            track.info.video.codecName = QStringLiteral("VP9");
+        } else if (codecId == QLatin1String("V_AV1")) {
+            track.info.video.codec = Codec::AV1;
+            track.info.video.codecName = QStringLiteral("AV1");
+            track.info.video.extradata = track.codecPrivate;
         } else if (codecId == QLatin1String("V_MS/VFW/FOURCC") && track.codecPrivate.size() >= 40) {
             // BITMAPINFOHEADER embedded codec private.
             const uchar *p = reinterpret_cast<const uchar *>(track.codecPrivate.constData());
@@ -994,17 +1005,148 @@ bool MkvDemuxer::readPacket(Packet &packet)
             m_eof = true;
             return false;
         }
-        if (!loadCluster(m_clusterIndex))
+        if (!loadCluster(m_clusterIndex)) {
             m_packets.clear();
+            m_pendingSeekPts = -1;
+        }
         ++m_clusterIndex;
+        if (m_pendingSeekPts >= 0 && !m_packets.isEmpty()) {
+            // Start the new decoder session on the keyframe chosen by seek().
+            // A cluster may begin in the middle of a GOP; everything before
+            // the keyframe is undecodable for a fresh decoder.
+            int start = -1;
+            for (int i = 0; i < m_packets.size(); ++i) {
+                const Packet &p = m_packets.at(i);
+                if (p.stream == m_videoStream && p.key && p.pts >= m_pendingSeekPts) {
+                    start = i;
+                    break;
+                }
+            }
+            if (start < 0) {
+                for (int i = 0; i < m_packets.size(); ++i) {
+                    if (m_packets.at(i).pts >= m_pendingSeekPts) {
+                        start = i;
+                        break;
+                    }
+                }
+            }
+            m_packetCursor = start < 0 ? 0 : start;
+            m_pendingSeekPts = -1;
+        }
     }
     return false;
+}
+
+bool MkvDemuxer::readBlockHeader(const QByteArray &data, int *pos, quint64 *track,
+                                 qint16 *relTimecode, quint8 *flags)
+{
+    if (!pos || !track || !relTimecode || !flags)
+        return false;
+    int p = *pos;
+    quint64 number = 0;
+    if (!readVint(data, p, &number))
+        return false;
+    if (p + 3 > data.size())
+        return false;
+    *track = number;
+    *relTimecode = qint16((quint8(data.at(p)) << 8) | quint8(data.at(p + 1)));
+    *flags = quint8(data.at(p + 2));
+    *pos = p + 3;
+    return true;
+}
+
+const QVector<qint64> &MkvDemuxer::clusterKeyframes(int index)
+{
+    static const QVector<qint64> empty;
+    if (index < 0 || index >= m_clusters.size())
+        return empty;
+    if (m_scannedClusters.contains(index))
+        return m_clusterKeys[index];
+
+    m_scannedClusters.insert(index);
+    QVector<qint64> keys;
+
+    const Cluster &c = m_clusters.at(index);
+    if (c.size <= 0)
+        return m_clusterKeys.insert(index, keys).value();
+
+    qint64 pos = c.dataStart;
+    const qint64 end = c.dataStart + c.size;
+    while (pos < end) {
+        QByteArray hdr = m_file.readAt(pos, 32);
+        qint64 p = 0;
+        Elem e;
+        if (!nextElement(hdr, p, hdr.size(), e))
+            break;
+        const qint64 dataStart = pos + e.dataStart;
+        const qint64 dataEnd = e.size < 0 ? end : qMin(end, dataStart + e.size);
+
+        if (e.id == IdSimpleBlock) {
+            QByteArray bh = m_file.readAt(dataStart, 16);
+            int bp = 0;
+            quint64 track = 0;
+            qint16 rel = 0;
+            quint8 flags = 0;
+            if (readBlockHeader(bh, &bp, &track, &rel, &flags) &&
+                quint64(m_videoStream) == track && (flags & 0x80)) {
+                keys.append(timecodeToUs(c.timecode + rel));
+            }
+        } else if (e.id == IdBlockGroup) {
+            qint64 cp = dataStart;
+            bool hasReference = false;
+            bool haveBlock = false;
+            quint64 track = 0;
+            qint16 rel = 0;
+            quint8 flags = 0;
+            while (cp < dataEnd) {
+                QByteArray chdr = m_file.readAt(cp, 32);
+                qint64 hp = 0;
+                Elem ce;
+                if (!nextElement(chdr, hp, chdr.size(), ce))
+                    break;
+                const qint64 childStart = cp + ce.dataStart;
+                const qint64 childEnd = ce.size < 0 ? dataEnd
+                                                    : qMin(dataEnd, childStart + ce.size);
+                if (ce.id == IdBlock) {
+                    QByteArray bh = m_file.readAt(childStart, 16);
+                    int bp = 0;
+                    haveBlock = readBlockHeader(bh, &bp, &track, &rel, &flags);
+                } else if (ce.id == IdReferenceBlock) {
+                    hasReference = true;
+                }
+                if (childEnd <= cp)
+                    break;
+                cp = childEnd;
+            }
+            // A BlockGroup is a keyframe exactly when nothing references it.
+            if (haveBlock && !hasReference && quint64(m_videoStream) == track)
+                keys.append(timecodeToUs(c.timecode + rel));
+        }
+
+        if (dataEnd <= pos)
+            break;
+        pos = dataEnd;
+    }
+
+    std::sort(keys.begin(), keys.end());
+    keys.erase(std::unique(keys.begin(), keys.end()), keys.end());
+    m_clusterKeys.insert(index, keys);
+    return m_clusterKeys[index];
 }
 
 bool MkvDemuxer::seek(qint64 targetUs)
 {
     if (targetUs < 0)
         targetUs = 0;
+    if (m_clusters.isEmpty()) {
+        m_clusterIndex = 0;
+        m_packets.clear();
+        m_packetCursor = 0;
+        m_eof = false;
+        m_pendingSeekPts = -1;
+        return true;
+    }
+
     int idx = 0;
     for (int i = 0; i < m_clusters.size(); ++i) {
         if (timecodeToUs(m_clusters[i].timecode) <= targetUs)
@@ -1012,7 +1154,52 @@ bool MkvDemuxer::seek(qint64 targetUs)
         else
             break;
     }
-    m_clusterIndex = idx;
+
+    // Prefer the last video keyframe at or before the target. Scan the
+    // candidate cluster and walk backwards until one is found. Block headers
+    // only are read, so even a large cluster scan is cheap.
+    int bestCluster = -1;
+    qint64 bestKey = -1;
+    const int kMaxBackScan = 512;
+    const int lower = qMax(0, idx - kMaxBackScan);
+    for (int i = idx; i >= lower && bestCluster < 0; --i) {
+        const QVector<qint64> &keys = clusterKeyframes(i);
+        for (int k = keys.size() - 1; k >= 0; --k) {
+            if (keys.at(k) <= targetUs) {
+                bestCluster = i;
+                bestKey = keys.at(k);
+                break;
+            }
+        }
+    }
+
+    // No keyframe at or before the target (for example the target is inside
+    // the first GOP but after time 0): use the first keyframe after it, so the
+    // decoder still starts on a clean access unit instead of the file start.
+    if (bestCluster < 0) {
+        const int upper = qMin(m_clusters.size() - 1, idx + 64);
+        for (int i = idx; i <= upper && bestCluster < 0; ++i) {
+            const QVector<qint64> &keys = clusterKeyframes(i);
+            for (int k = 0; k < keys.size(); ++k) {
+                if (keys.at(k) >= targetUs) {
+                    bestCluster = i;
+                    bestKey = keys.at(k);
+                    break;
+                }
+            }
+        }
+    }
+
+    if (bestCluster >= 0) {
+        m_clusterIndex = bestCluster;
+        m_pendingSeekPts = bestKey;
+    } else {
+        // No keyframe flags in the scanned range: fall back to the cluster
+        // start. UcodecProxy skips non-key packets after a seek, so a decoder
+        // session still never begins on an undecodable frame.
+        m_clusterIndex = idx;
+        m_pendingSeekPts = -1;
+    }
     m_packets.clear();
     m_packetCursor = 0;
     m_eof = false;

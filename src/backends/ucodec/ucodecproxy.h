@@ -244,6 +244,11 @@ private:
     // Bounded keyframe wait: a fallback resumes on a keyframe, but demuxers
     // without reliable key flags must not stall the feed forever.
     int m_fallbackKeyWait = 0;
+    // After seekInternal() recreates the decoder, drop packets until the first
+    // keyframe. Some containers only index clusters, so the demuxer's first
+    // packet can be mid-GOP; a fresh decoder cannot decode it.
+    std::atomic<bool> m_waitKeyframeAfterSeek{false};
+    int m_seekKeyWait = 0;
     // Raw elementary streams have no display timestamps. Frames get a
     // monotonic cadence in decoder output (display) order instead of the
     // demuxer's decode-order packet timestamps. Video thread only.
