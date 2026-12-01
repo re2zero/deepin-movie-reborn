@@ -690,6 +690,9 @@ bool Mp4Demuxer::parseStsd(Track &track, const QByteArray &data, qint64 begin,
     } else if (type == fourcc("av01")) {
         track.info.video.codec = Codec::AV1;
         track.info.video.codecName = QStringLiteral("AV1");
+    } else if (type == fourcc("vp08")) {
+        track.info.video.codec = Codec::VP8;
+        track.info.video.codecName = QStringLiteral("VP8");
     } else if (type == fourcc("vp09")) {
         track.info.video.codec = Codec::VP9;
         track.info.video.codecName = QStringLiteral("VP9");

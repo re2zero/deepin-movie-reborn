@@ -6,7 +6,7 @@ Build-Depends:
     debhelper,
     cmake,
     pkg-config,
-    libucodec-dev,
+    libucodec-dev (>= 0.4.1),
     libsamplerate0-dev,
     libxcb1-dev,
     libxcb-util0-dev,
@@ -36,7 +36,7 @@ Homepage: https://www.deepin.org/
 
 Package: deepin-movie
 Architecture: any
-Depends: ${shlibs:Depends}, ${misc:Depends}, va-driver-all, libucodec0, libpulse0(>= 0.99.1), libsamplerate0, libfaad2, libqt6sql6-sqlite
+Depends: ${shlibs:Depends}, ${misc:Depends}, va-driver-all, libucodec0 (>= 0.4.1), libpulse0(>= 0.99.1), libsamplerate0, libfaad2, libqt6sql6-sqlite
 Recommends: libgpuinfo, uos-reporter, deepin-event-log, libmpg123-0, libopus0, libvorbis0a, libvorbisfile3, libflac12 | libflac8, liba52-0.7.4, libdca0
 Description: movie player
  Movie is a full-featured video player, supporting playing local and streaming media in multiple video formats.

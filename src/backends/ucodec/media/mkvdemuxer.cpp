@@ -577,6 +577,9 @@ void MkvDemuxer::parseTrackEntry(const QByteArray &data, qint64 begin, qint64 en
                     track.info.video.height = ps.height;
                 }
             }
+        } else if (codecId == QLatin1String("V_VP8")) {
+            track.info.video.codec = Codec::VP8;
+            track.info.video.codecName = QStringLiteral("VP8");
         } else if (codecId == QLatin1String("V_VP9")) {
             track.info.video.codec = Codec::VP9;
             track.info.video.codecName = QStringLiteral("VP9");

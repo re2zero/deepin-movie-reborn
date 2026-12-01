@@ -1512,7 +1512,7 @@ void UcodecProxy::openMedia()
     m_hasVideo = m_videoStreamIndex >= 0;
     if (hasAnyVideo && !m_hasVideo) {
         qCWarning(dmrUcodec) << "Unsupported video codec in" << path
-                             << "(only H.264/HEVC are supported)";
+                             << "(supported: H.264/HEVC/VP8/VP9/AV1)";
         m_source.reset();
         m_streams.clear();
         emit sigMediaError();

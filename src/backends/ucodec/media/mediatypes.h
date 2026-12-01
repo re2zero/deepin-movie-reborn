@@ -21,6 +21,7 @@ enum class Codec : int {
     Unknown = -1,
 
     H264 = 27,
+    VP8 = 139,
     VP9 = 167,
     HEVC = 173,
     AV1 = 226,
@@ -187,8 +188,8 @@ struct Packet {
 
 inline bool isVideoCodec(Codec c)
 {
-    return c == Codec::H264 || c == Codec::HEVC || c == Codec::VP9 ||
-           c == Codec::AV1;
+    return c == Codec::H264 || c == Codec::HEVC || c == Codec::VP8 ||
+           c == Codec::VP9 || c == Codec::AV1;
 }
 
 inline bool isPcmCodec(Codec c)
@@ -201,6 +202,7 @@ inline const char *codecName(Codec c)
     switch (c) {
     case Codec::H264: return "h264";
     case Codec::HEVC: return "hevc";
+    case Codec::VP8: return "vp8";
     case Codec::VP9: return "vp9";
     case Codec::AV1: return "av1";
     case Codec::MP2: return "mp2";
